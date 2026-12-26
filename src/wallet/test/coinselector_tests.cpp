@@ -40,6 +40,7 @@ static void add_coin(const CAmount& nValue, int nInput, std::vector<CInputCoin>&
 {
     CMutableTransaction tx;
     tx.vpout.resize(nInput + 1);
+    for (auto& vpoutEntry : tx.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
     tx.vpout[nInput]->SetValue(nValue);
     set.emplace_back(MakeTransactionRef(tx), nInput);
 }
@@ -48,6 +49,7 @@ static void add_coin(const CAmount& nValue, int nInput, CoinSet& set)
 {
     CMutableTransaction tx;
     tx.vpout.resize(nInput + 1);
+    for (auto& vpoutEntry : tx.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
     tx.vpout[nInput]->SetValue(nValue);
     set.emplace(MakeTransactionRef(tx), nInput);
 }
@@ -59,6 +61,7 @@ static void add_coin(const CAmount& nValue, int nAge = 6*24, bool fIsFromMe = fa
     CMutableTransaction tx;
     tx.nLockTime = nextLockTime++;        // so all transactions get different hashes
     tx.vpout.resize(nInput + 1);
+    for (auto& vpoutEntry : tx.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
     tx.vpout[nInput]->SetValue(nValue);
     if (fIsFromMe) {
         // IsFromMe() returns (GetDebit() > 0), and GetDebit() is 0 if vin.empty(),

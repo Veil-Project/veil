@@ -94,6 +94,7 @@ static void BuildTxs(CMutableTransaction& spendingTx, CCoinsViewCache& coins, CM
     creationTx.vin[0].prevout.SetNull();
     creationTx.vin[0].scriptSig = CScript();
     creationTx.vpout.resize(1);
+    for (auto& vpoutEntry : creationTx.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
     creationTx.vpout[0]->SetValue(1);
     creationTx.vpout[0]->SetScriptPubKey(scriptPubKey);
 
@@ -104,6 +105,7 @@ static void BuildTxs(CMutableTransaction& spendingTx, CCoinsViewCache& coins, CM
     spendingTx.vin[0].scriptSig = scriptSig;
     spendingTx.vin[0].scriptWitness = witness;
     spendingTx.vpout.resize(1);
+    for (auto& vpoutEntry : spendingTx.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
     spendingTx.vpout[0]->SetValue(1);
     spendingTx.vpout[0]->SetScriptPubKey(CScript());
 
