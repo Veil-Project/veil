@@ -710,14 +710,8 @@ BOOST_AUTO_TEST_CASE(test_witness)
     CheckWithFlag(output2, input2, SCRIPT_VERIFY_P2SH, false);
     BOOST_CHECK(*output1 == *output2);
     UpdateInput(input1.vin[0], CombineSignatures(input1, input2, output1));
-    // TODO: re-enable once DataFromTransaction's P2SH redeemScript extraction is
-    // fixed. Combining two partial P2SH 2-of-2 signatures currently drops a
-    // signature (CHECKMULTISIG fails with "stack size"), because DataFromTransaction
-    // remaps TX_SCRIPTHASH -> TX_WITNESS_V0_SCRIPTHASH before the redeemScript is
-    // extracted. Tracked as a separate signature-combining fix. The bare-multisig
-    // and native-witness-multisig combine checks below still exercise CombineSignatures.
-    //CheckWithFlag(output1, input1, SCRIPT_VERIFY_P2SH, true);
-    //CheckWithFlag(output1, input1, STANDARD_SCRIPT_VERIFY_FLAGS, true);
+    CheckWithFlag(output1, input1, SCRIPT_VERIFY_P2SH, true);
+    CheckWithFlag(output1, input1, STANDARD_SCRIPT_VERIFY_FLAGS, true);
 
     // Witness 2-of-2 multisig
     CreateCreditAndSpend(keystore, GetScriptForWitness(scriptMulti), output1, input1, false);
@@ -740,11 +734,8 @@ BOOST_AUTO_TEST_CASE(test_witness)
     CheckWithFlag(output2, input2, SCRIPT_VERIFY_P2SH | SCRIPT_VERIFY_WITNESS, false);
     BOOST_CHECK(*output1 == *output2);
     UpdateInput(input1.vin[0], CombineSignatures(input1, input2, output1));
-    // TODO: re-enable with the DataFromTransaction P2SH redeemScript fix (see the
-    // P2SH 2-of-2 multisig case above) — P2SH-wrapped witness multisig signature
-    // combination drops a signature for the same reason.
-    //CheckWithFlag(output1, input1, SCRIPT_VERIFY_P2SH | SCRIPT_VERIFY_WITNESS, true);
-    //CheckWithFlag(output1, input1, STANDARD_SCRIPT_VERIFY_FLAGS, true);
+    CheckWithFlag(output1, input1, SCRIPT_VERIFY_P2SH | SCRIPT_VERIFY_WITNESS, true);
+    CheckWithFlag(output1, input1, STANDARD_SCRIPT_VERIFY_FLAGS, true);
 }
 
 BOOST_AUTO_TEST_CASE(test_IsStandard)
