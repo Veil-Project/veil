@@ -59,6 +59,7 @@ BOOST_AUTO_TEST_CASE(multisig_verify)
 
     CMutableTransaction txFrom;  // Funding transaction
     txFrom.vpout.resize(3);
+    for (auto& vpoutEntry : txFrom.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
     txFrom.vpout[0]->SetScriptPubKey(a_and_b);
     txFrom.vpout[1]->SetScriptPubKey(a_or_b);
     txFrom.vpout[2]->SetScriptPubKey(escrow);
@@ -68,6 +69,7 @@ BOOST_AUTO_TEST_CASE(multisig_verify)
     {
         txTo[i].vin.resize(1);
         txTo[i].vpout.resize(1);
+        for (auto& vpoutEntry : txTo[i].vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
         txTo[i].vin[0].prevout.n = i;
         txTo[i].vin[0].prevout.hash = txFrom.GetHash();
         txTo[i].vpout[0]->SetValue(1);
@@ -196,6 +198,7 @@ BOOST_AUTO_TEST_CASE(multisig_Sign)
 
     CMutableTransaction txFrom;  // Funding transaction
     txFrom.vpout.resize(3);
+    for (auto& vpoutEntry : txFrom.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
     txFrom.vpout[0]->SetScriptPubKey(a_and_b);
     txFrom.vpout[1]->SetScriptPubKey(a_or_b);
     txFrom.vpout[2]->SetScriptPubKey(escrow);
@@ -205,6 +208,7 @@ BOOST_AUTO_TEST_CASE(multisig_Sign)
     {
         txTo[i].vin.resize(1);
         txTo[i].vpout.resize(1);
+        for (auto& vpoutEntry : txTo[i].vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
         txTo[i].vin[0].prevout.n = i;
         txTo[i].vin[0].prevout.hash = txFrom.GetHash();
         txTo[i].vpout[0]->SetValue(1);
