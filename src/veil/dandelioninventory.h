@@ -17,6 +17,11 @@ struct Stem
     int64_t nTimeLastRoll = 0;
     int64_t nNodeIDFrom = 0;
     int64_t nNodeIDSentTo = 0;
+    // Whether the stem transaction has been relayed to its chosen next hop yet. This is a
+    // separate flag rather than a sentinel value of nNodeIDSentTo because node id 0 is a
+    // valid peer (the first peer to connect gets id 0), so "sent to peer 0" must not be
+    // indistinguishable from "not sent yet".
+    bool fSent = false;
 };
 
 class DandelionInventory;

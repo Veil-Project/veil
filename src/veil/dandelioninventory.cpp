@@ -71,7 +71,11 @@ bool DandelionInventory::IsNodePendingSend(const uint256& hashInventory, const i
     if (!mapStemInventory.count(hashInventory))
         return true;
 
-    return mapStemInventory.at(hashInventory).nNodeIDSentTo == nNodeID;
+    // Serve the stem transaction only to the peer we actually relayed it to, and only once we
+    // have relayed it. Checking fSent first means a peer whose id happens to be 0 is not served
+    // the transaction merely because nNodeIDSentTo still holds its default value.
+    const Stem& stem = mapStemInventory.at(hashInventory);
+    return stem.fSent && stem.nNodeIDSentTo == nNodeID;
 }
 
 bool DandelionInventory::IsSent(const uint256& hash) const
@@ -80,7 +84,7 @@ bool DandelionInventory::IsSent(const uint256& hash) const
     if (!mapStemInventory.count(hash))
         return true;
 
-    return mapStemInventory.at(hash).nNodeIDSentTo != 0;
+    return mapStemInventory.at(hash).fSent;
 }
 
 void DandelionInventory::SetInventorySent(const uint256& hash, const int64_t nNodeID)
@@ -88,6 +92,7 @@ void DandelionInventory::SetInventorySent(const uint256& hash, const int64_t nNo
     if (!mapStemInventory.count(hash))
         return;
     mapStemInventory.at(hash).nNodeIDSentTo = nNodeID;
+    mapStemInventory.at(hash).fSent = true;
     setPendingSend.erase(hash);
     mapNodeToSentTo.erase(hash);
 }
@@ -156,7 +161,11 @@ void DandelionInventory::Process(const std::vector<CNode*>& vNodes)
 
     bool DandelionInventory::IsCorrectNodeToSend(const uint256& hash, const int64_t nNodeID)
     {
-        return mapNodeToSentTo[hash] == nNodeID;
+        // Use find() rather than operator[]: a missing entry (no next hop chosen for this hash
+        // this round) must mean "do not send to anyone yet", not "send to node 0". operator[]
+        // would insert a default-constructed 0 and wrongly authorise relay to the peer with id 0.
+        auto it = mapNodeToSentTo.find(hash);
+        return it != mapNodeToSentTo.end() && it->second == nNodeID;
     }
 
 }

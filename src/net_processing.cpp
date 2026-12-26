@@ -2685,10 +2685,18 @@ bool static ProcessMessage(CNode* pfrom, const std::string& strCommand, CDataStr
             mempool.check(pcoinsTip.get());
             if (inv.IsDandelion()) {
                 LogPrintf("Received dandelion transaction %s, delaying full rebroadcast until %d\n", inv.hash.GetHex(), inv.nTimeStemPhaseEnd);
+                // Mark the stem state BEFORE enqueuing for relay so that the SendMessages
+                // relay loop sees IsInStemPhase() == true and applies the stem gate.
                 veil::dandelion.Add(inv.hash, inv.nTimeStemPhaseEnd, pfrom->GetId());
-            } else {
-                RelayTransaction(tx, connman);
             }
+            // Enqueue the transaction for relay in every case. For a plain transaction this is
+            // the normal fluff to all peers. For a dandelion stem transaction it is what lets the
+            // SendMessages relay loop carry it onward at all: the stem gate there restricts it to
+            // the single chosen next-hop while it is in the stem phase, and broadcasts it to all
+            // peers once the stem timer expires (fluff). Without this, a received stem transaction
+            // was added to the tracker but never placed in any peer's setInventoryTxToSend, so it
+            // was neither forwarded down the stem nor ever fluffed: it died one hop from its origin.
+            RelayTransaction(tx, connman);
 
             for (unsigned int i = 0; i < tx.vpout.size(); i++) {
                 vWorkQueue.emplace_back(inv.hash, i);
