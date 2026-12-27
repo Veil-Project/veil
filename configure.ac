@@ -537,11 +537,41 @@ case $host in
            BDB_LIBS="-L$bdb_prefix/lib -ldb_cxx-4.8"
          fi
          qt5_prefix=$($BREW --prefix qt5 2>/dev/null)
+         if test "x$qt5_prefix" = x || test ! -d "$qt5_prefix"; then
+           qt5_prefix=$($BREW --prefix qt@5 2>/dev/null)
+         fi
          if test x$qt5_prefix != x; then
            CPPFLAGS="$CPPFLAGS -I$qt5_prefix/include"
            PKG_CONFIG_PATH="$qt5_prefix/lib/pkgconfig:$PKG_CONFIG_PATH"
            export PKG_CONFIG_PATH
          fi
+
+         dnl Homebrew's own prefix: /opt/homebrew on Apple Silicon, /usr/local on Intel.
+         dnl Libraries such as protobuf, gmp, libevent and zeromq live here, and plain
+         dnl AC_CHECK_LIB tests don't look in /opt/homebrew on their own.
+         brew_prefix=$($BREW --prefix 2>/dev/null)
+         if test "x$brew_prefix" != x && test -d "$brew_prefix/lib"; then
+           CPPFLAGS="$CPPFLAGS -I$brew_prefix/include"
+           LDFLAGS="$LDFLAGS -L$brew_prefix/lib"
+           PKG_CONFIG_PATH="$brew_prefix/lib/pkgconfig:$PKG_CONFIG_PATH"
+           export PKG_CONFIG_PATH
+         fi
+
+         dnl Boost isn't on AX_BOOST_BASE's default search path under /opt/homebrew.
+         if test "x$with_boost" = x || test "x$with_boost" = xyes; then
+           boost_prefix=$($BREW --prefix boost 2>/dev/null)
+           if test "x$boost_prefix" != x && test -d "$boost_prefix/include/boost"; then
+             with_boost="$boost_prefix"
+           fi
+         fi
+       fi
+
+       dnl Berkeley DB 4.8 is no longer in Homebrew. Use the copy that
+       dnl contrib/install_db4.sh builds in the source tree, when there is one.
+       if test "x$use_bdb" != xno && test "x$BDB_CFLAGS" = "x" && test "x$BDB_LIBS" = "x" && test -f "$srcdir/db4/lib/libdb_cxx-4.8.a"; then
+         bdb_prefix=$(cd "$srcdir/db4" && pwd)
+         BDB_CFLAGS="-I$bdb_prefix/include"
+         BDB_LIBS="-L$bdb_prefix/lib -ldb_cxx-4.8"
        fi
      else
        case $build_os in

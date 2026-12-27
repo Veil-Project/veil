@@ -64,6 +64,9 @@ extern "C" {
 
 	randomx_cache *randomx_alloc_cache(randomx_flags flags) {
 		randomx_cache *cache = nullptr;
+#if defined(__APPLE__) && defined(__aarch64__)
+		flags = (randomx_flags)(flags & ~RANDOMX_FLAG_JIT); /* see randomx_create_vm */
+#endif
 		auto impl = randomx::selectArgonImpl(flags);
 		if (impl == nullptr) {
 			return cache;
@@ -345,6 +348,13 @@ extern "C" {
 		assert(dataset != nullptr || !(flags & RANDOMX_FLAG_FULL_MEM));
 
 		randomx_vm *vm = nullptr;
+
+#if defined(__APPLE__) && defined(__aarch64__)
+		/* randomx_get_flags() never offers the JIT here; also refuse it when a caller
+		   asks directly. On Apple Silicon this JIT faults, and in software-AES mode it
+		   returned hashes that differ from the interpreter (145 of 300 random inputs). */
+		flags = (randomx_flags)(flags & ~RANDOMX_FLAG_JIT);
+#endif
 
 		try {
 			switch ((int)(flags & (RANDOMX_FLAG_FULL_MEM | RANDOMX_FLAG_JIT | RANDOMX_FLAG_HARD_AES | RANDOMX_FLAG_LARGE_PAGES))) {

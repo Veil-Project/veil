@@ -19,8 +19,12 @@ Then install [Homebrew](https://brew.sh).
 
 ## Dependencies
 ```shell
-    brew install automake libtool boost miniupnpc openssl pkg-config protobuf python qt@5 libevent qrencode gmp
+    brew install autoconf automake libtool pkgconf boost miniupnpc openssl protobuf python qt@5 libevent qrencode gmp zeromq
 ```
+
+This works on both Apple Silicon and Intel Macs. `./configure` finds Homebrew's
+prefix (`/opt/homebrew` or `/usr/local`), Boost, Qt 5 and protobuf by itself,
+so no paths need to be passed.
 
 If you run into issues, check [Homebrew's troubleshooting page](https://docs.brew.sh/Troubleshooting).
 See [dependencies.md](dependencies.md) for a complete overview.
@@ -38,10 +42,11 @@ you can use [this](/contrib/install_db4.sh) script to install it
 like so:
 
 ```shell
-CFLAGS="-Wno-error=implicit-function-declaration"  ./contrib/install_db4.sh .
+CFLAGS="-Wno-error=implicit-function-declaration -Wno-error=incompatible-function-pointer-types -Wno-error=int-conversion" ./contrib/install_db4.sh .
 ```
 
-from the root of the repository.
+from the root of the repository. Homebrew no longer packages Berkeley DB 4.8;
+when `db4/` exists in the source tree, `./configure` uses it automatically.
 
 **Note**: You only need Berkeley DB if the wallet is enabled (see the section *Disable-Wallet mode* below).
 
@@ -113,5 +118,9 @@ You can monitor the download process by looking at the debug.log file:
 
 ## Notes
 * Tested on OS X 10.14 Mojave through macOS 11 Big Sur on 64-bit Intel
-processors only.
+processors, and on macOS 27 on Apple Silicon (arm64) with current Homebrew
+libraries (Boost 1.92, Qt 5.15, OpenSSL 3, protobuf 37, miniupnpc 2.3).
+* On Apple Silicon, RandomX runs in interpreted mode: its ARM64 JIT gives hashes
+that differ from the reference interpreter there, so it is turned off. Syncing and
+validation are unaffected; RandomX mining on a Mac is slower than with a JIT.
 * Building with downloaded Qt binaries is not officially supported. See the notes in [#7714](https://github.com/bitcoin/bitcoin/issues/7714).
