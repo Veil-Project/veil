@@ -12,6 +12,8 @@
 #include <amount.h>
 #include <chainparams.h>
 #include <interfaces/node.h>
+#include <pubkey.h>
+#include <uint256.h>
 #include <random.h>
 #include <script/script.h>
 #include <script/standard.h>
@@ -201,19 +203,40 @@ void PaymentServerTests::paymentServerTests()
     // compares 50001 <= BIP70_MAX_PAYMENTREQUEST_SIZE == false
     QCOMPARE(PaymentServer::verifySize(tempFile.size()), false);
 
-    // Payment request with amount overflow (amount is set to 21000001 BTC):
-    data = DecodeBase64(paymentrequest5_cert2_BASE64);
-    byteArray = QByteArray((const char*)data.data(), data.size());
+    // Payment request with an amount over MAX_MONEY. The fixture in
+    // paymentrequestdata.h (paymentrequest5_cert2) asks for 21000001 coins, just
+    // over Bitcoin's cap but well within Veil's (MAX_MONEY is 300000000 coins), so
+    // build the request here with an amount just over Veil's limit. Only the
+    // amount matters for this check; the request isn't signed.
+    {
+        // Any pay-to-key-hash script will do (no key needed: the Qt tests don't
+        // start the secp256k1 context).
+        const CScript payToScript = GetScriptForDestination(CKeyID(uint160(ParseHex("0102030405060708090a0b0c0d0e0f1011121314"))));
+        payments::PaymentDetails details;
+        details.set_network("main");
+        details.set_time(GetTime());
+        payments::Output* out = details.add_outputs();
+        out->set_amount(MAX_MONEY + 1);
+        out->set_script(std::string(payToScript.begin(), payToScript.end()));
+        payments::PaymentRequest request;
+        request.set_serialized_payment_details(details.SerializeAsString());
+        const std::string strRequest = request.SerializeAsString();
+        byteArray = QByteArray(strRequest.data(), strRequest.size());
+    }
     r.paymentRequest.parse(byteArray);
     // Ensure the request is initialized
     QVERIFY(r.paymentRequest.IsInitialized());
     // Extract address and amount from the request
     QList<std::pair<CScript, CAmount> > sendingTos = r.paymentRequest.getPayTo();
+    QCOMPARE(sendingTos.size(), 1);
     for (const std::pair<CScript, CAmount>& sendingTo : sendingTos) {
         CTxDestination dest;
-        if (ExtractDestination(sendingTo.first, dest))
-            QCOMPARE(PaymentServer::verifyAmount(sendingTo.second), false);
+        QVERIFY(ExtractDestination(sendingTo.first, dest));
+        QCOMPARE(sendingTo.second, MAX_MONEY + 1);
+        QCOMPARE(PaymentServer::verifyAmount(sendingTo.second), false);
     }
+    // The limit itself is still allowed.
+    QCOMPARE(PaymentServer::verifyAmount(MAX_MONEY), true);
 
     delete server;
 
