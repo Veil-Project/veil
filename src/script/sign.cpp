@@ -358,11 +358,6 @@ SignatureData DataFromTransaction(const CMutableTransaction& tx, unsigned int nI
     SigVersion sigversion = SigVersion::BASE;
     CScript next_script = scriptPubKey;
 
-    if (script_type == TX_PUBKEY || script_type == TX_PUBKEYHASH || script_type == TX_PUBKEYHASH256 || script_type == TX_TIMELOCKED_PUBKEYHASH)
-        script_type = TX_WITNESS_V0_KEYHASH;
-    else if (script_type == TX_SCRIPTHASH || script_type == TX_SCRIPTHASH256 || script_type == TX_TIMELOCKED_SCRIPTHASH)
-        script_type = TX_WITNESS_V0_SCRIPTHASH;
-
     if (script_type == TX_SCRIPTHASH && !stack.script.empty() && !stack.script.back().empty()) {
         // Get the redeemScript
         CScript redeem_script(stack.script.back().begin(), stack.script.back().end());
