@@ -23,6 +23,9 @@ void SendCoinsMessageTests::failureReasonsAreShown()
     auto rct = SendCoinsDialog::sendCoinsReturnMessage(
         WalletModel::SendCoinsReturn(WalletModel::RingCTNeedsMoreNetworkOutputs, ringct), QString(), QString());
     QCOMPARE(rct.first, ringct);
+    // Shown in a box, not a toast that hides after 3.5 seconds and clips text.
+    QCOMPARE(rct.second, CClientUIInterface::MSG_ERROR);
+    QCOMPARE(zc.second, CClientUIInterface::MSG_ERROR);
 
     // OK shows nothing.
     auto ok = SendCoinsDialog::sendCoinsReturnMessage(WalletModel::SendCoinsReturn(WalletModel::OK), QString(), QString());
