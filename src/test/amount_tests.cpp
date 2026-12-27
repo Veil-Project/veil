@@ -6,6 +6,8 @@
 #include <policy/feerate.h>
 #include <test/test_veil.h>
 
+#include <limits>
+
 #include <boost/test/unit_test.hpp>
 
 BOOST_FIXTURE_TEST_SUITE(amount_tests, BasicTestingSetup)
@@ -79,6 +81,22 @@ BOOST_AUTO_TEST_CASE(GetFeeTest)
     BOOST_CHECK(CFeeRate(CAmount(27), 789) == CFeeRate(34));
     // Maximum size in bytes, should not crash
     CFeeRate(MAX_MONEY, std::numeric_limits<size_t>::max() >> 1).GetFeePerK();
+}
+
+// Veil's MAX_MONEY * 1000 doesn't fit in 64 bits, so CFeeRate overflowed for
+// huge fees (undefined behaviour, caught by UBSan). Values that fit are exact as
+// before; the rest are clamped.
+BOOST_AUTO_TEST_CASE(FeeRateNoOverflow)
+{
+    BOOST_CHECK_EQUAL(CFeeRate(MAX_MONEY, 1000).GetFeePerK(), MAX_MONEY);
+    BOOST_CHECK_EQUAL(CFeeRate(MAX_MONEY, 2000).GetFeePerK(), MAX_MONEY / 2);
+    BOOST_CHECK_EQUAL(CFeeRate(MAX_MONEY, 1).GetFeePerK(), std::numeric_limits<CAmount>::max());
+    BOOST_CHECK_EQUAL(CFeeRate(-MAX_MONEY, 1).GetFeePerK(), std::numeric_limits<CAmount>::min());
+    BOOST_CHECK_EQUAL(CFeeRate(MAX_MONEY, 3000).GetFeePerK(), MAX_MONEY / 3);
+    // A size close to SIZE_MAX / 2 (the existing "should not crash" case).
+    BOOST_CHECK_EQUAL(CFeeRate(MAX_MONEY, std::numeric_limits<size_t>::max() >> 1).GetFeePerK(), 3);
+    BOOST_CHECK_EQUAL(CFeeRate(std::numeric_limits<CAmount>::max()).GetFee(1000000), std::numeric_limits<CAmount>::max());
+    BOOST_CHECK_EQUAL(CFeeRate(MAX_MONEY).GetFee(1000), MAX_MONEY);
 }
 
 BOOST_AUTO_TEST_CASE(BinaryOperatorTest)
