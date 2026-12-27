@@ -75,14 +75,14 @@ ReceiveWidget::ReceiveWidget(QWidget *parent, WalletView* walletView) :
 void ReceiveWidget::onBtnCopyAddressClicked() {
     if(!qAddress.isEmpty()) {
         GUIUtil::setClipboard(qAddress);
-        openToastDialog("Address copied", mainWindow->getGUI());
+        openToastDialog(tr("Address copied"), mainWindow->getGUI());
     }else
-        openToastDialog("Wallet Encrypted, please unlock it first", mainWindow->getGUI());
+        openToastDialog(tr("Wallet Encrypted, please unlock it first"), mainWindow->getGUI());
 }
 
 void ReceiveWidget::generateNewAddressClicked(){
-    if(generateNewAddress(true)) openToastDialog("Address generated", mainWindow->getGUI());
-    else openToastDialog("Wallet Encrypted, please unlock it first", mainWindow->getGUI());
+    if(generateNewAddress(true)) openToastDialog(tr("Address generated"), mainWindow->getGUI());
+    else openToastDialog(tr("Wallet Encrypted, please unlock it first"), mainWindow->getGUI());
 }
 
 bool ReceiveWidget::generateNewAddress(bool isOnDemand){
@@ -109,7 +109,7 @@ bool ReceiveWidget::generateNewAddress(bool isOnDemand){
             // Generate a new address to associate with given label
             CStealthAddress address;
             if (!wallet.getNewStealthAddress(address)) {
-                openToastDialog("Wallet Encrypted, please unlock it first", mainWindow->getGUI());
+                openToastDialog(tr("Wallet Encrypted, please unlock it first"), mainWindow->getGUI());
                 return false;
             }
             bool fBech32 = true;
@@ -135,7 +135,7 @@ bool ReceiveWidget::generateNewAddress(bool isOnDemand){
     info.address = qAddress;
 
     QString uri = GUIUtil::formatBitcoinURI(info);
-    ui->labelQr->setText("No address");
+    ui->labelQr->setText(tr("No address"));
 #ifdef USE_QRCODE
     ui->labelQr->setText("");
     if(!uri.isEmpty())

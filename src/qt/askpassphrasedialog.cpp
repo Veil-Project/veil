@@ -29,15 +29,15 @@ AskPassphraseDialog::AskPassphraseDialog(Mode _mode, QWidget *parent) :
 
     ui->labelTitle->setProperty("cssClass" , "title-dialog");
 
-    ui->passEdit1->setPlaceholderText("Enter current password ");
+    ui->passEdit1->setPlaceholderText(tr("Enter current password "));
     ui->passEdit1->setAttribute(Qt::WA_MacShowFocusRect, 0);
     ui->passEdit1->setProperty("cssClass" , "edit-primary");
 
-    ui->passEdit2->setPlaceholderText("Enter new password ");
+    ui->passEdit2->setPlaceholderText(tr("Enter new password "));
     ui->passEdit2->setAttribute(Qt::WA_MacShowFocusRect, 0);
     ui->passEdit2->setProperty("cssClass" , "edit-primary");
 
-    ui->passEdit3->setPlaceholderText("Confirm password");
+    ui->passEdit3->setPlaceholderText(tr("Confirm password"));
     ui->passEdit3->setAttribute(Qt::WA_MacShowFocusRect, 0);
     ui->passEdit3->setProperty("cssClass" , "edit-primary");
 

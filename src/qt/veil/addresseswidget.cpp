@@ -332,10 +332,10 @@ void AddressesWidget::reloadTab(bool _isOnMyAddresses) {
 
 void AddressesWidget::onButtonChanged() {
     if(isOnMyAddresses){
-        ui->btnAdd->setText("New Address");
+        ui->btnAdd->setText(tr("New Address"));
         showHideMineAddressBtn(true);
     }else{
-        ui->btnAdd->setText("New Contact");
+        ui->btnAdd->setText(tr("New Contact"));
         showHideMineAddressBtn(false);
     }
     if(this->menu){

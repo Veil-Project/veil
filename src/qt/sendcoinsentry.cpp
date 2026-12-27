@@ -29,7 +29,7 @@ SendCoinsEntry::SendCoinsEntry(const PlatformStyle *_platformStyle, QWidget *par
 
     setStyleSheet(GUIUtil::loadStyleSheet());
 
-    ui->payTo->setPlaceholderText("Enter address");
+    ui->payTo->setPlaceholderText(tr("Enter address"));
     ui->payTo->setAttribute(Qt::WA_MacShowFocusRect, 0);
     ui->payTo->setProperty("cssClass" , "edit-primary");
 
@@ -38,12 +38,12 @@ SendCoinsEntry::SendCoinsEntry(const PlatformStyle *_platformStyle, QWidget *par
     auto val = new QDoubleValidator(0, 100000000000, 8, this);
     val->setLocale(locale);
 
-    ui->payAmount->setPlaceholderText("Amount to send");
+    ui->payAmount->setPlaceholderText(tr("Amount to send"));
     ui->payAmount->setValidator(val);
     ui->payAmount->setAttribute(Qt::WA_MacShowFocusRect, 0);
     ui->payAmount->setProperty("cssClass" , "edit-primary");
 
-    ui->addAsLabel->setPlaceholderText("Description (optional)");
+    ui->addAsLabel->setPlaceholderText(tr("Description (optional)"));
     ui->addAsLabel->setAttribute(Qt::WA_MacShowFocusRect, 0);
     ui->addAsLabel->setProperty("cssClass" , "edit-primary");
 

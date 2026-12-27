@@ -43,7 +43,7 @@ AddressReceive::AddressReceive(QWidget *parent, WalletModel* _walletModel, bool 
 
     // Description
 
-    ui->editDescription->setPlaceholderText("Description (optional)");
+    ui->editDescription->setPlaceholderText(tr("Description (optional)"));
     ui->editDescription->setAttribute(Qt::WA_MacShowFocusRect, 0);
     ui->editDescription->setProperty("cssClass" , "edit-primary");
 
@@ -70,8 +70,8 @@ void AddressReceive::onBtnSaveClicked(){
 void AddressReceive::onBtnCopyAddressClicked() {
     if(!qAddress.isEmpty()) {
         GUIUtil::setClipboard(qAddress);
-        openToastDialog("Address copied", this);
-    }else openToastDialog("Wallet Encrypted, please unlock it first", this);
+        openToastDialog(tr("Address copied"), this);
+    }else openToastDialog(tr("Wallet Encrypted, please unlock it first"), this);
 }
 
 void AddressReceive::generateNewAddress(bool isMinerAddress){
@@ -123,7 +123,7 @@ void AddressReceive::generateNewAddress(bool isMinerAddress){
     info.address = qAddress;
 
     QString uri = GUIUtil::formatBitcoinURI(info);
-    ui->imgQR->setText("No address");
+    ui->imgQR->setText(tr("No address"));
 #ifdef USE_QRCODE
     ui->imgQR->setText("");
     if(!uri.isEmpty())

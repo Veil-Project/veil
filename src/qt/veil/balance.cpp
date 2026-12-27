@@ -91,7 +91,7 @@ void Balance::onBtnImmatureClicked() {
 
 void Balance::onBtnCopyAddressClicked() {
     GUIUtil::setClipboard(qAddress);
-    openToastDialog("Address copied", mainWindow);
+    openToastDialog(tr("Address copied"), mainWindow);
 }
 
 void Balance::onBtnBalanceClicked(int type){
@@ -121,33 +121,33 @@ void Balance::onBtnBalanceClicked(int type){
 
     switch (type){
         case 0:
-            firstTitle = QString::fromStdString("Zerocoin");
+            firstTitle = tr("Zerocoin");
             firstBalance = balances.zerocoin_balance;
-            secondTitle = QString::fromStdString("RingCT & CT");
+            secondTitle = tr("RingCT & CT");
             secondBalance = balances.ring_ct_balance + balances.ct_balance;
-            thirdTitle = QString::fromStdString("Basecoin");
+            thirdTitle = tr("Basecoin");
             thirdBalance = balances.basecoin_balance;
             widget = ui->btnBalance;
             posy = 0;
             posx = widget->pos().rx()+190;
            break;
         case 1:
-            firstTitle = QString::fromStdString("Zerocoin");
+            firstTitle = tr("Zerocoin");
             firstBalance = balances.zerocoin_unconfirmed_balance;
-            secondTitle = QString::fromStdString("RingCT & CT");
+            secondTitle = tr("RingCT & CT");
             secondBalance = balances.ring_ct_unconfirmed_balance + balances.ct_unconfirmed_balance;
-            thirdTitle = QString::fromStdString("Basecoin");
+            thirdTitle = tr("Basecoin");
             thirdBalance = balances.basecoin_unconfirmed_balance;
             widget = ui->btnUnconfirmed;
             posy = widget->pos().ry() - 140;
             posx = widget->pos().rx() + 130;
             break;
         case 2:
-            firstTitle = QString::fromStdString("Zerocoin");
+            firstTitle = tr("Zerocoin");
             firstBalance = balances.zerocoin_immature_balance;
-            secondTitle = QString::fromStdString("RingCT & CT");
+            secondTitle = tr("RingCT & CT");
             secondBalance = balances.ring_ct_immature_balance + balances.ct_immature_balance;
-            thirdTitle = QString::fromStdString("Basecoin");
+            thirdTitle = tr("Basecoin");
             thirdBalance = balances.basecoin_immature_balance;
             widget = ui->btnImmature;
             posy = widget->pos().ry() - 140;
@@ -251,14 +251,14 @@ void Balance::refreshWalletStatus() {
         }else {
             ui->copyAddress->setVisible(true);
             ui->labelReceive->setAlignment(Qt::AlignLeft);
-            ui->labelReceive->setText("Receiving address");
+            ui->labelReceive->setText(tr("Receiving address"));
             // Generate a new address to associate with given label
             // TODO: Use only one stealth address here.
             CStealthAddress address;
             if (!walletModel->wallet().getNewStealthAddress(address)) {
                 ui->labelQr->setText("");
                 ui->copyAddress->setVisible(false);
-                ui->labelReceive->setText("Wallet Locked");
+                ui->labelReceive->setText(tr("Wallet Locked"));
                 ui->labelReceive->setAlignment(Qt::AlignHCenter | Qt::AlignVCenter);
                 ui->labelAddress->setText("");
                 return;
@@ -280,7 +280,7 @@ void Balance::refreshWalletStatus() {
     info.address = qAddress;
 
     QString uri = GUIUtil::formatBitcoinURI(info);
-    ui->labelQr->setText("No address");
+    ui->labelQr->setText(tr("No address"));
 #ifdef USE_QRCODE
     ui->labelQr->setText("");
     if(!uri.isEmpty()){
