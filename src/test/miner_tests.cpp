@@ -593,6 +593,25 @@ BOOST_AUTO_TEST_CASE(CreateNewBlock_skips_already_confirmed)
     BOOST_CHECK(!mempool.exists(txid));         // and removed from the mempool
 }
 
+// About 1 in 200 new pubcoins serializes to 127 bytes rather than 128 or 129. A
+// mint script then encodes that length in one byte fewer, and TxOutToPublicCoin,
+// which reads the value from a fixed offset, misreads it ("PublicCoin::validate
+// value is not prime"), so the transaction is refused for that reason first and
+// the tests below failed now and then. Use a pubcoin whose mint script parses back.
+static libzerocoin::PublicCoin NewMintScriptParsablePubcoin()
+{
+    while (true) {
+        libzerocoin::PrivateCoin priv(Params().Zerocoin_Params(), libzerocoin::CoinDenomination::ZQ_TEN, true);
+        const libzerocoin::PublicCoin pub = priv.getPublicCoin();
+        const CScript script = CScript() << OP_ZEROCOINMINT << pub.getValue().getvch().size() << pub.getValue().getvch();
+        libzerocoin::PublicCoin parsed(Params().Zerocoin_Params());
+        if (TxOutToPublicCoin(CTxOut(libzerocoin::ZerocoinDenominationToAmount(pub.getDenomination()), script), parsed) &&
+            parsed.getValue() == pub.getValue()) {
+            return pub;
+        }
+    }
+}
+
 // The zerocoin sibling of the case above: the mempool transaction itself never
 // confirmed, but its pubcoin was already accumulated by a DIFFERENT transaction, the
 // state deterministic mints produce when two wallets derive from one seed. The dedup
@@ -615,8 +634,7 @@ BOOST_FIXTURE_TEST_CASE(CreateNewBlock_sweeps_mint_accumulated_in_tip, TestChain
     pzerocoinDB.reset(new CZerocoinDB(1 << 23, true /* fMemory */));
 
     // A real pubcoin, recorded as accumulated by the coinbase of the TIP block.
-    libzerocoin::PrivateCoin priv(Params().Zerocoin_Params(), libzerocoin::CoinDenomination::ZQ_TEN, true);
-    const libzerocoin::PublicCoin pub = priv.getPublicCoin();
+    const libzerocoin::PublicCoin pub = NewMintScriptParsablePubcoin();
     const uint256 txidAccumulated = m_coinbase_txns.back()->GetHash();
     {
         std::map<libzerocoin::PublicCoin, uint256> mintInfo;
@@ -691,8 +709,7 @@ BOOST_FIXTURE_TEST_CASE(AcceptToMemoryPool_rejects_mint_accumulated_in_tip, Test
     auto prevZerocoinDB = std::move(pzerocoinDB);
     pzerocoinDB.reset(new CZerocoinDB(1 << 23, true /* fMemory */));
 
-    libzerocoin::PrivateCoin priv(Params().Zerocoin_Params(), libzerocoin::CoinDenomination::ZQ_TEN, true);
-    const libzerocoin::PublicCoin pub = priv.getPublicCoin();
+    const libzerocoin::PublicCoin pub = NewMintScriptParsablePubcoin();
     {
         std::map<libzerocoin::PublicCoin, uint256> mintInfo;
         mintInfo.emplace(pub, m_coinbase_txns.back()->GetHash());
