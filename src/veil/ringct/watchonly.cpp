@@ -238,12 +238,17 @@ void ScanWatchOnlyAddresses()
 
                 // Get a list of CWatchOnlyAddress to scan with, pre-computing elliptic curve keys
                 std::vector<CWatchOnlyAddressPrecomputed> scanThese;
-                for (const auto &addr : mapWatchOnlyAddresses) {
-                    if (addr.second.nCurrentScannedHeight != addr.second.nImportedHeight) {
-                        if (nStartBlockHeight + i > addr.second.nCurrentScannedHeight &&
-                            nStartBlockHeight + i <= addr.second.nImportedHeight) {
-                            // addr.first is now CKeyID
-                            scanThese.emplace_back(CWatchOnlyAddressPrecomputed(addr.first, addr.second));
+                // importlightwallet adds to the map from the RPC thread under
+                // cs_watchonly; walking it here without the lock raced with that.
+                {
+                    LOCK(cs_watchonly);
+                    for (const auto &addr : mapWatchOnlyAddresses) {
+                        if (addr.second.nCurrentScannedHeight != addr.second.nImportedHeight) {
+                            if (nStartBlockHeight + i > addr.second.nCurrentScannedHeight &&
+                                nStartBlockHeight + i <= addr.second.nImportedHeight) {
+                                // addr.first is now CKeyID
+                                scanThese.emplace_back(CWatchOnlyAddressPrecomputed(addr.first, addr.second));
+                            }
                         }
                     }
                 }
@@ -358,8 +363,8 @@ void ScanWatchOnlyAddresses()
 
                     // Update scanned heights
                     for (const auto &precomp : scanThese) {
+                        LOCK(cs_watchonly);
                         if (mapWatchOnlyAddresses.count(precomp.keyID)) {
-                            LOCK(cs_watchonly);
                             mapWatchOnlyAddresses.at(precomp.keyID).fDirty = true;
                             mapWatchOnlyAddresses.at(precomp.keyID).nCurrentScannedHeight = nStartBlockHeight + i;
                         }
@@ -694,6 +699,7 @@ bool AddWatchOnlyAddress(const std::string& address, const CKey& scan_secret, co
     // Use CKeyID as the map key (V2)
     CKeyID keyID = scan_secret.GetPubKey().GetID();
 
+    LOCK(cs_watchonly);
     if (mapWatchOnlyAddresses.count(keyID)) {
         auto watchOnlyInfo = mapWatchOnlyAddresses.at(keyID);
         if (scan_secret == watchOnlyInfo.scan_secret && spend_pubkey == watchOnlyInfo.spend_pubkey) {
@@ -789,6 +795,7 @@ bool FlushWatchOnlyAddresses()
 }
 
 void PrintWatchOnlyAddressInfo() {
+    LOCK(cs_watchonly);
     for (const auto& info: mapWatchOnlyAddresses) {
         LogPrintf("keyID: %s\n", info.first.ToString());
         LogPrintf("scan_secret: %s\n", HexStr(info.second.scan_secret.begin(),  info.second.scan_secret.end()));
