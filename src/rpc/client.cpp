@@ -40,7 +40,7 @@ static const CRPCConvertParam vRPCConvertParams[] =
     { "sendtoaddress", 4, "subtractfeefromamount" },
     { "sendtoaddress", 5 , "replaceable" },
     { "sendtoaddress", 6 , "conf_target" },
-    { "sendtoaddress", 9 , "useDandelion" },
+    { "sendtoaddress", 8 , "useDandelion" },
     { "sendbasecointostealth", 1, "amount" },
     { "sendbasecointostealth", 4, "subtractfeefromamount" },
     { "sendstealthtobasecoin", 1, "amount" },
