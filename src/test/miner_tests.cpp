@@ -609,7 +609,9 @@ BOOST_FIXTURE_TEST_CASE(CreateNewBlock_sweeps_mint_accumulated_in_tip, TestChain
     CScript scriptPubKey = CScript() << OP_TRUE;
     TestMemPoolEntryHelper entry;
 
-    // TestingSetup does not create a zerocoin db; use an in-memory one.
+    // TestingSetup does not create a zerocoin db; use an in-memory one, and put back
+    // whatever was there when done, so later tests don't inherit a null one (#1087).
+    auto prevZerocoinDB = std::move(pzerocoinDB);
     pzerocoinDB.reset(new CZerocoinDB(1 << 23, true /* fMemory */));
 
     // A real pubcoin, recorded as accumulated by the coinbase of the TIP block.
@@ -677,7 +679,46 @@ BOOST_FIXTURE_TEST_CASE(CreateNewBlock_sweeps_mint_accumulated_in_tip, TestChain
     }
     BOOST_CHECK(!mempool.exists(txidZombie));
 
-    pzerocoinDB.reset();
+    pzerocoinDB = std::move(prevZerocoinDB);
+}
+
+// The mempool half of the case above (#1087): the test before it injects the
+// duplicate mint with addUnchecked, so it never reaches AcceptToMemoryPool's own
+// check. A mint whose pubcoin the tip block accumulated must be refused there too.
+// That check used the tip as its reference index and missed it.
+BOOST_FIXTURE_TEST_CASE(AcceptToMemoryPool_rejects_mint_accumulated_in_tip, TestChain100Setup)
+{
+    auto prevZerocoinDB = std::move(pzerocoinDB);
+    pzerocoinDB.reset(new CZerocoinDB(1 << 23, true /* fMemory */));
+
+    libzerocoin::PrivateCoin priv(Params().Zerocoin_Params(), libzerocoin::CoinDenomination::ZQ_TEN, true);
+    const libzerocoin::PublicCoin pub = priv.getPublicCoin();
+    {
+        std::map<libzerocoin::PublicCoin, uint256> mintInfo;
+        mintInfo.emplace(pub, m_coinbase_txns.back()->GetHash());
+        BOOST_CHECK(pzerocoinDB->WriteCoinMintBatch(mintInfo));
+    }
+
+    CMutableTransaction tx;
+    tx.vin.resize(1);
+    tx.vin[0].prevout = COutPoint(uint256S("0000000000000000000000000000000000000000000000000000000000000003"), 0);
+    tx.vin[0].scriptSig = CScript() << OP_11;
+    CScript scriptMint = CScript() << OP_ZEROCOINMINT << pub.getValue().getvch().size() << pub.getValue().getvch();
+    tx.vpout.resize(1);
+    tx.vpout[0] = CTxOut(libzerocoin::ZerocoinDenominationToAmount(pub.getDenomination()), scriptMint).GetSharedPtr();
+
+    CValidationState state;
+    {
+        LOCK(cs_main);
+        CTxOut in(libzerocoin::ZerocoinDenominationToAmount(pub.getDenomination()) + 100000, CScript() << OP_11 << OP_EQUAL);
+        pcoinsTip->AddCoin(tx.vin[0].prevout, Coin(std::move(in), 1, false), false);
+        BOOST_CHECK(!AcceptToMemoryPool(mempool, state, MakeTransactionRef(tx), nullptr /* pfMissingInputs */,
+                                        nullptr /* plTxnReplaced */, true /* bypass_limits */, 0 /* nAbsurdFee */));
+    }
+    BOOST_CHECK_EQUAL(state.GetRejectReason(), "pubcoin-already-known");
+    BOOST_CHECK(!mempool.exists(tx.GetHash()));
+
+    pzerocoinDB = std::move(prevZerocoinDB);
 }
 
 // IsTransactionInChain answered "not in chain" for any transaction sitting in the
