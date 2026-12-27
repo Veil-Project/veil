@@ -1,4 +1,5 @@
 #include <qt/test/addressbooktests.h>
+#include <wallet/test/wallet_test_fixture.h>
 #include <qt/test/util.h>
 #include <test/test_veil.h>
 
@@ -56,9 +57,8 @@ void EditAddressAndSubmit(
 void TestAddAddressesToSendBook()
 {
     TestChain100Setup test;
-    std::shared_ptr<CWallet> wallet = std::make_shared<CWallet>("mock", WalletDatabase::CreateMock());
-    bool firstRun;
-    wallet->LoadWallet(firstRun);
+    // Build it like a real wallet: a bare CWallet has no zerocoin or anon wallet.
+    std::shared_ptr<CWallet> wallet = MakeVeilTestWallet("mock", WalletDatabase::CreateMock(), true /* fLoad */);
 
     auto build_address = [&wallet]() {
         CKey key;
