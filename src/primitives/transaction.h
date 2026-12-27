@@ -379,7 +379,11 @@ public:
     CTxOutStandard() : CTxOutBase(OUTPUT_STANDARD) {};
     CTxOutStandard(const CAmount& nValueIn, CScript scriptPubKeyIn);
 
-    CAmount nValue;
+    // Initialised: a default-constructed output used to carry whatever was in
+    // memory, so its serialization (and a transaction's hash) wasn't
+    // deterministic. coinselector_tests' bnb_search_test failed on x86 Linux
+    // because of it.
+    CAmount nValue{0};
     CScript scriptPubKey;
 
     template<typename Stream>

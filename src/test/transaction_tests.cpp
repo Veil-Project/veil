@@ -792,4 +792,23 @@ BOOST_AUTO_TEST_CASE(test_IsStandard)
     BOOST_CHECK(!IsStandardTx(t, reason));
 }
 
+// A default-constructed CTxOutStandard has a defined value, so transactions built
+// from one hash the same every time.
+BOOST_AUTO_TEST_CASE(txout_standard_default_is_zero)
+{
+    for (int i = 0; i < 8; i++) {
+        // Dirty the heap so an uninitialised member would pick up garbage.
+        auto junk = std::make_shared<std::vector<unsigned char>>(sizeof(CTxOutStandard) * 4, 0xAB);
+        junk.reset();
+        CTxOutStandard out;
+        BOOST_CHECK_EQUAL(out.nValue, 0);
+        auto pout = MAKE_OUTPUT<CTxOutStandard>();
+        BOOST_CHECK_EQUAL(pout->nValue, 0);
+    }
+    CMutableTransaction a, b;
+    a.vpout.push_back(MAKE_OUTPUT<CTxOutStandard>());
+    b.vpout.push_back(MAKE_OUTPUT<CTxOutStandard>());
+    BOOST_CHECK(CTransaction(a).GetHash() == CTransaction(b).GetHash());
+}
+
 BOOST_AUTO_TEST_SUITE_END()
