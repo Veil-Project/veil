@@ -6587,7 +6587,11 @@ bool CWallet::CreateZOutPut(libzerocoin::CoinDenomination denomination, CTxOut& 
     // the seed looks ahead of the last used count, so the gap is harmless.
     static const int MAX_MINT_SCRIPT_ATTEMPTS = 10;
     for (int nAttempt = 0; nAttempt < MAX_MINT_SCRIPT_ATTEMPTS; nAttempt++) {
-        zwalletMain->GenerateDeterministicZerocoin(denomination, coin, dMint);
+        try {
+            zwalletMain->GenerateDeterministicZerocoin(denomination, coin, dMint);
+        } catch (const std::runtime_error& e) {
+            return error("%s: %s", __func__, e.what());
+        }
 
         libzerocoin::PublicCoin pubCoin = coin.getPublicCoin();
 
