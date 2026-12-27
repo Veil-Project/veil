@@ -13,6 +13,7 @@
 #include <chainparams.h>
 #include <checkpoints.h>
 #include <coins.h>
+#include <consensus/merkle.h>
 #include <consensus/validation.h>
 #include <validation.h>
 #include <core_io.h>
@@ -107,6 +108,27 @@ static int ComputeNextBlockAndDepth(const CBlockIndex* tip, const CBlockIndex* b
     return blockindex == tip ? 1 : -1;
 }
 
+// Blocks from before the PoW update (Nov 2020) don't carry their merkle root in
+// the header: it is committed to through hashVeilData and stored in the block's
+// body. So the block index, built from headers, holds zero (#695). Read it from
+// the block.
+static uint256 BlockIndexMerkleRoot(const CBlockIndex* blockindex)
+{
+    if (!blockindex->hashMerkleRoot.IsNull())
+        return blockindex->hashMerkleRoot;
+    {
+        LOCK(cs_main);
+        if (!(blockindex->nStatus & BLOCK_HAVE_DATA))
+            return blockindex->hashMerkleRoot;
+    }
+    CBlock block;
+    if (!ReadBlockFromDisk(block, blockindex, Params().GetConsensus()))
+        return blockindex->hashMerkleRoot;
+    if (block.hashMerkleRoot.IsNull() && !block.vtx.empty())
+        return BlockMerkleRoot(block);
+    return block.hashMerkleRoot;
+}
+
 UniValue blockheaderToJSON(const CBlockIndex* tip, const CBlockIndex* blockindex)
 {
     // Serialize passed information without accessing chain state of the active chain!
@@ -121,7 +143,7 @@ UniValue blockheaderToJSON(const CBlockIndex* tip, const CBlockIndex* blockindex
     result.pushKV("moneysupply", blockindex->nMoneySupply);
     result.pushKV("version", blockindex->nVersion);
     result.pushKV("versionHex", strprintf("%08x", blockindex->nVersion));
-    result.pushKV("merkleroot", blockindex->hashMerkleRoot.GetHex());
+    result.pushKV("merkleroot", BlockIndexMerkleRoot(blockindex).GetHex());
     result.pushKV("time", (int64_t)blockindex->nTime);
     result.pushKV("mediantime", (int64_t)blockindex->GetMedianTimePast());
     result.pushKV("nonce", (uint64_t)blockindex->nNonce);
