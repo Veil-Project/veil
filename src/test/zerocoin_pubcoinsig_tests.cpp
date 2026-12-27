@@ -19,7 +19,10 @@
 
 using namespace libzerocoin;
 
-BOOST_AUTO_TEST_SUITE(zerocoin_pubcoinsig_tests)
+// BasicTestingSetup starts ECC for each test and stops it afterwards. This
+// test used to call ECC_Start() itself and never stop it, so every fixture that
+// ran after it in the same process aborted in ECC_Start().
+BOOST_FIXTURE_TEST_SUITE(zerocoin_pubcoinsig_tests, BasicTestingSetup)
 
 std::string zerocoinModulus = "25195908475657893494027183240048398571429282126204032027777137836043662020707595556264018525880784"
                               "4069182906412495150821892985591491761845028084891200728449926873928072877767359714183472702618963750149718246911"
@@ -32,9 +35,6 @@ std::string rawtx = "02000000000000010000000000000000000000000000000000000000000
 
 BOOST_AUTO_TEST_CASE(checkpubcoinsig_test)
 {
-    RandomInit();
-    ECC_Start();
-
     CBigNum bnTrustedModulus = 0;
     if (!bnTrustedModulus)
         bnTrustedModulus.SetDec(zerocoinModulus);

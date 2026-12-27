@@ -1,4 +1,5 @@
 #include "chainparams.h"
+#include "test/test_veil.h"
 #include "libzerocoin/ArithmeticCircuit.h"
 #include "libzerocoin/PolynomialCommitment.h"
 #include "libzerocoin/Bulletproofs.h"
@@ -549,13 +550,14 @@ bool batch_signature_of_knowledge_tests(unsigned int start, unsigned int end, un
 }
 
 
-BOOST_AUTO_TEST_SUITE(zerocoin_zkp_tests)
+// BasicTestingSetup starts ECC for each test and stops it afterwards. This
+// test used to call ECC_Start() itself and never stop it, so every fixture that
+// ran after it in the same process aborted in ECC_Start().
+BOOST_FIXTURE_TEST_SUITE(zerocoin_zkp_tests, BasicTestingSetup)
 
 BOOST_AUTO_TEST_CASE(bulletproofs_tests)
 {
     std::cout << std::endl;
-    RandomInit();
-    ECC_Start();
     BOOST_CHECK(parameters_tests());
     BOOST_CHECK(arithmetic_circuit_tests());
     BOOST_CHECK(polynomial_commitment_tests());
