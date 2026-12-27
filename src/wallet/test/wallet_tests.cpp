@@ -13,6 +13,10 @@
 
 #include <consensus/validation.h>
 #include <rpc/server.h>
+#include <veil/ringct/rpcanonwallet.h>
+#include <boost/algorithm/string.hpp>
+#include <sstream>
+#include <regex>
 #include <wallet/rpcwallet.h>
 #include <fs.h>
 #include <util/strencodings.h>
@@ -367,6 +371,83 @@ BOOST_AUTO_TEST_CASE(walletpassphrase_args)
     BOOST_CHECK(!Parse({"pass", "true", "-1"}, fStaking, nTime, error));
     BOOST_CHECK(!Parse({"pass", "60", "60"}, fStaking, nTime, error));
     BOOST_CHECK(!Parse({"pass"}, fStaking, nTime, error));
+}
+
+// The RPC client converts some arguments typed on the command line (and in the GUI
+// console) from text to JSON, by position, from a hand-written table. It had drifted:
+// sendtypeto's outputs, every ringsize and inputs_per_tx, useDandelion (#725) and
+// include_watchonly (#1041) arrived as strings, so those calls failed or ignored the
+// argument; and some server tables named fewer arguments than the commands take,
+// which broke -named calls. Check the table against every registered command: each
+// entry names the command's argument at that position, and every argument whose help
+// gives a non-string type has an entry.
+BOOST_AUTO_TEST_CASE(rpc_cli_conversion_table_matches_commands)
+{
+    RegisterHDWalletRPCCommands(tableRPC);
+    std::shared_ptr<CWallet> wallet = MakeVeilTestWallet("rpc-help", WalletDatabase::CreateMock(), true /* fLoad */);
+    AddWallet(wallet);
+
+    std::set<std::pair<std::string, int>> setConverted;
+    for (const RPCConvertParamInfo& p : GetRPCConvertParams()) {
+        setConverted.emplace(p.method, p.idx);
+        const CRPCCommand* pcmd = tableRPC[p.method];
+        if (!pcmd)
+            continue; // a command that no longer exists; harmless
+        BOOST_CHECK_MESSAGE(p.idx < (int)pcmd->argNames.size(),
+            p.method << ": the client converts argument " << p.idx << " (" << p.name << "), but the server table names only " << pcmd->argNames.size());
+        if (p.idx < (int)pcmd->argNames.size()) {
+            std::vector<std::string> vNames;
+            boost::split(vNames, pcmd->argNames[p.idx], boost::is_any_of("|"));
+            BOOST_CHECK_MESSAGE(std::find(vNames.begin(), vNames.end(), p.name) != vNames.end(),
+                p.method << ": argument " << p.idx << " is '" << pcmd->argNames[p.idx] << "' on the server but '" << p.name << "' in the client table");
+        }
+    }
+
+    // "N. name (type, ..." lines of a command's help, after "Arguments:".
+    const std::regex reArg(R"re(^\s*(\d+)\.\s+"?([A-Za-z0-9_\-]+)"?\s+\(([^,)]*))re");
+    const std::regex reNonString(R"re(\b(numeric|bool|boolean|int|integer|number|json|array|object)\b)re", std::regex::icase);
+    int nChecked = 0;
+    for (const std::string& strMethod : tableRPC.listCommands()) {
+        const CRPCCommand* pcmd = tableRPC[strMethod];
+        JSONRPCRequest request;
+        request.strMethod = strMethod;
+        request.fHelp = true;
+        request.params = UniValue(UniValue::VARR);
+        request.URI = "/wallet/rpc-help";
+        std::string strHelp;
+        try {
+            pcmd->actor(request);
+        } catch (const std::exception& e) {
+            strHelp = e.what();
+        } catch (...) {
+        }
+        const size_t nArgs = strHelp.find("Arguments:");
+        if (nArgs == std::string::npos)
+            continue;
+        std::string strArgs = strHelp.substr(nArgs);
+        for (const char* end : {"\nResult", "\nExamples", "\nNote"}) {
+            const size_t n = strArgs.find(end);
+            if (n != std::string::npos)
+                strArgs = strArgs.substr(0, n);
+        }
+        std::istringstream lines(strArgs);
+        std::string line;
+        while (std::getline(lines, line)) {
+            std::smatch m;
+            if (!std::regex_search(line, m, reArg))
+                continue;
+            const std::string strType = m[3];
+            if (strType.find("string") != std::string::npos || !std::regex_search(strType, reNonString))
+                continue;
+            const int idx = std::stoi(m[1]) - 1;
+            nChecked++;
+            BOOST_CHECK_MESSAGE(setConverted.count({strMethod, idx}),
+                strMethod << ": argument " << idx << " (" << m[2] << ", " << strType << ") is not converted from the command line");
+        }
+    }
+    BOOST_CHECK(nChecked > 50); // the help was really parsed
+
+    RemoveWallet(wallet);
 }
 
 BOOST_AUTO_TEST_CASE(LoadReceiveRequests)

@@ -1497,7 +1497,7 @@ static const CRPCCommand commands[] =
      //  category              name                                actor (function)                argNames
     //  --------------------- ------------------------          -----------------------         ----------
     { "zerocoin",           "spendzerocoin",                    &spendzerocoin,                 {"amount", "mintchange", "minimizechange", "securitylevel", "address", "denomination"} },
-    { "zerocoin",           "mintzerocoin",                     &mintzerocoin,                  {"amount", "utxos"} },
+    { "zerocoin",           "mintzerocoin",                     &mintzerocoin,                  {"amount", "allowbasecoin", "utxos"} },
     { "zerocoin",           "searchdeterministiczerocoin",      &searchdeterministiczerocoin,   {"count", "range", "threads"} },
     { "zerocoin",           "deterministiczerocoinstate",       &deterministiczerocoinstate,    {} },
     { "zerocoin",           "generatemintlist",                 &generatemintlist,              {"count", "range"} },
@@ -1507,14 +1507,14 @@ static const CRPCCommand commands[] =
     { "zerocoin",           "getarchivedzerocoin",              &getarchivedzerocoin,           {} },
     { "zerocoin",           "rescanzerocoinwallet",             &rescanzerocoinwallet,          {} },
     { "zerocoin",           "resetspentzerocoin",               &resetspentzerocoin,            {} },
-    { "zerocoin",           "resetmintzerocoin",                &resetmintzerocoin,             {} },
+    { "zerocoin",           "resetmintzerocoin",                &resetmintzerocoin,             {"fullscan"} },
     { "zerocoin",           "spendzerocoinmints",               &spendzerocoinmints,            {"mints_list", "address"} },
     { "zerocoin",           "listspentzerocoins",               &listspentzerocoins,            {} },
     { "zerocoin",           "listzerocoinamounts",              &listzerocoinamounts,           {} },
-    { "zerocoin",           "listmintedzerocoins",              &listmintedzerocoins,           {"fVerbose", "vMatureOnly"} },
+    { "zerocoin",           "listmintedzerocoins",              &listmintedzerocoins,           {"fVerbose", "fMatureOnly"} },
     { "zerocoin",           "lookupzerocoin",                   &lookupzerocoin,                {"id_type", "id"} },
     { "zerocoin",           "getzerocoinbalance",               &getzerocoinbalance,            {} },
-    { "zerocoin",           "startautospend",                   &startautospend,                {"nNumberToSpend", "nDenomination"} },
+    { "zerocoin",           "startautospend",                   &startautospend,                {"address", "nNumberToSpend", "nDenomination"} },
     { "zerocoin",           "stopautospend",                    &stopautospend,                 {}},
     { "zerocoin",           "getautospendaddress",              &getautospendaddress,           {}}
 };
