@@ -5259,6 +5259,22 @@ void AnonWallet::RescanWallet()
 
         int nHeightTx = 0;
         bool isTransactionInChain = IsTransactionInChain(txid, nHeightTx, Params().GetConsensus());
+
+        // Without -txindex, IsTransactionInChain only finds a confirmed
+        // transaction while one of its outputs is unspent, so a confirmed
+        // record whose outputs were all spent looked like one that never made
+        // it into a block and was erased below once 20 minutes old. The record
+        // knows its own block: trust it when that block is in the active chain,
+        // and read the transaction from it.
+        CBlockIndex* pindexRecord = nullptr;
+        if (!txrecord->HashUnset()) {
+            CBlockIndex* pindex = LookupBlockIndex(txrecord->blockHash);
+            if (pindex && chainActive.Contains(pindex)) {
+                pindexRecord = pindex;
+                isTransactionInChain = true;
+            }
+        }
+
         if (!isTransactionInChain) {
             //This particular transaction never made it into the chain. If it is a certain amount of time old, delete it.
             if (GetTime() - txrecord->nTimeReceived > 60*20) {
@@ -5290,7 +5306,7 @@ void AnonWallet::RescanWallet()
         // Check outputs for inconsistencies
         CTransactionRef txRef;
         uint256 hashBlock;
-        if (!GetTransaction(txid, txRef, Params().GetConsensus(), hashBlock, true))
+        if (!GetTransaction(txid, txRef, Params().GetConsensus(), hashBlock, true, pindexRecord))
             return;
 
         bool transactionUpdated = false;
