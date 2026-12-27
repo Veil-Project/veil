@@ -4,12 +4,16 @@
 
 #include <qt/test/paymentservertests.h>
 
+#include <util/time.h>
+
 #include <qt/optionsmodel.h>
 #include <qt/test/paymentrequestdata.h>
 
 #include <amount.h>
 #include <chainparams.h>
 #include <interfaces/node.h>
+#include <pubkey.h>
+#include <uint256.h>
 #include <random.h>
 #include <script/script.h>
 #include <script/standard.h>
@@ -66,6 +70,12 @@ static SendCoinsRecipient handleRequest(PaymentServer* server, std::vector<unsig
 
 void PaymentServerTests::paymentServerTests()
 {
+    // The test certificates (paymentrequestdata.h) were issued in December 2012, and
+    // the root, caCert1, expired on 2022-12-08, so the valid cases failed from then on.
+    // Check them at a fixed time inside that window, after the certificates the test
+    // expects to be expired had expired.
+    SetMockTime(1483228800); // 2017-01-01 00:00:00 UTC
+
     SelectParams(CBaseChainParams::MAIN);
     auto node = interfaces::MakeNode();
     OptionsModel optionsModel(*node);
@@ -181,31 +191,56 @@ void PaymentServerTests::paymentServerTests()
     QCOMPARE(PaymentServer::verifyExpired(r.paymentRequest.getDetails()), true);
 
     // Test BIP70 DoS protection:
-    unsigned char randData[BIP70_MAX_PAYMENTREQUEST_SIZE + 1];
-    GetRandBytes(randData, sizeof(randData));
+    // GetRandBytes gives at most 32 bytes per call since the RNG update in 1.5.0
+    // (it asserts), so take this oversized buffer from a FastRandomContext.
+    const std::vector<unsigned char> randDataVec = FastRandomContext().randbytes(BIP70_MAX_PAYMENTREQUEST_SIZE + 1);
+    const unsigned char* randData = randDataVec.data();
     // Write data to a temp file:
     QTemporaryFile tempFile;
     tempFile.open();
-    tempFile.write((const char*)randData, sizeof(randData));
+    tempFile.write((const char*)randData, randDataVec.size());
     tempFile.close();
     // compares 50001 <= BIP70_MAX_PAYMENTREQUEST_SIZE == false
     QCOMPARE(PaymentServer::verifySize(tempFile.size()), false);
 
-    // Payment request with amount overflow (amount is set to 21000001 BTC):
-    data = DecodeBase64(paymentrequest5_cert2_BASE64);
-    byteArray = QByteArray((const char*)data.data(), data.size());
+    // Payment request with an amount over MAX_MONEY. The fixture in
+    // paymentrequestdata.h (paymentrequest5_cert2) asks for 21000001 coins, just
+    // over Bitcoin's cap but well within Veil's (MAX_MONEY is 300000000 coins), so
+    // build the request here with an amount just over Veil's limit. Only the
+    // amount matters for this check; the request isn't signed.
+    {
+        // Any pay-to-key-hash script will do (no key needed: the Qt tests don't
+        // start the secp256k1 context).
+        const CScript payToScript = GetScriptForDestination(CKeyID(uint160(ParseHex("0102030405060708090a0b0c0d0e0f1011121314"))));
+        payments::PaymentDetails details;
+        details.set_network("main");
+        details.set_time(GetTime());
+        payments::Output* out = details.add_outputs();
+        out->set_amount(MAX_MONEY + 1);
+        out->set_script(std::string(payToScript.begin(), payToScript.end()));
+        payments::PaymentRequest request;
+        request.set_serialized_payment_details(details.SerializeAsString());
+        const std::string strRequest = request.SerializeAsString();
+        byteArray = QByteArray(strRequest.data(), strRequest.size());
+    }
     r.paymentRequest.parse(byteArray);
     // Ensure the request is initialized
     QVERIFY(r.paymentRequest.IsInitialized());
     // Extract address and amount from the request
     QList<std::pair<CScript, CAmount> > sendingTos = r.paymentRequest.getPayTo();
+    QCOMPARE(sendingTos.size(), 1);
     for (const std::pair<CScript, CAmount>& sendingTo : sendingTos) {
         CTxDestination dest;
-        if (ExtractDestination(sendingTo.first, dest))
-            QCOMPARE(PaymentServer::verifyAmount(sendingTo.second), false);
+        QVERIFY(ExtractDestination(sendingTo.first, dest));
+        QCOMPARE(sendingTo.second, MAX_MONEY + 1);
+        QCOMPARE(PaymentServer::verifyAmount(sendingTo.second), false);
     }
+    // The limit itself is still allowed.
+    QCOMPARE(PaymentServer::verifyAmount(MAX_MONEY), true);
 
     delete server;
+
+    SetMockTime(0);
 }
 
 void RecipientCatcher::getRecipient(const SendCoinsRecipient& r)
