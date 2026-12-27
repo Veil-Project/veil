@@ -3461,6 +3461,26 @@ bool AnonWallet::GetKeyImage(
         // Double check key image is not used... todo, this should not be done here and is result of bad state
         uint256 txhashKI;
         auto ki = *((CCmpPubKey*)&vKeyImages[k*33]);
+        // An input a mempool transaction already spends: the mempool would
+        // refuse this one with keyimage-already-known (#986). Mark the output
+        // pending spend, so the next attempt picks other inputs.
+        if (mempool.HaveKeyImage(ki, txhashKI)) {
+            AnonWalletDB wdb(*walletDatabase);
+            COutPoint out;
+            if (wdb.ReadAnonKeyImage(ki, out)) {
+                auto mi = mapRecords.find(out.hash);
+                if (mi != mapRecords.end()) {
+                    COutputRecord* pout = mi->second.GetOutput(out.n);
+                    if (pout) {
+                        pout->MarkPendingSpend(true);
+                        SaveRecord(out.hash, mi->second);
+                    }
+                }
+            }
+            sError = strprintf("Input %s is already being spent by mempool transaction %s. Try again; it won't be picked next time.",
+                               out.ToString(), txhashKI.ToString());
+            return error("%s: %s", __func__, sError);
+        }
         if (pblocktree->ReadRCTKeyImage(ki, txhashKI)) {
             AnonWalletDB wdb(*walletDatabase);
             COutPoint out;
@@ -5277,7 +5297,11 @@ void AnonWallet::RescanWallet()
 
         if (!isTransactionInChain) {
             //This particular transaction never made it into the chain. If it is a certain amount of time old, delete it.
-            if (GetTime() - txrecord->nTimeReceived > 60*20) {
+            // Not while it is still in the mempool, though: a transaction can
+            // wait there longer than 20 minutes, and erasing it marked its
+            // inputs unspent, so the next send picked them again and was
+            // refused with keyimage-already-known (#986).
+            if (GetTime() - txrecord->nTimeReceived > 60*20 && !mempool.exists(txid)) {
                 //20 minutes too old?
                 for (auto input : txrecord->vin) {
                     //If the input is marked as spent because of this tx, then unmark
