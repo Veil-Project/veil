@@ -1122,6 +1122,17 @@ void FreeProgPowMiningContext()
     fProgPowDagFailed = false;
 }
 
+bool ShouldStakingWait(bool fGenOverride, bool fInitialBlockDownload, size_t nPeers, int nHeight, int nHeightPoSStart)
+{
+    if (fGenOverride)
+        return false;
+    // No "no block for 60 minutes" rule here any more (#957): it stopped staking
+    // whenever the chain stalled, e.g. after the consecutive-PoW limit was reached,
+    // and only a -genoverride stake could restart it. A tip that is really stale
+    // (older than -maxtipage) already counts as initial block download.
+    return fInitialBlockDownload || nPeers == 0 || nHeight < nHeightPoSStart;
+}
+
 void BitcoinMiner(std::shared_ptr<CReserveScript> coinbaseScript, bool fProofOfStake = false, bool fProofOfFullNode = false, ThreadHashSpeed* pThreadHashSpeed = nullptr) {
     LogPrintf("Veil Miner started\n");
 
@@ -1157,7 +1168,8 @@ void BitcoinMiner(std::shared_ptr<CReserveScript> coinbaseScript, bool fProofOfS
                 hashBestBlock = chainActive.Tip()->GetBlockHash();
             }
 
-            if (!gArgs.GetBoolArg("-genoverride", false) && (GetAdjustedTime() - nTimeLastBlock > 60*60 || IsInitialBlockDownload() || !g_connman->GetNodeCount(CConnman::NumConnections::CONNECTIONS_ALL) || nHeight < Params().HeightPoSStart())) {
+            if (ShouldStakingWait(gArgs.GetBoolArg("-genoverride", false), IsInitialBlockDownload(),
+                                  g_connman->GetNodeCount(CConnman::NumConnections::CONNECTIONS_ALL), nHeight, Params().HeightPoSStart())) {
                 UninterruptibleSleep(std::chrono::milliseconds{5000});
                 continue;
             }

@@ -737,4 +737,26 @@ BOOST_FIXTURE_TEST_CASE(transaction_in_chain_seen_through_mempool, TestChain100S
     g_txindex.reset();
 }
 
+// Issue #957: staking used to wait whenever the chain had had no block for 60
+// minutes, so after a stall (e.g. once the consecutive-PoW limit is reached and
+// only a stake may come next) nobody could stake it back to life. The other
+// reasons to wait stay.
+BOOST_AUTO_TEST_CASE(staking_waits_only_for_ibd_peers_and_pos_start)
+{
+    const int nPoSStart = 100;
+
+    // Synced, connected, past PoS start: stake, however long ago the last block
+    // was (the stall is no longer an input at all).
+    BOOST_CHECK(!ShouldStakingWait(false, false, 8, 500, nPoSStart));
+
+    // Each remaining reason makes it wait...
+    BOOST_CHECK(ShouldStakingWait(false, true, 8, 500, nPoSStart));      // initial block download
+    BOOST_CHECK(ShouldStakingWait(false, false, 0, 500, nPoSStart));     // no peers
+    BOOST_CHECK(ShouldStakingWait(false, false, 8, 99, nPoSStart));      // below PoS start
+    BOOST_CHECK(!ShouldStakingWait(false, false, 8, 100, nPoSStart));    // at PoS start
+
+    // ...and -genoverride still overrides all of them.
+    BOOST_CHECK(!ShouldStakingWait(true, true, 0, 0, nPoSStart));
+}
+
 BOOST_AUTO_TEST_SUITE_END()
