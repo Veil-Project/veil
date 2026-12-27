@@ -222,7 +222,20 @@ WalletModel::SendCoinsReturn WalletModel::prepareTransaction(WalletModelTransact
         spendType = WalletModelSpendType::BASECOINSPEND;
         outputType = OUTPUT_CT;
         nBalance = m_wallet->getAvailableBalance(coinControl);
+    } else if (inputType == OUTPUT_STANDARD && coinControl.fZerocoinSelected
+               && !boost::get<CNoDestination>(&coinControl.destChange)) {
+        // A zerocoin spend mints its change as zerocoin and can't send it to a
+        // custom change address (#662).
+        return SendCoinsReturn(ZerocoinSpendFail,
+            tr("A zerocoin spend can't send its change to a custom change address. Untick Custom change address, or select other coins."));
     } else if (inputType == OUTPUT_STANDARD && coinControl.fZerocoinSelected) {
+        // A zerocoin spend pays a single address (PrepareZerocoinSpend's
+        // addressTo); with more recipients the whole amount went to the first
+        // one (#667).
+        if (vecSend.size() > 1) {
+            return SendCoinsReturn(ZerocoinSpendFail,
+                tr("A zerocoin spend can only pay one address. Send to each address separately, or select other coins."));
+        }
         spendType = WalletModelSpendType::ZCSPEND;
         // Get serialhash from coincontrol
         std::vector<uint256> vSerialHashes;
@@ -246,10 +259,15 @@ WalletModel::SendCoinsReturn WalletModel::prepareTransaction(WalletModelTransact
         nBalance = m_wallet->getAvailableZerocoinBalance(coinControl);
     } else {
         auto balances = m_wallet->getBalances();
-        if (!coinControl.HasSelected() && balances.zerocoin_balance > total) {
+        // Zerocoin first, but only for a single recipient: a zerocoin spend pays one
+        // address, so with more the whole amount went to the first one (#667).
+        // Several recipients are paid from RingCT or CT below.
+        // Nor when a custom change address is set: a zerocoin spend mints its
+        // change as zerocoin (#662).
+        if (!coinControl.HasSelected() && balances.zerocoin_balance > total && vecSend.size() == 1
+            && boost::get<CNoDestination>(&coinControl.destChange)) {
             /**Spend Zerocoins first**/
             spendType = WalletModelSpendType::ZCSPEND;
-            //todo, this does not support multi recipient spend yet
             std::vector<CZerocoinMint> vMintsSelected;
             //Use low security level while zerocoin is in limp mode
             newTx = m_wallet->prepareZerocoinSpend(total, /*nSecurityLevel*/3, receipt, vMintsSelected,
