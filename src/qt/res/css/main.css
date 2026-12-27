@@ -1748,6 +1748,16 @@ QDialog#SendCoinsDialog {
     background-color:white;
 }
 
+
+/* Send tab: custom change address field (#662) */
+QDialog#SendCoinsDialog QLineEdit#lineEditCoinControlChange {
+    color: #000000;
+    background-color: white;
+}
+QDialog#SendCoinsDialog QLabel#labelCoinControlChangeLabel {
+    color: #707070;
+}
+
 /* 
 *  special QFrame and QScrollArea styling 
 *  required to display no-borders and background properly
