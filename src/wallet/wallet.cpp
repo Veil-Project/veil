@@ -6491,20 +6491,35 @@ bool CWallet::CreateZOutPut(libzerocoin::CoinDenomination denomination, CTxOut& 
     if (zwalletMain->HasEmptySeed())
         return error("%s: Zerocoin seed is not loaded!", __func__);
 
-    zwalletMain->GenerateDeterministicZerocoin(denomination, coin, dMint);
+    // About 1 in 200 pubcoins serializes to 127 bytes. Its mint script then
+    // encodes the length in one byte fewer, and TxOutToPublicCoin, which every
+    // node uses to read a mint (CheckZerocoinMint), takes the value from a fixed
+    // offset and misreads it, so the mint, or the coinstake carrying it, is
+    // always rejected. Skip such a count and use the next one. Restoring from
+    // the seed looks ahead of the last used count, so the gap is harmless.
+    static const int MAX_MINT_SCRIPT_ATTEMPTS = 10;
+    for (int nAttempt = 0; nAttempt < MAX_MINT_SCRIPT_ATTEMPTS; nAttempt++) {
+        zwalletMain->GenerateDeterministicZerocoin(denomination, coin, dMint);
 
-    libzerocoin::PublicCoin pubCoin = coin.getPublicCoin();
+        libzerocoin::PublicCoin pubCoin = coin.getPublicCoin();
 
-    // Validate
-    if(!pubCoin.validate())
-        return error("%s: newly created pubcoin is not valid", __func__);
+        // Validate
+        if(!pubCoin.validate())
+            return error("%s: newly created pubcoin is not valid", __func__);
 
-    zwalletMain->UpdateCount();
+        zwalletMain->UpdateCount();
 
-    CScript scriptSerializedCoin = CScript() << OP_ZEROCOINMINT << pubCoin.getValue().getvch().size() << pubCoin.getValue().getvch();
-    outMint = CTxOut(libzerocoin::ZerocoinDenominationToAmount(denomination), scriptSerializedCoin);
+        CScript scriptSerializedCoin = CScript() << OP_ZEROCOINMINT << pubCoin.getValue().getvch().size() << pubCoin.getValue().getvch();
+        outMint = CTxOut(libzerocoin::ZerocoinDenominationToAmount(denomination), scriptSerializedCoin);
 
-    return true;
+        libzerocoin::PublicCoin pubCoinParsed(zerocoinParams);
+        if (TxOutToPublicCoin(outMint, pubCoinParsed) && pubCoinParsed.getValue() == pubCoin.getValue())
+            return true;
+
+        LogPrintf("%s: mint script for count %d would not read back; using the next count\n", __func__, dMint.GetCount());
+    }
+
+    return error("%s: no mint script that reads back in %d attempts", __func__, MAX_MINT_SCRIPT_ATTEMPTS);
 }
 
 bool CWallet::CreateZerocoinMintTransaction(const CAmount nValue, CMutableTransaction& txNew,
