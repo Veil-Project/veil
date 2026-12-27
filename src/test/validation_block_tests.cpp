@@ -12,6 +12,9 @@
 #include <random.h>
 #include <test/test_veil.h>
 #include <validation.h>
+
+// validation.cpp
+extern CBlockIndex *pindexBestForkTip, *pindexBestForkBase;
 #include <validationinterface.h>
 #include <veil/budget.h>
 #include <script/standard.h>
@@ -177,6 +180,22 @@ BOOST_AUTO_TEST_CASE(processnewblock_signals_ordering)
     UnregisterValidationInterface(&sub);
 
     BOOST_CHECK_EQUAL(sub.m_expected_tip, chainActive.Tip()->GetBlockHash());
+}
+
+// UnloadBlockIndex frees every CBlockIndex, but left the fork-warning pointers
+// (pindexBestForkTip / pindexBestForkBase) pointing at them, so the next
+// CheckForkWarningConditions read freed memory (ASan found it in the unit tests,
+// where each test unloads the block index).
+BOOST_AUTO_TEST_CASE(unload_block_index_clears_fork_warning_pointers)
+{
+    {
+        LOCK(cs_main);
+        pindexBestForkTip = chainActive.Tip();
+        pindexBestForkBase = chainActive.Genesis();
+    }
+    UnloadBlockIndex();
+    BOOST_CHECK(pindexBestForkTip == nullptr);
+    BOOST_CHECK(pindexBestForkBase == nullptr);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

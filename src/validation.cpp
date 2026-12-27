@@ -6094,6 +6094,11 @@ void UnloadBlockIndex()
     chainActive.SetTip(nullptr);
     pindexBestInvalid = nullptr;
     pindexBestHeader = nullptr;
+    // These point into the block index freed below. Left set, the next
+    // CheckForkWarningConditions read freed memory (ASan, in the unit tests: each
+    // test unloads the block index and the next one builds a new chain).
+    pindexBestForkTip = nullptr;
+    pindexBestForkBase = nullptr;
     mempool.clear();
     mapBlocksUnlinked.clear();
     vinfoBlockFile.clear();
