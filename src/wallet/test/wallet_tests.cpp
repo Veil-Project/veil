@@ -30,41 +30,6 @@ extern UniValue importwallet(const JSONRPCRequest& request);
 
 BOOST_FIXTURE_TEST_SUITE(wallet_tests, WalletTestingSetup)
 
-// A Veil wallet is three wallets: the base CWallet plus a zerocoin wallet and an
-// anon (RingCT) wallet, which CWallet::CreateWalletFromFile wires up. A bare
-// CWallet has neither, and ScanForWalletTransactions() (zerocoin tracker) and the
-// balance getters (anon wallet) dereference them. Build test wallets the same way
-// CreateWalletFromFile does: HD seed first, since the zerocoin and anon master keys
-// derive from it. As in CreateWalletFromFile, the CzWallet and AnonWallet are not
-// freed: CWallet doesn't own them.
-static std::shared_ptr<CWallet> MakeTestWallet(const std::string& name = "dummy",
-                                               std::unique_ptr<WalletDatabase> database = WalletDatabase::CreateDummy(),
-                                               bool fLoad = false)
-{
-    auto wallet = std::make_shared<CWallet>(name, std::move(database));
-    if (fLoad) {
-        bool fFirstRun;
-        wallet->LoadWallet(fFirstRun);
-    }
-    wallet->SetHDSeed(wallet->GenerateNewSeed());
-    wallet->setZWallet(new CzWallet(wallet.get()));
-
-    std::shared_ptr<WalletDatabase> anonDatabase = WalletDatabase::CreateMock();
-    {
-        // Only a batch opened with 'c' creates the in-memory db file, and
-        // AnonWallet's own batches open "r+".
-        WalletBatch batch(*anonDatabase, "cr+");
-    }
-    AnonWallet* anonwallet = new AnonWallet(wallet, "anonwallet", anonDatabase);
-    CExtKey extMasterAnon;
-    BOOST_REQUIRE(wallet->GetAnonWalletSeed(extMasterAnon));
-    BOOST_REQUIRE(anonwallet->Initialise(&extMasterAnon));
-    wallet->SetAnonWallet(anonwallet);
-    // CreateWalletFromFile sets this from -walletbroadcast, which defaults to on.
-    wallet->SetBroadcastTransactions(true);
-    return wallet;
-}
-
 static void AddKey(CWallet& wallet, const CKey& key)
 {
     LOCK(wallet.cs_wallet);
@@ -85,7 +50,7 @@ BOOST_FIXTURE_TEST_CASE(rescan, TestChain100Setup)
     // Verify ScanForWalletTransactions picks up transactions in both the old
     // and new block files.
     {
-        auto wallet = MakeTestWallet();
+        auto wallet = MakeVeilTestWallet();
         AddKey(*wallet, coinbaseKey);
         WalletRescanReserver reserver(wallet.get());
         reserver.reserve();
@@ -100,7 +65,7 @@ BOOST_FIXTURE_TEST_CASE(rescan, TestChain100Setup)
     // Verify ScanForWalletTransactions only picks transactions in the new block
     // file.
     {
-        auto wallet = MakeTestWallet();
+        auto wallet = MakeVeilTestWallet();
         AddKey(*wallet, coinbaseKey);
         WalletRescanReserver reserver(wallet.get());
         reserver.reserve();
@@ -112,7 +77,7 @@ BOOST_FIXTURE_TEST_CASE(rescan, TestChain100Setup)
     // before the missing block, and success for a key whose creation time is
     // after.
     {
-        std::shared_ptr<CWallet> wallet = MakeTestWallet();
+        std::shared_ptr<CWallet> wallet = MakeVeilTestWallet();
         AddWallet(wallet);
         UniValue keys;
         keys.setArray();
@@ -173,7 +138,7 @@ BOOST_FIXTURE_TEST_CASE(importwallet_rescan, TestChain100Setup)
 
     // Import key into wallet and call dumpwallet to create backup file.
     {
-        std::shared_ptr<CWallet> wallet = MakeTestWallet();
+        std::shared_ptr<CWallet> wallet = MakeVeilTestWallet();
         LOCK(wallet->cs_wallet);
         wallet->mapKeyMetadata[coinbaseKey.GetPubKey().GetID()].nCreateTime = KEY_TIME;
         wallet->AddKeyPubKey(coinbaseKey, coinbaseKey.GetPubKey());
@@ -189,7 +154,7 @@ BOOST_FIXTURE_TEST_CASE(importwallet_rescan, TestChain100Setup)
     // Call importwallet RPC and verify all blocks with timestamps >= BLOCK_TIME
     // were scanned, and no prior blocks were scanned.
     {
-        std::shared_ptr<CWallet> wallet = MakeTestWallet();
+        std::shared_ptr<CWallet> wallet = MakeVeilTestWallet();
 
         JSONRPCRequest request;
         request.params.setArray();
@@ -315,7 +280,7 @@ public:
     ListCoinsTestingSetup()
     {
         CreateAndProcessBlock({}, GetScriptForRawPubKey(coinbaseKey.GetPubKey()));
-        wallet = MakeTestWallet("mock", WalletDatabase::CreateMock(), true /* fLoad */);
+        wallet = MakeVeilTestWallet("mock", WalletDatabase::CreateMock(), true /* fLoad */);
         AddKey(*wallet, coinbaseKey);
         WalletRescanReserver reserver(wallet.get());
         reserver.reserve();
@@ -437,7 +402,7 @@ BOOST_FIXTURE_TEST_CASE(wallet_disableprivkeys, TestChain100Setup)
 // and by the transaction's output (vpout) otherwise; see qt/transactionrecord.cpp.
 BOOST_FIXTURE_TEST_CASE(wallet_tx_addresses_line_up_with_outputs, TestChain100Setup)
 {
-    std::shared_ptr<CWallet> wallet = MakeTestWallet();
+    std::shared_ptr<CWallet> wallet = MakeVeilTestWallet();
     std::unique_ptr<interfaces::Wallet> iwallet = interfaces::MakeWallet(wallet);
 
     CKey ourKey, theirKey;
@@ -510,7 +475,7 @@ BOOST_FIXTURE_TEST_CASE(wallet_tx_addresses_line_up_with_outputs, TestChain100Se
 // purpose "receive_miner") must survive a restart, and keep its purpose.
 BOOST_FIXTURE_TEST_CASE(miner_address_label_survives_reload, TestChain100Setup)
 {
-    std::shared_ptr<CWallet> wallet = MakeTestWallet("mock", WalletDatabase::CreateMock(), true /* fLoad */);
+    std::shared_ptr<CWallet> wallet = MakeVeilTestWallet("mock", WalletDatabase::CreateMock(), true /* fLoad */);
     std::unique_ptr<interfaces::Wallet> iwallet = interfaces::MakeWallet(wallet);
 
     CKey key;
