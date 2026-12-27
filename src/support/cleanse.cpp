@@ -30,6 +30,10 @@
  */
 void memory_cleanse(void *ptr, size_t len)
 {
+    // Nothing to clear. memset with a null pointer is undefined even for zero
+    // bytes, and an empty container can hand us one (UBSan, descriptor_tests).
+    if (len == 0)
+        return;
     std::memset(ptr, 0, len);
 
     /* As best as we can tell, this is sufficient to break any optimisations that
