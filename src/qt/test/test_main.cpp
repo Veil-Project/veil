@@ -13,6 +13,7 @@
 #ifdef ENABLE_WALLET
 #include <qt/test/transactionrecordtests.h>
 #include <qt/test/stylesheettests.h>
+#include <qt/test/sendcoinsmessagetests.h>
 #endif
 #include <qt/test/compattests.h>
 
@@ -117,6 +118,10 @@ int main(int argc, char *argv[])
         }
         StyleSheetTests test8;
         if (QTest::qExec(&test8) != 0) {
+            fInvalid = true;
+        }
+        SendCoinsMessageTests test9;
+        if (QTest::qExec(&test9) != 0) {
             fInvalid = true;
         }
     }

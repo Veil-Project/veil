@@ -6,6 +6,7 @@
 
 #include <qt/addresstablemodel.h>
 #include <qt/guiconstants.h>
+#include <qt/bitcoinunits.h>
 #include <qt/optionsmodel.h>
 #include <qt/paymentserver.h>
 #include <qt/recentrequeststablemodel.h>
@@ -295,9 +296,20 @@ WalletModel::SendCoinsReturn WalletModel::prepareTransaction(WalletModelTransact
 
             if (!coinControl.HasSelected() && (total > nBalance || (nNetworkAnon < 50))) {
                 /** If not enough ringct balance, spend CT **/
+                // A RingCT spend needs other RingCT outputs on the network to
+                // hide among, so below 50 it falls back to CT. When CT can't
+                // cover the amount but RingCT could, say why, rather than the
+                // generic balance message (which spoke of zerocoin).
+                const CAmount nRingCTBalance = nBalance;
                 spendType = WalletModelSpendType::CTSPEND;
                 nBalance = m_wallet->getAvailableCTBalance(coinControl);
                 inputType = OUTPUT_CT;
+                if (nNetworkAnon < 50 && total > nBalance && total <= nRingCTBalance) {
+                    return SendCoinsReturn(RingCTNeedsMoreNetworkOutputs,
+                        tr("Your RingCT balance can't be spent yet: the network has %1 RingCT outputs and a RingCT spend needs at least 50 to hide among. Your CT balance (%2) doesn't cover this amount.")
+                            .arg(nNetworkAnon)
+                            .arg(BitcoinUnits::formatWithUnit(getOptionsModel()->getDisplayUnit(), nBalance)));
+                }
             }
         }
     }

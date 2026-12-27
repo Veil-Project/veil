@@ -306,6 +306,8 @@ void SendCoinsDialog::PrepareTransaction()
 
 void SendCoinsDialog::PrepareTransactionFinished()
 {
+    if (m_generatingBox)
+        m_generatingBox->close();
     SetTransactionLabelState(TxPrepState::WAITING_USER);
 
     // process prepareStatus and on error generate message shown to user
@@ -523,9 +525,16 @@ void SendCoinsDialog::on_sendButton_clicked()
 
     //Show a message box that says transaction is being generated
     SetTransactionLabelState(TxPrepState::GENERATING);
-    QMessageBox::information(this, tr("Transaction Is Being Generated"),
+    // Not modal, and closed when preparing ends: a failure is reported in a
+    // toast that hides after a few seconds, and while this box waited for OK
+    // the toast came and went behind it, so the send seemed to fail silently.
+    if (m_generatingBox)
+        m_generatingBox->close();
+    m_generatingBox = new QMessageBox(QMessageBox::Information, tr("Transaction Is Being Generated"),
             tr("The transaction is now being generated. A confirmation window will pop up when the transaction is ready to be sent."),
-            QMessageBox::Ok);
+            QMessageBox::Ok, this);
+    m_generatingBox->setAttribute(Qt::WA_DeleteOnClose);
+    m_generatingBox->open();
 }
 
 void SendCoinsDialog::clear()
@@ -683,7 +692,8 @@ void SendCoinsDialog::updateDisplayUnit()
     updateSmartFeeLabel();
 }
 
-void SendCoinsDialog::processSendCoinsReturn(const WalletModel::SendCoinsReturn &sendCoinsReturn, const QString &msgArg)
+QPair<QString, CClientUIInterface::MessageBoxFlags> SendCoinsDialog::sendCoinsReturnMessage(
+    const WalletModel::SendCoinsReturn& sendCoinsReturn, const QString& msgArg, const QString& maxFee)
 {
     QPair<QString, CClientUIInterface::MessageBoxFlags> msgParams;
     // Default to a warning message, override if error message is needed
@@ -704,7 +714,7 @@ void SendCoinsDialog::processSendCoinsReturn(const WalletModel::SendCoinsReturn 
         msgParams.first = tr("The amount exceeds your balance.");
         break;
     case WalletModel::AmountExceedsBalance_NoBasecoinBalanceAccepted:
-        msgParams.first = tr("The amount exceeds your zerocoin balance, only zerocoins accepted on stealth addresses");
+        msgParams.first = tr("The amount exceeds your private balance (zerocoin, RingCT and CT). Basecoin isn't used for a send to a stealth address.");
         break;
     case WalletModel::AmountWithFeeExceedsBalance:
         msgParams.first = tr("The total exceeds your balance when the %1 transaction fee is included.").arg(msgArg);
@@ -721,21 +731,39 @@ void SendCoinsDialog::processSendCoinsReturn(const WalletModel::SendCoinsReturn 
         msgParams.second = CClientUIInterface::MSG_ERROR;
         break;
     case WalletModel::AbsurdFee:
-        msgParams.first = tr("A fee higher than %1 is considered an absurdly high fee.").arg(BitcoinUnits::formatWithUnit(model->getOptionsModel()->getDisplayUnit(), model->node().getMaxTxFee()));
+        msgParams.first = tr("A fee higher than %1 is considered an absurdly high fee.").arg(maxFee);
         break;
     case WalletModel::PaymentRequestExpired:
         msgParams.first = tr("Payment request expired.");
         msgParams.second = CClientUIInterface::MSG_ERROR;
         break;
     case WalletModel::ZerocoinSpendFail:
-        msgParams.first = tr("Zerocoinspend transaction failed. ") + msgParams.first;
+        // The reason was dropped here, so every zerocoin spend failure, and the
+        // #662 and #667 refusals, showed only this first sentence.
+        msgParams.first = tr("Zerocoinspend transaction failed. ") + sendCoinsReturn.reasonCommitFailed;
+        // A warning is a toast that hides after 3.5 seconds and clips long
+        // text; these explain what to do, so show them in a box.
+        msgParams.second = CClientUIInterface::MSG_ERROR;
+        break;
+    case WalletModel::RingCTNeedsMoreNetworkOutputs:
+        msgParams.first = sendCoinsReturn.reasonCommitFailed;
+        msgParams.second = CClientUIInterface::MSG_ERROR;
         break;
     // included to prevent a compiler warning.
     case WalletModel::OK:
     default:
-        return;
+        msgParams.first.clear();
+        break;
     }
+    return msgParams;
+}
 
+void SendCoinsDialog::processSendCoinsReturn(const WalletModel::SendCoinsReturn &sendCoinsReturn, const QString &msgArg)
+{
+    const QString maxFee = BitcoinUnits::formatWithUnit(model->getOptionsModel()->getDisplayUnit(), model->node().getMaxTxFee());
+    const auto msgParams = sendCoinsReturnMessage(sendCoinsReturn, msgArg, maxFee);
+    if (msgParams.first.isEmpty())
+        return;
     Q_EMIT message(tr("Send Coins"), msgParams.first, msgParams.second);
 }
 
