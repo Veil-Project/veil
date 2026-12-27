@@ -741,9 +741,13 @@ QPair<QString, CClientUIInterface::MessageBoxFlags> SendCoinsDialog::sendCoinsRe
         // The reason was dropped here, so every zerocoin spend failure, and the
         // #662 and #667 refusals, showed only this first sentence.
         msgParams.first = tr("Zerocoinspend transaction failed. ") + sendCoinsReturn.reasonCommitFailed;
+        // A warning is a toast that hides after 3.5 seconds and clips long
+        // text; these explain what to do, so show them in a box.
+        msgParams.second = CClientUIInterface::MSG_ERROR;
         break;
     case WalletModel::RingCTNeedsMoreNetworkOutputs:
         msgParams.first = sendCoinsReturn.reasonCommitFailed;
+        msgParams.second = CClientUIInterface::MSG_ERROR;
         break;
     // included to prevent a compiler warning.
     case WalletModel::OK:
