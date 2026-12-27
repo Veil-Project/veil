@@ -1,4 +1,9 @@
 #include <qt/test/wallettests.h>
+#include <qt/veil/balance.h>
+#include <consensus/validation.h>
+#include <wallet/coincontrol.h>
+#include <chainparams.h>
+#include <wallet/test/wallet_test_fixture.h>
 #include <qt/test/util.h>
 
 #include <interfaces/node.h>
@@ -36,41 +41,31 @@
 
 namespace
 {
-//! Press "Yes" or "Cancel" buttons in modal send confirmation dialog.
-void ConfirmSend(QString* text = nullptr, bool cancel = false)
-{
-    QTimer::singleShot(0, makeCallback([text, cancel](Callback* callback) {
-        for (QWidget* widget : QApplication::topLevelWidgets()) {
-            if (widget->inherits("SendConfirmationDialog")) {
-                SendConfirmationDialog* dialog = qobject_cast<SendConfirmationDialog*>(widget);
-                if (text) *text = dialog->text();
-                QAbstractButton* button = dialog->button(cancel ? QMessageBox::Cancel : QMessageBox::Yes);
-                button->setEnabled(true);
-                button->click();
-            }
-        }
-        delete callback;
-    }), SLOT(call()));
-}
-
 //! Send coins to address and return txid.
-uint256 SendCoins(CWallet& wallet, SendCoinsDialog& sendCoinsDialog, const CTxDestination& address, CAmount amount, bool rbf)
+//
+// Bitcoin's test drove SendCoinsDialog here. Veil's send dialog opens its
+// confirmation through the main window (WalletView/BitcoinGUI), which this test
+// doesn't create, so send through the wallet instead and check the GUI's
+// transaction list picks the transactions up.
+uint256 SendCoins(CWallet& wallet, const CTxDestination& address, CAmount amount)
 {
-    QVBoxLayout* entries = sendCoinsDialog.findChild<QVBoxLayout*>("entries");
-    SendCoinsEntry* entry = qobject_cast<SendCoinsEntry*>(entries->itemAt(0)->widget());
-    entry->findChild<QValidatedLineEdit*>("payTo")->setText(QString::fromStdString(EncodeDestination(address)));
-    entry->findChild<BitcoinAmountField*>("payAmount")->setValue(amount);
-    sendCoinsDialog.findChild<QFrame*>("frameFee")
-        ->findChild<QFrame*>("frameFeeSelection")
-        ->findChild<QCheckBox*>("optInRBF")
-        ->setCheckState(rbf ? Qt::Checked : Qt::Unchecked);
-    uint256 txid;
-    boost::signals2::scoped_connection c(wallet.NotifyTransactionChanged.connect([&txid](CWallet*, const uint256& hash, ChangeType status) {
-        if (status == CT_NEW) txid = hash;
-    }));
-    ConfirmSend();
-    QMetaObject::invokeMethod(&sendCoinsDialog, "on_sendButton_clicked");
-    return txid;
+    CTransactionRef tx;
+    CReserveKey reservekey(&wallet);
+    CAmount fee;
+    int changePos = -1;
+    std::string error;
+    CCoinControl coinControl;
+    CRecipient recipient{GetScriptForDestination(address), amount, false /* subtract fee */};
+    if (!wallet.CreateTransaction({recipient}, tx, reservekey, fee, changePos, error, coinControl)) {
+        QWARN(("CreateTransaction failed: " + error).c_str());
+        return {};
+    }
+    CValidationState state;
+    if (!wallet.CommitTransaction(tx, {}, {}, &reservekey, nullptr, state)) {
+        QWARN(("CommitTransaction failed: " + FormatStateMessage(state)).c_str());
+        return {};
+    }
+    return tx->GetHash();
 }
 
 //! Find index of txid in transaction list.
@@ -87,31 +82,6 @@ QModelIndex FindTx(const QAbstractItemModel& model, const uint256& txid)
     return {};
 }
 
-//! Invoke bumpfee on txid and check results.
-void BumpFee(TransactionView& view, const uint256& txid, bool expectDisabled, std::string expectError, bool cancel)
-{
-    QTableView* table = view.findChild<QTableView*>("transactionView");
-    QModelIndex index = FindTx(*table->selectionModel()->model(), txid);
-    QVERIFY2(index.isValid(), "Could not find BumpFee txid");
-
-    // Select row in table, invoke context menu, and make sure bumpfee action is
-    // enabled or disabled as expected.
-    QAction* action = view.findChild<QAction*>("bumpFeeAction");
-    table->selectionModel()->select(index, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
-    action->setEnabled(expectDisabled);
-    table->customContextMenuRequested({});
-    QCOMPARE(action->isEnabled(), !expectDisabled);
-
-    action->setEnabled(true);
-    QString text;
-    if (expectError.empty()) {
-        ConfirmSend(&text, cancel);
-    } else {
-        ConfirmMessage(&text);
-    }
-    action->trigger();
-    QVERIFY(text.indexOf(QString::fromStdString(expectError)) != -1);
-}
 
 //! Simple qt wallet tests.
 //
@@ -128,14 +98,16 @@ void BumpFee(TransactionView& view, const uint256& txid, bool expectDisabled, st
 //     src/qt/test/test_veil-qt -platform cocoa    # macOS
 void TestGUI()
 {
-    // Set up wallet and chain with 105 blocks (5 mature blocks for spending).
+    // Set up wallet and chain with CoinbaseMaturity() + 5 blocks (5 mature blocks for
+    // spending). TestChain100Setup mines CoinbaseMaturity() blocks: 10 on Veil's
+    // regtest, not Bitcoin's 100.
     TestChain100Setup test;
     for (int i = 0; i < 5; ++i) {
         test.CreateAndProcessBlock({}, GetScriptForRawPubKey(test.coinbaseKey.GetPubKey()));
     }
-    std::shared_ptr<CWallet> wallet = std::make_shared<CWallet>("mock", WalletDatabase::CreateMock());
-    bool firstRun;
-    wallet->LoadWallet(firstRun);
+    // A bare CWallet has no zerocoin or anon wallet, and ScanForWalletTransactions
+    // below crashed on the missing zerocoin tracker. Build it like a real wallet.
+    std::shared_ptr<CWallet> wallet = MakeVeilTestWallet("mock", WalletDatabase::CreateMock(), true /* fLoad */);
     {
         LOCK(wallet->cs_wallet);
         wallet->SetAddressBook(GetDestinationForKey(test.coinbaseKey.GetPubKey(), wallet->m_default_address_type), "", "receive");
@@ -163,26 +135,36 @@ void TestGUI()
 
     // Send two transactions, and verify they are added to transaction list.
     TransactionTableModel* transactionTableModel = walletModel.getTransactionTableModel();
-    QCOMPARE(transactionTableModel->rowCount({}), 105);
-    uint256 txid1 = SendCoins(*wallet.get(), sendCoinsDialog, CKeyID(), 5 * COIN, false /* rbf */);
-    uint256 txid2 = SendCoins(*wallet.get(), sendCoinsDialog, CKeyID(), 10 * COIN, true /* rbf */);
-    QCOMPARE(transactionTableModel->rowCount({}), 107);
+    const int nSetupRows = Params().CoinbaseMaturity() + 5;
+    QCOMPARE(transactionTableModel->rowCount({}), nSetupRows);
+    uint256 txid1 = SendCoins(*wallet.get(), CKeyID(), 5 * COIN);
+    uint256 txid2 = SendCoins(*wallet.get(), CKeyID(), 10 * COIN);
+    QVERIFY(!txid1.IsNull());
+    QVERIFY(!txid2.IsNull());
+    // The transaction list learns about new transactions through queued signals;
+    // Bitcoin's send dialog ran the event loop in its confirmation, the wallet
+    // send above doesn't, so let them through.
+    QApplication::processEvents();
+    QCOMPARE(transactionTableModel->rowCount({}), nSetupRows + 2);
     QVERIFY(FindTx(*transactionTableModel, txid1).isValid());
     QVERIFY(FindTx(*transactionTableModel, txid2).isValid());
 
-    // Call bumpfee. Test disabled, canceled, enabled, then failing cases.
-    BumpFee(transactionView, txid1, true /* expect disabled */, "not BIP 125 replaceable" /* expected error */, false /* cancel */);
-    BumpFee(transactionView, txid2, false /* expect disabled */, {} /* expected error */, true /* cancel */);
-    BumpFee(transactionView, txid2, false /* expect disabled */, {} /* expected error */, false /* cancel */);
-    BumpFee(transactionView, txid2, true /* expect disabled */, "already bumped" /* expected error */, false /* cancel */);
+    // Bitcoin's bumpfee checks are gone: Veil doesn't signal BIP125 RBF
+    // (SendCoinsDialog sets m_signal_bip125_rbf = false), so there is no
+    // replaceable transaction to bump.
 
-    // Check current balance on OverviewPage
-    OverviewPage overviewPage(platformStyle.get());
-    overviewPage.setWalletModel(&walletModel);
-    QLabel* balanceLabel = overviewPage.findChild<QLabel*>("labelBalance");
+    // Check the current balance shown. Veil shows it in its Balance widget (Bitcoin's
+    // OverviewPage has no labelBalance in Veil): the total of the basecoin, CT,
+    // RingCT and zerocoin balances.
+    Balance balanceWidget(nullptr, nullptr);
+    balanceWidget.setWalletModel(&walletModel);
+    QLabel* balanceLabel = balanceWidget.findChild<QLabel*>("labelBalance");
+    QVERIFY(balanceLabel);
     QString balanceText = balanceLabel->text();
     int unit = walletModel.getOptionsModel()->getDisplayUnit();
-    CAmount balance = walletModel.wallet().getBalance();
+    const interfaces::WalletBalances balances = walletModel.wallet().getBalances();
+    const CAmount balance = balances.basecoin_balance + balances.ct_balance + balances.ring_ct_balance + balances.zerocoin_balance;
+    QVERIFY(balance > 0);
     QString balanceComparison = BitcoinUnits::formatWithUnit(unit, balance, false, BitcoinUnits::separatorAlways);
     QCOMPARE(balanceText, balanceComparison);
 

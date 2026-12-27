@@ -711,7 +711,7 @@ static UniValue getaddressesbyaccount(const JSONRPCRequest& request)
     return ret;
 }
 
-static CTransactionRef SendMoney(CWallet * const pwallet, const CTxDestination &address, CAmount nValue, bool fSubtractFeeFromAmount, const CCoinControl& coin_control, mapValue_t mapValue, std::string fromAccount)
+static CTransactionRef SendMoney(CWallet * const pwallet, const CTxDestination &address, CAmount nValue, bool fSubtractFeeFromAmount, const CCoinControl& coin_control, mapValue_t mapValue, std::string fromAccount, bool fDandelion = false)
 {
     CAmount curBalance = pwallet->GetBalance();
 
@@ -748,15 +748,27 @@ static CTransactionRef SendMoney(CWallet * const pwallet, const CTxDestination &
 
     int64_t nComputeTimeFinish = GetTimeMillis();
 
+    // Put a Dandelion transaction in its stem phase before CommitTransaction queues
+    // it for every peer. It used to be added afterwards, so a peer's announcement
+    // round could go out in between and broadcast it in the open (#725).
+    if (fDandelion) {
+        LOCK(veil::dandelion.cs);
+        veil::dandelion.Add(tx->GetHash(), GetAdjustedTime() + veil::dandelion.nDefaultStemTime, veil::dandelion.nDefaultNodeID);
+    }
+
     CValidationState state;
     if (!pwallet->CommitTransaction(tx, std::move(mapValue), {} /* orderForm */, &reservekey, g_connman.get(), state, nComputeTimeFinish - nComputeTimeStart)) {
+        if (fDandelion) {
+            LOCK(veil::dandelion.cs);
+            veil::dandelion.MarkSent(tx->GetHash()); // forget it
+        }
         strError = strprintf("Error: The transaction was rejected! Reason given: %s", FormatStateMessage(state));
         throw JSONRPCError(RPC_WALLET_ERROR, strError);
     }
     return tx;
 }
 
-static UniValue sendtoaddress(const JSONRPCRequest& request)
+UniValue sendtoaddress(const JSONRPCRequest& request)
 {
     std::shared_ptr<CWallet> const wallet = GetWalletForJSONRPCRequest(request);
     CWallet* const pwallet = wallet.get();
@@ -767,7 +779,7 @@ static UniValue sendtoaddress(const JSONRPCRequest& request)
 
     if (request.fHelp || request.params.size() < 2 || request.params.size() > 9)
         throw std::runtime_error(
-            "sendtoaddress \"address\" amount ( \"comment\" \"comment_to\" subtractfeefromamount replaceable conf_target \"estimate_mode\")\n"
+            "sendtoaddress \"address\" amount ( \"comment\" \"comment_to\" subtractfeefromamount replaceable conf_target \"estimate_mode\" useDandelion )\n"
             "\nSend an amount to a given address.\n"
             + HelpRequiringPassphrase(pwallet) +
             "\nArguments:\n"
@@ -847,12 +859,7 @@ static UniValue sendtoaddress(const JSONRPCRequest& request)
 
     EnsureWalletIsUnlocked(pwallet);
 
-    CTransactionRef tx = SendMoney(pwallet, dest, nAmount, fSubtractFeeFromAmount, coin_control, std::move(mapValue), {} /* fromAccount */);
-
-    if (fDandelion){
-        LOCK(veil::dandelion.cs);
-        veil::dandelion.Add(tx->GetHash(), GetAdjustedTime() + veil::dandelion.nDefaultStemTime, veil::dandelion.nDefaultNodeID);
-    }
+    CTransactionRef tx = SendMoney(pwallet, dest, nAmount, fSubtractFeeFromAmount, coin_control, std::move(mapValue), {} /* fromAccount */, fDandelion);
 
     return tx->GetHash().GetHex();
 }
@@ -3136,7 +3143,7 @@ static void ExportTransactions(CWallet* const pwallet, const CWalletTx& wtx, con
 }
 
 
-static UniValue exporttransactions(const JSONRPCRequest& request)
+UniValue exporttransactions(const JSONRPCRequest& request)
 {
     std::shared_ptr<CWallet> const wallet = GetWalletForJSONRPCRequest(request);
     CWallet* const pwallet = wallet.get();
@@ -3154,8 +3161,8 @@ static UniValue exporttransactions(const JSONRPCRequest& request)
             "\nArguments:\n"
             "1. \"dummy\"      (string, optional) If set, should be \"*\" for backwards compatibility.\n"
             "2. \"filename\"   (string, optional) The filename with path (either absolute or relative to veild) [default=<datadir>/export/transactions.csv].\n"
-            "3. \"start\"      (string, optional) The start date in the format YYYY-MM-DD [default=beginning of ISO8601 time].\n"
-            "4. \"end\"        (string, optional) The end date in the format YYYY-MM-DD\n [default=present time]."
+            "3. \"start\"      (string, optional) The start date (UTC) in the format YYYY-MM-DD [default=beginning of ISO8601 time].\n"
+            "4. \"end\"        (string, optional) The end date (UTC, included) in the format YYYY-MM-DD [default=present time].\n"
             "5. \"filter\"     (string, optional) A pipe(|) separated transaction filter [default=no filter]\n"
             "   Allowable filter words TBD\n"
             "6. include_watchonly (bool, optional, default=false) Include transactions to watch-only addresses (see 'importaddress')\n"
@@ -3179,8 +3186,8 @@ static UniValue exporttransactions(const JSONRPCRequest& request)
             "\nArguments:\n"
             "1. \"dummy\"      (string, optional) If set, should be \"*\" for backwards compatibility.\n"
             "2. \"filename\"   (string, optional) The filename with path (either absolute or relative to veild) [default=<datadir>/export/transactions.csv].\n"
-            "3. \"start\"      (string, optional) The start date in the format YYYY-MM-DD [default=beginning of ISO8601 time].\n"
-            "4. \"end\"        (string, optional) The end date in the format YYYY-MM-DD\n [default=present time]."
+            "3. \"start\"      (string, optional) The start date (UTC) in the format YYYY-MM-DD [default=beginning of ISO8601 time].\n"
+            "4. \"end\"        (string, optional) The end date (UTC, included) in the format YYYY-MM-DD [default=present time].\n"
             "5. \"filter\"     (string, optional) A pipe(|) separated transaction filter [default=no filter]\n"
             "   Allowable filter words TBD\n"
             "6. include_watchonly (bool, optional, default=false) Include transactions to watch-only addresses (see 'importaddress')\n"
@@ -3242,8 +3249,14 @@ static UniValue exporttransactions(const JSONRPCRequest& request)
     uint64_t endDate = ISO8601Date_Now();
     if (startDateString != "")
         startDate = ISO8601Date_FromString(startDateString);
-    if (endDateString != "")
-        endDate = ISO8601Date_FromString(endDateString);
+    if (endDateString != "") {
+        // The end date is included: up to the last second of that day. It used
+        // to stop at the day's first second, so that day's transactions were left
+        // out (#1041).
+        endDate = ISO8601Date_FromString(endDateString) + 24 * 60 * 60 - 1;
+    }
+    if (startDate > endDate)
+        throw JSONRPCError(RPC_INVALID_PARAMETER, "start date is after end date");
 
     // Prepare transaction filter
      std::string transactionFilterString = !request.params[4].isNull() ? request.params[4].get_str() : "";
@@ -3275,10 +3288,12 @@ static UniValue exporttransactions(const JSONRPCRequest& request)
             CWalletTx *const pwtx = (*it).second;
             if (pwtx == nullptr)
                 continue;
-            if (pwtx->GetTxTime() < startDate)
+            // wtxOrdered is in the order the wallet added transactions, not by
+            // date (a rescan adds old transactions last), so check every one. It
+            // used to stop at the first transaction after the end date (#1041).
+            const int64_t nTxTime = pwtx->GetTxTime();
+            if (nTxTime < 0 || (uint64_t)nTxTime < startDate || (uint64_t)nTxTime > endDate)
                 continue;
-            if (pwtx->GetTxTime() > endDate)
-                break;
             ExportTransactions(pwallet, *pwtx, strAccount, csv_write, true, transactionFilters, ismineFilter);
         }
     }
@@ -3911,6 +3926,54 @@ static void LockWallet(CWallet* pWallet)
     pWallet->LockWallet();
 }
 
+bool ParseWalletPassphraseArgs(const UniValue& params, bool& fUnlockForStakingOnly, int64_t& nSleepTime, std::string& strError)
+{
+    constexpr int64_t MAX_SLEEP_TIME = 100000000; // larger values trigger a macos/libevent bug?
+    fUnlockForStakingOnly = false;
+    nSleepTime = 0;
+    if (params.size() < 2 || params.size() > 3) {
+        strError = "walletpassphrase takes 2 or 3 arguments";
+        return false;
+    }
+    if (params[1].isNum()) {
+        // Bitcoin Core's form, walletpassphrase "passphrase" timeout: a full unlock.
+        if (params.size() != 2) {
+            strError = "unlockforstakingonly must be true or false";
+            return false;
+        }
+        nSleepTime = params[1].get_int64();
+    } else {
+        if (!params[1].isBool()) {
+            strError = "unlockforstakingonly must be true or false";
+            return false;
+        }
+        fUnlockForStakingOnly = params[1].get_bool();
+        if (params.size() == 3 && !params[2].isNull()) {
+            if (!params[2].isNum()) {
+                strError = "timeout must be a number";
+                return false;
+            }
+            nSleepTime = params[2].get_int64();
+        } else if (!fUnlockForStakingOnly) {
+            // A full unlock has no default: an unlimited one should be asked for.
+            strError = "timeout is required to unlock the wallet fully (0 for the maximum)";
+            return false;
+        }
+        // Unlocked for staking only without a timeout: the maximum, so staking
+        // doesn't stop when it runs out (#768).
+    }
+    // Timeout cannot be negative, otherwise it will relock immediately
+    if (nSleepTime < 0) {
+        strError = "Timeout cannot be negative.";
+        return false;
+    }
+    // Clamp timeout
+    if (!nSleepTime || (nSleepTime > MAX_SLEEP_TIME)) {
+        nSleepTime = MAX_SLEEP_TIME;
+    }
+    return true;
+}
+
 static UniValue walletpassphrase(const JSONRPCRequest& request)
 {
     std::shared_ptr<CWallet> const wallet = GetWalletForJSONRPCRequest(request);
@@ -3920,22 +3983,29 @@ static UniValue walletpassphrase(const JSONRPCRequest& request)
         return NullUniValue;
     }
 
-    if (request.fHelp || request.params.size() != 3) {
+    if (request.fHelp || request.params.size() < 2 || request.params.size() > 3) {
         throw std::runtime_error(
-            "walletpassphrase \"passphrase\" unlockforstakingonly timeout\n"
+            "walletpassphrase \"passphrase\" unlockforstakingonly ( timeout )\n"
             "\nStores the wallet decryption key in memory for 'timeout' seconds.\n"
             "This is needed prior to performing transactions related to private keys such as sending veil\n"
             "\nArguments:\n"
             "1. \"passphrase\"     (string, required) The wallet passphrase\n"
             "2. \"unlockforstakingonly\"     (bool, required) Unlock wallet only for staking transactions\n"
-            "3. timeout            (numeric, required) The time to keep the decryption key in seconds;\n"
-            "                                          Capped at 100000000 (~3 years). 0 sets max.\n"
+            "3. timeout            (numeric, required to unlock fully; optional for staking only) The time to keep\n"
+            "                                          the decryption key in seconds. Capped at 100000000 (~3 years).\n"
+            "                                          0, or leaving it out when unlocking for staking only, sets the maximum.\n"
             "\nNote:\n"
             "Issuing the walletpassphrase command while the wallet is already unlocked will set a new unlock\n"
             "time that overrides the old one.\n"
+            "Bitcoin Core's form, walletpassphrase \"passphrase\" timeout, unlocks the wallet fully.\n"
+            "\nTo keep the passphrase off the command line and out of the shell history, use veil-cli's\n"
+            "-stdinwalletpassphrase option: it reads the passphrase from standard input, without echoing it:\n"
+            "> veil-cli -stdinwalletpassphrase walletpassphrase true\n"
             "\nExamples:\n"
-            "\nUnlock the wallet for 60 seconds\n"
-            + HelpExampleCli("walletpassphrase", "\"my pass phrase\"  true 60") +
+            "\nUnlock the wallet for staking only, for the maximum time\n"
+            + HelpExampleCli("walletpassphrase", "\"my pass phrase\" true") +
+            "\nUnlock the wallet fully for 60 seconds\n"
+            + HelpExampleCli("walletpassphrase", "\"my pass phrase\" false 60") +
             "\nLock the wallet again (before 60 seconds)\n"
             + HelpExampleCli("walletlock", "") +
             "\nAs json rpc call\n"
@@ -3956,18 +4026,11 @@ static UniValue walletpassphrase(const JSONRPCRequest& request)
     // Alternately, find a way to make request.params[0] mlock()'d to begin with.
     strWalletPass = request.params[0].get_str().c_str();
 
-    bool fUnlockForStakingOnly = request.params[1].get_bool();
-
-    // Get the timeout
-    int64_t nSleepTime = request.params[2].get_int64();
-    // Timeout cannot be negative, otherwise it will relock immediately
-    if (nSleepTime < 0) {
-        throw JSONRPCError(RPC_INVALID_PARAMETER, "Timeout cannot be negative.");
-    }
-    // Clamp timeout
-    constexpr int64_t MAX_SLEEP_TIME = 100000000; // larger values trigger a macos/libevent bug?
-    if (!nSleepTime || (nSleepTime > MAX_SLEEP_TIME)) {
-        nSleepTime = MAX_SLEEP_TIME;
+    bool fUnlockForStakingOnly;
+    int64_t nSleepTime;
+    std::string strArgError;
+    if (!ParseWalletPassphraseArgs(request.params, fUnlockForStakingOnly, nSleepTime, strArgError)) {
+        throw JSONRPCError(RPC_INVALID_PARAMETER, strArgError);
     }
 
     if (strWalletPass.length() > 0)
@@ -3978,7 +4041,7 @@ static UniValue walletpassphrase(const JSONRPCRequest& request)
     }
     else
         throw std::runtime_error(
-            "walletpassphrase <passphrase> <timeout>\n"
+            "walletpassphrase <passphrase> <unlockforstakingonly> ( <timeout> )\n"
             "Stores the wallet decryption key in memory for <timeout> seconds.");
 
     pwallet->TopUpKeyPool();
@@ -6548,7 +6611,7 @@ static const CRPCCommand commands[] =
     { "wallet",             "dumpprivkey",                      &dumpprivkey,                   {"address"}  },
     { "wallet",             "dumpwallet",                       &dumpwallet,                    {"filename"} },
     { "wallet",             "encryptwallet",                    &encryptwallet,                 {"passphrase"} },
-    { "wallet",             "exporttransactions",               &exporttransactions,            {"account", "filename", "start", "end", "transactions"} },
+    { "wallet",             "exporttransactions",               &exporttransactions,            {"dummy", "filename", "start", "end", "filter", "include_watchonly"} },
     { "wallet",             "getaddressinfo",                   &getaddressinfo,                {"address"} },
     { "wallet",             "getbalance",                       &getbalance,                    {"account|dummy","minconf","include_watchonly"} },
     { "wallet",             "getspendablebalance",              &getspendablebalance,           {} },
@@ -6616,7 +6679,7 @@ static const CRPCCommand commands[] =
     { "info",             "checkkeyimages",                      &checkkeyimages,                 {"key_images"} },
 
     { "generating",         "generate",                         &generate,                      {"nblocks","maxtries"} },
-    { "generating",         "generatecontinuous",               &generatecontinuous,            {"fGenerate"} },
+    { "generating",         "generatecontinuous",               &generatecontinuous,            {"fGenerate", "threads", "override"} },
 };
 
 void RegisterWalletRPCCommands(CRPCTable &t)

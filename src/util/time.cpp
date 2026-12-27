@@ -116,50 +116,72 @@ uint64_t ISO8601Date_Now()
      return (uint64_t) rawtime;
 }
 
+// Parses "YYYY-MM-DD", optionally followed by ":HH:MM". Returns false if the
+// date part is missing.
+static bool ISO8601Date_Parse(const std::string& dateString, int& year, int& month, int& day, int& hour, int& minute)
+{
+    year = month = day = hour = minute = 0;
+    const int n = sscanf(dateString.c_str(), "%d-%d-%d:%d:%d", &year, &month, &day, &hour, &minute);
+    if (n < 3)
+        return false;
+    if (n < 5) {
+        hour = 0;
+        minute = 0;
+    }
+    return true;
+}
+
+static bool IsLeapYear(int year)
+{
+    return year % 400 == 0 || (year % 4 == 0 && year % 100 != 0);
+}
+
+static int DaysInMonth(int year, int month)
+{
+    static const int days[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    return (month == 2 && IsLeapYear(year)) ? 29 : days[month - 1];
+}
+
+// Days from 1970-01-01 to the given date (proleptic Gregorian calendar).
+static int64_t DaysFromCivil(int64_t y, int m, int d)
+{
+    y -= m <= 2;
+    const int64_t era = (y >= 0 ? y : y - 399) / 400;
+    const int64_t yoe = y - era * 400;
+    const int64_t doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+    const int64_t doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    return era * 146097 + doe - 719468;
+}
+
+// The date is read as UTC, like the dates written to exports
+// (FormatISO8601DateTime) and the transaction times they're compared with. It
+// used to be read in the local time zone, with mktime.
 uint64_t ISO8601Date_FromString(const std::string& dateString)
 {
-    int year;
-    int month;
-    int day;
-    int hour;
-    int minute;
-    sscanf(dateString.c_str(), "%d-%d-%d:%d:%d", &year, &month, &day, &hour, &minute);
-    tm time;
-    time.tm_year = year - 1900; // Year since 1900
-    time.tm_mon = month - 1;    // 0-11
-    time.tm_mday = day;         // 1-31
-    time.tm_hour = hour;        // 0-23
-    time.tm_min = minute;       // 0-59
-    time.tm_sec = 0;
-    time_t rawtime = mktime(&time);
-    return (uint64_t)rawtime;
+    int year, month, day, hour, minute;
+    if (!ISO8601Date_Parse(dateString, year, month, day, hour, minute))
+        return 0;
+    const int64_t nTime = DaysFromCivil(year, month, day) * 86400 + hour * 3600 + minute * 60;
+    return nTime < 0 ? 0 : (uint64_t)nTime;
 }
 
 bool ISO8601Date_Validate(const std::string& dateString)
 {
-    int year;
-    int month;
-    int day;
-    int hour;
-    int minute;
-    sscanf(dateString.c_str(), "%d-%d-%d:%d:%d", &year, &month, &day, &hour, &minute);
-    if (year < 1900)
+    int year, month, day, hour, minute;
+    if (!ISO8601Date_Parse(dateString, year, month, day, hour, minute))
+        return false;
+    if (year < 1900 || year > 9999)
         return false;
     if (month < 1 || month > 12)
         return false;
-    if (day < 1)
+    // The old check had the 30- and 31-day months mixed up after July (it
+    // rejected 2020-12-31 and accepted 2020-09-31) and rejected every day of a
+    // leap-year February but the 29th.
+    if (day < 1 || day > DaysInMonth(year, month))
         return false;
-    if ( (month == 1 || month == 3 || month == 5 || month == 7 || month == 9 || month == 11) && day > 31 )
+    if (hour < 0 || hour > 23)
         return false;
-    if ( (month == 4 || month == 6 || month == 8 || month == 10 || month == 12) && day > 30 )
-        return false;
-    if ( (month == 2) && (year % 400 == 0 || (year % 4 == 0 && year % 100 != 0) && (day != 29) ) )
-        return false;
-    else if ( month == 2 && day > 28)
-        return false;
-    if (hour > 24)
-        return false;
-    if (minute > 60)
+    if (minute < 0 || minute > 59)
         return false;
 
     return true;
