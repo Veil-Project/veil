@@ -1,0 +1,40 @@
+# GitHub sometimes has no macOS arm64 runner free. After about 15 minutes in
+# the queue it cancels the job with "The job was not acquired by Runner of
+# type hosted even after multiple attempts", and the whole run shows as
+# failed although nothing was built or tested. This re-runs just that job,
+# at most twice per run, and only when that was the reason it was cancelled
+# (not, say, a newer push to a pull request superseding the run).
+name: Retry macOS arm64 job when no runner was found
+on:
+  workflow_run:
+    workflows: ["Github Actions CI for Veil"]
+    types: [completed]
+permissions:
+  actions: write
+  checks: read
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-22.04
+    steps:
+    - name: Re-run the macOS arm64 job if it never got a runner
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        RUN_ID: ${{ github.event.workflow_run.id }}
+        JOB_NAME: Native Build + Tests (macOS arm64)
+      run: |
+        set -euo pipefail
+        job=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?filter=latest&per_page=100" \
+          --jq ".jobs[] | select(.name == \"$JOB_NAME\") | [.id, .conclusion] | @tsv")
+        if [ -z "$job" ]; then echo "No $JOB_NAME job in run $RUN_ID"; exit 0; fi
+        read -r job_id conclusion <<<"$job"
+        if [ "$conclusion" != cancelled ]; then
+          echo "$JOB_NAME finished as '$conclusion'; nothing to retry"; exit 0
+        fi
+        if ! gh api "repos/$REPO/check-runs/$job_id/annotations" --jq '.[].message' \
+            | grep -q "not acquired by Runner"; then
+          echo "$JOB_NAME was cancelled for another reason; not retrying"; exit 0
+        fi
+        echo "No runner was found for $JOB_NAME; re-running job $job_id"
+        gh api -X POST "repos/$REPO/actions/jobs/$job_id/rerun"
