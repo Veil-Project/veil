@@ -653,6 +653,18 @@ BOOST_AUTO_TEST_CASE(ringct_send_balance_right_without_rescan)
     const CAmount nExpected = nBefore - nFee;
     BOOST_CHECK_EQUAL(AnonBalance(), nExpected);  // unconfirmed
 
+    // Still in the mempool half an hour later: rescanringctwallet used to take
+    // it for one that never made it, erase it and mark its inputs unspent, so
+    // the next send picked them again and got keyimage-already-known (#986).
+    {
+        SetMockTime(GetTime() + 30 * 60);
+        LOCK2(cs_main, wallet->cs_wallet);
+        BOOST_REQUIRE(mempool.exists(wtx.GetHash()));
+        panonwallet->RescanWallet();
+        BOOST_CHECK(panonwallet->mapRecords.count(wtx.GetHash()));
+    }
+    BOOST_CHECK_EQUAL(AnonBalance(), nExpected);  // unconfirmed, after rescanringctwallet
+
     MineMempool();
     BOOST_CHECK_EQUAL(AnonBalance(), nExpected);  // confirmed
 
