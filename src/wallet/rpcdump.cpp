@@ -807,7 +807,10 @@ UniValue dumpwallet(const JSONRPCRequest& request)
         if (pwallet->GetKey(seed_id, seed)) {
             CKey seed2;
             bool is512Seed = !seed_id_r.IsNull();
-            if (!pwallet->GetKey(seed_id_r, seed2))
+            // Only a 512-bit seed has a second key. Wallets with a 256-bit seed
+            // (GenerateNewSeed: HD upgrade, new wallet without a mnemonic, sethdseed)
+            // have none, and must not fail here.
+            if (is512Seed && !pwallet->GetKey(seed_id_r, seed2))
                 throw JSONRPCError(RPC_DATABASE_ERROR, "failed to get second key for 512bit seed");
 
             CExtKey masterKey;
