@@ -4356,6 +4356,68 @@ static UniValue settxfee(const JSONRPCRequest& request)
     return true;
 }
 
+// Auto-convert's state for getwalletinfo and setautoconvert (#1033).
+static UniValue AutoConvertStatusToJSON(const CWallet* pwallet)
+{
+    const AutoConvertStatus status = pwallet->GetAutoConvertStatus();
+    UniValue obj(UniValue::VOBJ);
+    obj.pushKV("enabled", pwallet->IsAutoConvertEnabled());
+    obj.pushKV("converted", status.nConverted);
+    if (status.nConverted > 0) {
+        obj.pushKV("last_txid", status.last_txid.GetHex());
+        obj.pushKV("last_conversion", status.last_direction);
+        obj.pushKV("last_time", status.last_time);
+    }
+    if (!status.last_error.empty()) {
+        obj.pushKV("last_error", status.last_error);
+        obj.pushKV("last_error_time", status.last_error_time);
+    }
+    if (pwallet->IsAutoConvertEnabled() && status.next_attempt > 0)
+        obj.pushKV("next_attempt", status.next_attempt);
+    return obj;
+}
+
+static const char* AUTOCONVERT_STATUS_HELP =
+    "  {\n"
+    "    \"enabled\": true|false,     (boolean) whether auto-convert is on for this wallet\n"
+    "    \"converted\": n,            (numeric) conversion transactions sent since the wallet was loaded\n"
+    "    \"last_txid\": \"hex\",        (string, optional) the last one\n"
+    "    \"last_conversion\": \"...\",  (string, optional) \"basecoin->CT\" or \"CT->RingCT\"\n"
+    "    \"last_time\": n,            (numeric, optional) when it was sent\n"
+    "    \"last_error\": \"...\",       (string, optional) why the last failed attempt failed\n"
+    "    \"last_error_time\": n,      (numeric, optional) when\n"
+    "    \"next_attempt\": n          (numeric, optional) earliest time of the next attempt\n"
+    "  }\n";
+
+static UniValue setautoconvert(const JSONRPCRequest& request)
+{
+    std::shared_ptr<CWallet> const wallet = GetWalletForJSONRPCRequest(request);
+    CWallet* const pwallet = wallet.get();
+
+    if (!EnsureWalletIsAvailable(pwallet, request.fHelp)) {
+        return NullUniValue;
+    }
+
+    if (request.fHelp || request.params.size() != 1)
+        throw std::runtime_error(
+            "setautoconvert enable\n"
+            "\nTurn automatic conversion to RingCT on or off for this wallet, without a restart.\n"
+            "While on, confirmed CT outputs are sent on to RingCT, and confirmed basecoin to CT,\n"
+            "in batches with a random delay between them. Each conversion is a normal transaction\n"
+            "that pays the standard fee. The wallet must be fully unlocked for it to run.\n"
+            "The setting lasts until the wallet is unloaded; -autoconvert sets it at startup.\n"
+            "\nArguments:\n"
+            "1. enable    (boolean, required) true to turn it on, false to turn it off\n"
+            "\nResult:\n"
+            + std::string(AUTOCONVERT_STATUS_HELP) +
+            "\nExamples:\n"
+            + HelpExampleCli("setautoconvert", "true")
+            + HelpExampleRpc("setautoconvert", "true"));
+
+    pwallet->SetAutoConvert(request.params[0].get_bool());
+    return AutoConvertStatusToJSON(pwallet);
+}
+
 static UniValue getwalletinfo(const JSONRPCRequest& request)
 {
     std::shared_ptr<CWallet> const wallet = GetWalletForJSONRPCRequest(request);
@@ -4387,6 +4449,8 @@ static UniValue getwalletinfo(const JSONRPCRequest& request)
             "  \"private_keys_enabled\": true|false (boolean) false if privatekeys are disabled for this wallet (enforced watch-only wallet)\n"
 	    "  \"staking_enabled\" : true|false     (boolean) true if staking is enabled\n"
             "  \"staking_active\": true|false       (boolean) true if wallet is actively trying to create new blocks using proof of stake\n"
+            "  \"autoconvert\":                       (object) automatic conversion to RingCT (see setautoconvert)\n"
+            + std::string(AUTOCONVERT_STATUS_HELP) +
             "}\n"
             "\nExamples:\n"
             + HelpExampleCli("getwalletinfo", "")
@@ -4427,6 +4491,8 @@ static UniValue getwalletinfo(const JSONRPCRequest& request)
     obj.pushKV("staking_enabled", pwallet->IsStakingEnabled());
 
     obj.pushKV("staking_active", pwallet->IsStakingActive());
+
+    obj.pushKV("autoconvert", AutoConvertStatusToJSON(pwallet));
 
     UniValue objSeedData(UniValue::VOBJ);
     auto pAnonWallet = pwallet->GetAnonWallet();
@@ -6560,6 +6626,7 @@ static const CRPCCommand commands[] =
     { "wallet",             "gettransaction",                   &gettransaction,                {"txid","include_watchonly"} },
     { "wallet",             "getunconfirmedbalance",            &getunconfirmedbalance,         {} },
     { "wallet",             "getwalletinfo",                    &getwalletinfo,                 {} },
+    { "wallet",             "setautoconvert",                   &setautoconvert,                {"enable"} },
     { "wallet",             "recoveraddresses",                 &recoveraddresses,              {"count", "unused_buffer", "scan_from_block"} },
 
     { "wallet",             "importmulti",                      &importmulti,                   {"requests","options"} },
