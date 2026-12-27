@@ -2040,6 +2040,11 @@ void CWalletTx::GetAmounts(std::list<COutputEntry>& listReceived,
             const AnonWallet* pwalletAnon = pwallet->GetAnonWallet_const();
             COutputRecord record;
             if (pwalletAnon->GetOutputRecord(COutPoint(hashTx, i), record)) {
+                // Change of our own CT or RingCT send is neither sent nor
+                // received, like basecoin change below; it was listed as a
+                // receive (#760).
+                if (record.IsChange())
+                    continue;
                 CTxDestination dest;
                 record.GetDestination(dest);
                 COutputEntry output = {dest, record.GetAmount(), (int)i};
@@ -2084,6 +2089,17 @@ void CWalletTx::GetAmounts(std::list<COutputEntry>& listReceived,
             listReceived.push_back(output);
     }
 
+    // A CT or RingCT send has no basecoin debit, so the fee came out as 0. The
+    // anon wallet's record keeps the fee of a transaction we created (it stays
+    // 0 for one we only received) (#760).
+    if (nFee == 0) {
+        const AnonWallet* pwalletAnon = pwallet->GetAnonWallet_const();
+        if (pwalletAnon) {
+            auto mi = pwalletAnon->mapRecords.find(hashTx);
+            if (mi != pwalletAnon->mapRecords.end())
+                nFee = mi->second.nFee;
+        }
+    }
 }
 
 /**
