@@ -418,7 +418,7 @@ struct WalletTx
     CAmount credit = 0;
     CAmount debit = 0;
     CAmount change = 0;
-    int64_t time;
+    int64_t time = 0;
     std::map<std::string, std::string> value_map;
     int32_t nPowType = 0;
     bool is_coinbase = false;
@@ -427,12 +427,14 @@ struct WalletTx
     bool is_my_zerocoin_spend = false;
     bool is_anon_send = false;
     bool is_anon_recv = false;
-    bool has_rtx;
+    // Read by MakeWalletTx and the GUI for every transaction, but only set when the
+    // transaction has an anon wallet record: it was left uninitialized otherwise.
+    bool has_rtx = false;
     std::map<unsigned int, CAmount> map_anon_value_out;
     std::map<unsigned int, CAmount> map_anon_value_in;
     std::pair<int, CAmount> ct_fee;
     CTransactionRecord rtx;
-    int64_t computetime;
+    int64_t computetime = 0;
 };
 
 //! Updated transaction status.
