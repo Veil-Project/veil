@@ -260,6 +260,64 @@ BOOST_AUTO_TEST_CASE(ComputeTimeSmart)
     SetMockTime(0);
 }
 
+// #1074: a transaction found by a rescan is dated by its block, not by the
+// wallet's newest entry (the day of the rescan).
+BOOST_AUTO_TEST_CASE(ComputeTimeSmart_rescanned_old_block)
+{
+    const int64_t nYear = 365 * 24 * 60 * 60;
+    const int64_t nNow = 1800000000;
+
+    // The wallet's newest transaction, received live a minute ago.
+    BOOST_CHECK_EQUAL(AddTx(m_wallet, 10, nNow - 60, nNow - 50), nNow - 60);
+
+    // A transaction from a recent block keeps the live ordering rule: not
+    // before the wallet's newest entry.
+    BOOST_CHECK_EQUAL(AddTx(m_wallet, 12, nNow, nNow - 70), nNow - 60);
+
+    // A rescan now finds one mined four years ago: dated by its block.
+    BOOST_CHECK_EQUAL(AddTx(m_wallet, 11, nNow, nNow - 4 * nYear), nNow - 4 * nYear);
+
+    SetMockTime(0);
+}
+
+// #1074: a date given by a rescan before the fix is repaired when the
+// transaction's block is seen again.
+BOOST_AUTO_TEST_CASE(ComputeTimeSmart_repairs_rescanned_date)
+{
+    const int64_t nNow = 1800000000;
+    const int64_t nBlockTime = nNow - 4 * 365 * 24 * 60 * 60;
+
+    CMutableTransaction mtx;
+    mtx.nLockTime = 20;
+    CBlockIndex* block;
+    {
+        LOCK(cs_mapblockindex);
+        auto inserted = mapBlockIndex.emplace(GetRandHash(), new CBlockIndex);
+        block = inserted.first->second;
+        block->nTime = nBlockTime;
+        block->phashBlock = &inserted.first->first;
+    }
+    CWalletTx wtx(&m_wallet, MakeTransactionRef(mtx));
+    wtx.SetMerkleBranch(block, 0);
+    SetMockTime(nNow);
+    {
+        LOCK(cs_main);
+        BOOST_REQUIRE(m_wallet.AddToWallet(wtx));
+    }
+    {
+        // As stored by an older version: dated the day of the rescan.
+        LOCK(m_wallet.cs_wallet);
+        m_wallet.mapWallet.at(wtx.GetHash()).nTimeSmart = nNow;
+    }
+    {
+        LOCK(cs_main);
+        BOOST_REQUIRE(m_wallet.AddToWallet(wtx));
+    }
+    LOCK(m_wallet.cs_wallet);
+    BOOST_CHECK_EQUAL(m_wallet.mapWallet.at(wtx.GetHash()).nTimeSmart, nBlockTime);
+    SetMockTime(0);
+}
+
 BOOST_AUTO_TEST_CASE(LoadReceiveRequests)
 {
     CTxDestination dest = CKeyID();
