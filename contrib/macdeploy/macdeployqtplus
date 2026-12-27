@@ -739,6 +739,11 @@ elif config.sign:
     if verbose >= 1:
         print("Code-signing app bundle %s"%(target,))
     subprocess.check_call("codesign --force %s %s"%(os.environ['CODESIGNARGS'], target), shell=True)
+elif shutil.which("codesign") is None or shutil.which("xattr") is None:
+    # Cross-building on Linux: there is no codesign or xattr, so the bundle
+    # stays unsigned, as it always was before ad-hoc signing was added. The
+    # cross build is x86_64 only, which macOS runs without a signature.
+    print("codesign or xattr not found (cross build?). Skipping ad-hoc signing.")
 else:
     # The install_name_tool/strip calls above invalidate the code signatures
     # of every dylib/framework they touch. arm64 macOS requires valid (at
