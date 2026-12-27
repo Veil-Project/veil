@@ -6271,6 +6271,14 @@ bool CWallet::SpendZerocoin(CAmount nValue, int nSecurityLevel, CZerocoinSpendRe
     return true;
 }
 
+std::string ZerocoinSpendRejectedMessage(const CValidationState& state, size_t nBatch, size_t nBatches)
+{
+    std::string strMessage = _("The network would not accept the zerocoin spend");
+    if (nBatches > 1)
+        strMessage += strprintf(_(" (transaction %u of %u)"), nBatch, nBatches);
+    return strMessage + ": " + FormatStateMessage(state);
+}
+
 bool CWallet::PrepareZerocoinSpend(CAmount nValue, int nSecurityLevel, CZerocoinSpendReceipt& receipt,
                             std::vector<CZerocoinMint>& vMintsSelected, bool fMintChange, bool fMinimizeChange,
                             std::vector<CommitData>& vCommitData, libzerocoin::CoinDenomination denomFilter, CTxDestination* addressTo)
@@ -6314,8 +6322,12 @@ bool CWallet::PrepareZerocoinSpend(CAmount nValue, int nSecurityLevel, CZerocoin
         LOCK(cs_main);
         if (!AcceptToMemoryPool(mempool, state, wtxCurrent.tx, nullptr /* pfMissingInputs */, nullptr /* plTxnReplaced */,
                                 false /* bypass_limits */, maxTxFee, true)) {
-            // failed mempool validation for one of the transactions so no partial transaction is being committed
-            return error("%s : %s", __func__, "Failed to get accepted to memory pool");
+            // failed mempool validation for one of the transactions so no partial transaction is being committed.
+            // Say why: the receipt still said "Transaction Created", which the GUI
+            // and RPC then showed as the failure (#731).
+            const size_t nBatches = (vMintsSelected.size() + nMaxSpends - 1) / nMaxSpends;
+            receipt.SetStatus(ZerocoinSpendRejectedMessage(state, start / nMaxSpends + 1, nBatches), ZTRX_CREATE);
+            return error("%s : %s", __func__, receipt.GetStatusMessage());
         }
 
         vCommitData.emplace_back(std::make_tuple(wtxCurrent, vCurNewMints, vBatchMints));

@@ -125,6 +125,11 @@ enum WalletFeature
 };
 
 // Possible states for Zerocoin send
+class CValidationState;
+//! The receipt message for a zerocoin spend the mempool rejected: why, and which
+//! of the spend's transactions (#731).
+std::string ZerocoinSpendRejectedMessage(const CValidationState& state, size_t nBatch, size_t nBatches);
+
 enum ZerocoinSpendStatus {
     ZSPEND_OKAY = 0,                            // No error
     ZSPEND_ERROR = 1,                           // Unspecified class of errors, more details are (hopefully) in the returning text
