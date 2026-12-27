@@ -10,6 +10,7 @@
 #include <qt/paymentrequestplus.h>
 
 #include <util/system.h>
+#include <util/time.h>
 
 #include <stdexcept>
 
@@ -89,7 +90,10 @@ bool PaymentRequestPlus::getMerchant(X509_STORE* certStore, QString& merchant) c
     }
 
     std::vector<X509*> certs;
-    const QDateTime currentTime = QDateTime::currentDateTime();
+    // Check dates against the node's clock (GetTime()), which is the real time except
+    // in tests, so that tests can check certificates at a time when they are valid.
+    const int64_t nNow = GetTime();
+    const QDateTime currentTime = QDateTime::fromMSecsSinceEpoch(nNow * 1000);
     for (int i = 0; i < certChain.certificate_size(); i++) {
         QByteArray certData(certChain.certificate(i).data(), certChain.certificate(i).size());
         QSslCertificate qCert(certData, QSsl::Der);
@@ -136,6 +140,8 @@ bool PaymentRequestPlus::getMerchant(X509_STORE* certStore, QString& merchant) c
             int error = X509_STORE_CTX_get_error(store_ctx);
             throw SSLVerifyError(X509_verify_cert_error_string(error));
         }
+        // The same clock for OpenSSL's own validity checks.
+        X509_STORE_CTX_set_time(store_ctx, 0, (time_t)nNow);
 
         // Now do the verification!
         int result = X509_verify_cert(store_ctx);

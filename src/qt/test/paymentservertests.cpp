@@ -4,6 +4,8 @@
 
 #include <qt/test/paymentservertests.h>
 
+#include <util/time.h>
+
 #include <qt/optionsmodel.h>
 #include <qt/test/paymentrequestdata.h>
 
@@ -66,6 +68,12 @@ static SendCoinsRecipient handleRequest(PaymentServer* server, std::vector<unsig
 
 void PaymentServerTests::paymentServerTests()
 {
+    // The test certificates (paymentrequestdata.h) were issued in December 2012, and
+    // the root, caCert1, expired on 2022-12-08, so the valid cases failed from then on.
+    // Check them at a fixed time inside that window, after the certificates the test
+    // expects to be expired had expired.
+    SetMockTime(1483228800); // 2017-01-01 00:00:00 UTC
+
     SelectParams(CBaseChainParams::MAIN);
     auto node = interfaces::MakeNode();
     OptionsModel optionsModel(*node);
@@ -206,6 +214,8 @@ void PaymentServerTests::paymentServerTests()
     }
 
     delete server;
+
+    SetMockTime(0);
 }
 
 void RecipientCatcher::getRecipient(const SendCoinsRecipient& r)
