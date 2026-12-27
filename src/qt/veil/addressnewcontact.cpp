@@ -29,11 +29,11 @@ AddressNewContact::AddressNewContact(QWidget *parent, WalletModel* _walletModel)
     ui->btnSave->setProperty("cssClass" , "btn-text-primary");
     ui->btnEsc->setProperty("cssClass" , "btn-text-primary-inactive");
 
-    ui->editContactName->setPlaceholderText("Set name");
+    ui->editContactName->setPlaceholderText(tr("Set name"));
     ui->editContactName->setAttribute(Qt::WA_MacShowFocusRect, 0);
     ui->editContactName->setProperty("cssClass" , "edit-primary");
 
-    ui->editAddress->setPlaceholderText("Enter address");
+    ui->editAddress->setPlaceholderText(tr("Enter address"));
     ui->editAddress->setAttribute(Qt::WA_MacShowFocusRect, 0);
     ui->editAddress->setProperty("cssClass" , "edit-primary");
 
@@ -52,7 +52,7 @@ void AddressNewContact::onBtnSaveClicked(){
 
     CTxDestination dest = DecodeDestination(qAddress);
     if (!IsValidDestination(dest)) {
-        ui->errorMessage->setText("Invalid address");
+        ui->errorMessage->setText(tr("Invalid address"));
         ui->errorMessage->setVisible(true);
         return;
     }

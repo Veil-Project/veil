@@ -497,7 +497,7 @@ void SendCoinsDialog::on_sendButton_clicked()
     }
 
     if (!valid) {
-        openToastDialog(QString::fromStdString("Invalid data\n" + error), this->mainWindow->getGUI());
+        openToastDialog(tr("Invalid data") + "\n" + QString::fromStdString(error), this->mainWindow->getGUI());
         return;
     }
 

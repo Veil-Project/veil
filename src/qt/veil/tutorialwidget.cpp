@@ -169,7 +169,7 @@ void TutorialWidget::on_next_triggered(){
 
                     if(mnemonicTest != mnemonic){
                         openToastDialog(
-                                QString::fromStdString("Invalid mnemonic, please write the words on the same order as before"),
+                                tr("Invalid mnemonic, please write the words on the same order as before"),
                                 this
                         );
                         return;
