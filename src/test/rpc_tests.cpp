@@ -3,6 +3,9 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #include <rpc/server.h>
+#include <chainparams.h>
+#include <validation.h>
+#include <consensus/merkle.h>
 #include <rpc/client.h>
 
 #include <core_io.h>
@@ -317,6 +320,30 @@ BOOST_AUTO_TEST_CASE(rpc_ban)
     o1 = ar[0].get_obj();
     adr = find_value(o1, "address");
     BOOST_CHECK_EQUAL(adr.get_str(), "2001:4d48:ac57:400:cacf:e9ff:fe1d:9c63/128");
+}
+
+// #695: blocks from before the PoW update don't carry their merkle root in the
+// header (it is committed to through hashVeilData and stored in the body), so
+// their block index holds zero, and getblockheader showed that zero.
+BOOST_FIXTURE_TEST_CASE(rpc_merkleroot_for_blocks_without_one_in_the_header, TestChain100Setup)
+{
+    CBlockIndex index;
+    CBlock block;
+    const CBlockIndex* tip;
+    {
+        LOCK(cs_main);
+        tip = chainActive.Tip();
+        const CBlockIndex* pindex = chainActive[5];
+        BOOST_REQUIRE(pindex);
+        BOOST_REQUIRE(ReadBlockFromDisk(block, pindex, Params().GetConsensus()));
+        // As an old header leaves it.
+        index = *pindex;
+        index.hashMerkleRoot.SetNull();
+    }
+    const uint256 root = BlockMerkleRoot(block);
+    BOOST_REQUIRE(!root.IsNull());
+
+    BOOST_CHECK_EQUAL(find_value(blockheaderToJSON(tip, &index), "merkleroot").get_str(), root.GetHex());
 }
 
 BOOST_AUTO_TEST_CASE(rpc_convert_values_generatetoaddress)
