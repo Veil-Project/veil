@@ -223,6 +223,13 @@ WalletModel::SendCoinsReturn WalletModel::prepareTransaction(WalletModelTransact
         outputType = OUTPUT_CT;
         nBalance = m_wallet->getAvailableBalance(coinControl);
     } else if (inputType == OUTPUT_STANDARD && coinControl.fZerocoinSelected) {
+        // A zerocoin spend pays a single address (PrepareZerocoinSpend's
+        // addressTo); with more recipients the whole amount went to the first
+        // one (#667).
+        if (vecSend.size() > 1) {
+            return SendCoinsReturn(ZerocoinSpendFail,
+                tr("A zerocoin spend can only pay one address. Send to each address separately, or select other coins."));
+        }
         spendType = WalletModelSpendType::ZCSPEND;
         // Get serialhash from coincontrol
         std::vector<uint256> vSerialHashes;
@@ -246,10 +253,12 @@ WalletModel::SendCoinsReturn WalletModel::prepareTransaction(WalletModelTransact
         nBalance = m_wallet->getAvailableZerocoinBalance(coinControl);
     } else {
         auto balances = m_wallet->getBalances();
-        if (!coinControl.HasSelected() && balances.zerocoin_balance > total) {
+        // Zerocoin first, but only for a single recipient: a zerocoin spend pays one
+        // address, so with more the whole amount went to the first one (#667).
+        // Several recipients are paid from RingCT or CT below.
+        if (!coinControl.HasSelected() && balances.zerocoin_balance > total && vecSend.size() == 1) {
             /**Spend Zerocoins first**/
             spendType = WalletModelSpendType::ZCSPEND;
-            //todo, this does not support multi recipient spend yet
             std::vector<CZerocoinMint> vMintsSelected;
             //Use low security level while zerocoin is in limp mode
             newTx = m_wallet->prepareZerocoinSpend(total, /*nSecurityLevel*/3, receipt, vMintsSelected,
