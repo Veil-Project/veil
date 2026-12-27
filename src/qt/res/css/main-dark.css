@@ -248,6 +248,12 @@ QMenuBar::item:pressed {
   padding-bottom: 0px;
 }
 
+/* Context menus: the dark theme's own selected-item colours (#903). */
+QMenu::item:selected {
+  color: #E0E1E3;
+  background-color: #0d124d;
+}
+
 
 QPushButton[cssClass~="btn-text-settings"] {
     text-align: left;
