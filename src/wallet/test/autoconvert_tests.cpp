@@ -14,6 +14,7 @@
 #include <consensus/validation.h>
 #include <policy/policy.h>
 #include <script/interpreter.h>
+#include <index/txindex.h>
 #include <txdb.h>
 #include <txmempool.h>
 #include <util/time.h>
@@ -526,6 +527,112 @@ BOOST_AUTO_TEST_CASE(blinded_send_fee_covers_final_size)
         MineMempool();
     }
     BOOST_CHECK_EQUAL(CountShort(true /* RingCT */, true /* with change */, 40), 0);
+
+    UnregisterValidationInterface(wallet.get());
+}
+
+// #987: after a RingCT send, the wallet's RingCT balance didn't account for all the
+// spent inputs until the send confirmed and rescanringctwallet was run. The balance
+// right after the send must already be right, and stay the same once the send
+// confirms and after a rescan.
+BOOST_AUTO_TEST_CASE(ringct_send_balance_right_without_rescan)
+{
+    RegisterValidationInterface(wallet.get());
+
+    auto MineMempool = [&]() {
+        std::vector<uint256> vtxid;
+        mempool.queryHashes(vtxid);
+        BOOST_REQUIRE(!vtxid.empty());
+        std::vector<CMutableTransaction> vmtx;
+        for (const uint256& txid : vtxid)
+            vmtx.emplace_back(*mempool.get(txid));
+        CreateAndProcessBlock(vmtx, coinbaseScript);
+        for (int i = 0; i < 12; i++)
+            CreateAndProcessBlock({}, coinbaseScript);
+        SyncWithValidationInterfaceQueue();
+        BOOST_REQUIRE_EQUAL(mempool.size(), 0U);
+    };
+    auto Recipient = [&](CAmount nAmount) {
+        CTempRecipient r;
+        r.nType = OUTPUT_RINGCT;
+        r.SetAmount(nAmount);
+        r.fSubtractFeeFromAmount = false;
+        r.address = panonwallet->GetStealthChangeAddress();
+        return r;
+    };
+    auto Commit = [&](CWalletTx& wtx) {
+        CValidationState state;
+        BOOST_REQUIRE_MESSAGE(wallet->CommitTransaction(wtx.tx, wtx.mapValue, wtx.vOrderForm, nullptr, g_connman.get(), state),
+                              FormatStateMessage(state));
+    };
+    // Available RingCT balance plus the RingCT the wallet is still waiting to see
+    // confirmed (here, the send's own outputs: change and the amount sent to itself).
+    auto AnonBalance = [&]() {
+        LOCK2(cs_main, wallet->cs_wallet);
+        BalanceList bal;
+        BOOST_REQUIRE(panonwallet->GetBalances(bal));
+        return bal.nRingCT + bal.nRingCTUnconf;
+    };
+
+    // Basecoin -> CT -> several RingCT outputs, enough to pick ring members from.
+    int64_t nTime = GetTime();
+    for (int i = 0; i < 2; i++) {
+        nTime += 700;
+        SetMockTime(nTime);
+        wallet->AutoConvertToRingCT();
+    }
+    MineMempool();
+    for (int n = 0; n < 2; n++) {
+        std::vector<CTempRecipient> vecSend;
+        for (int i = 0; i < 10; i++)
+            vecSend.push_back(Recipient(20 * COIN));
+        CWalletTx wtx(wallet.get(), nullptr);
+        CTransactionRecord rtx;
+        CCoinControl coinControl;
+        CAmount nFee = 0;
+        std::string sError;
+        BOOST_REQUIRE_MESSAGE(panonwallet->AddBlindedInputs(wtx, rtx, vecSend, true, 0, nFee, &coinControl, sError) == 0, sError);
+        Commit(wtx);
+        MineMempool();
+    }
+
+    const CAmount nBefore = AnonBalance();
+    BOOST_REQUIRE(nBefore >= 200 * COIN);
+
+    // A RingCT send that returns change.
+    std::vector<CTempRecipient> vecSend{Recipient(15 * COIN)};
+    CWalletTx wtx(wallet.get(), nullptr);
+    CTransactionRecord rtx;
+    CCoinControl coinControl;
+    CAmount nFee = 0;
+    std::string sError;
+    BOOST_REQUIRE_MESSAGE(panonwallet->AddAnonInputs(wtx, rtx, vecSend, true, 5, 32, 0, nFee, &coinControl, sError), sError);
+    Commit(wtx);
+    SyncWithValidationInterfaceQueue();
+
+    // Sent to our own address, so only the fee leaves the wallet.
+    const CAmount nExpected = nBefore - nFee;
+    BOOST_CHECK_EQUAL(AnonBalance(), nExpected);  // unconfirmed
+
+    MineMempool();
+    BOOST_CHECK_EQUAL(AnonBalance(), nExpected);  // confirmed
+
+    // rescanringctwallet looks the wallet's transactions up in the transaction
+    // index, on by default.
+    g_txindex = MakeUnique<TxIndex>(1 << 20, true);
+    g_txindex->Start();
+    const int64_t nStart = GetTimeMillis();
+    while (!g_txindex->BlockUntilSyncedToCurrentChain()) {
+        BOOST_REQUIRE(nStart + 10 * 1000 > GetTimeMillis());
+        UninterruptibleSleep(std::chrono::milliseconds{100});
+    }
+    {
+        LOCK2(cs_main, wallet->cs_wallet);
+        panonwallet->RescanWallet();
+    }
+    BOOST_CHECK_EQUAL(AnonBalance(), nExpected);  // after rescanringctwallet
+    g_txindex->Stop();
+    g_txindex.reset();
 
     UnregisterValidationInterface(wallet.get());
 }
