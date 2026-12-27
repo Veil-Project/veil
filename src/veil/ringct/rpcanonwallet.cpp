@@ -334,7 +334,15 @@ static UniValue SendToInner(const JSONRPCRequest &request, OutputTypes typeIn, O
                 throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, "Invalid stealth address");
             }
 
-            if (!obj.exists("script") && !address.IsValid()) {
+            // CBitcoinAddress reads base58 and stealth addresses only. For a
+            // basecoin output fall back to DecodeDestination, which also reads
+            // bech32, as the single-address form below does; a basecoin send to
+            // a bech32 address was refused as "Invalid address".
+            CTxDestination dest = address.Get();
+            if (!address.IsValid() && typeOut == OUTPUT_STANDARD) {
+                dest = DecodeDestination(sAddress);
+            }
+            if (!obj.exists("script") && !address.IsValid() && !IsValidDestination(dest)) {
                 throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, "Invalid address");
             }
 
@@ -355,7 +363,7 @@ static UniValue SendToInner(const JSONRPCRequest &request, OutputTypes typeIn, O
                 fSubtractFeeFromTotal |= fSubtractFeeFromAmount;
             }
 
-            if (0 != AddOutput(typeOut, vecSend, address.Get(), nAmount, fSubtractFeeFromAmount, sError)) {
+            if (0 != AddOutput(typeOut, vecSend, dest, nAmount, fSubtractFeeFromAmount, sError)) {
                 throw JSONRPCError(RPC_MISC_ERROR, strprintf("AddOutput failed: %s.", sError));
             }
 
@@ -363,7 +371,7 @@ static UniValue SendToInner(const JSONRPCRequest &request, OutputTypes typeIn, O
                 CTempRecipient &r = vecSend.back();
 
                 if (sAddress != "script") {
-                    JSONRPCError(RPC_INVALID_PARAMETER, "Address parameter must be 'script' to set script explicitly.");
+                    throw JSONRPCError(RPC_INVALID_PARAMETER, "Address parameter must be 'script' to set script explicitly.");
                 }
 
                 std::string sScript = obj["script"].get_str();
