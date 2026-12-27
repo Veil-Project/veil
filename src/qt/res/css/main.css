@@ -509,6 +509,9 @@ QLineEdit[cssClass~="edit-primary"] {
     border-left:0px;
     border-right:0px;
     border-bottom:1px solid #bababa;
+    /* Set, not inherited: with macOS in dark mode the inherited text colour is
+       white, so the send form's address and amount were white on white. */
+    color:#000000;
 }
 
 QLineEdit[cssClass~="edit-primary"]:focus {
@@ -5123,4 +5126,13 @@ QWidget#AddressBookPage QPushButton#closeButton:hover {
 QMenu::item:selected {
     color: #000000;
     background-color: #6f9bf5;
+}
+
+/* Message boxes opened from the Send tab are children of SendCoinsDialog, so the
+   "QDialog#SendCoinsDialog QFrame" rule above painted their text labels white
+   (a QLabel is a QFrame). With macOS in dark mode the text is white too, and
+   "The transaction is now being generated" was a blank white box. Give their
+   text a colour that shows on that white. */
+QDialog#SendCoinsDialog QMessageBox QLabel {
+    color: #000000;
 }
