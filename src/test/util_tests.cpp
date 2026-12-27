@@ -184,6 +184,33 @@ BOOST_AUTO_TEST_CASE(util_FormatISO8601Date)
     BOOST_CHECK_EQUAL(FormatISO8601Date(1317425777), "2011-09-30");
 }
 
+// #1041: exporttransactions' date arguments.
+BOOST_AUTO_TEST_CASE(util_ISO8601Date_Validate_FromString)
+{
+    // Every month's last day is valid, the day after it isn't. The old check
+    // had the months after July backwards and rejected most leap-year February days.
+    BOOST_CHECK(ISO8601Date_Validate("2020-12-31:00:00"));
+    BOOST_CHECK(ISO8601Date_Validate("2020-08-31:00:00"));
+    BOOST_CHECK(ISO8601Date_Validate("2020-10-31:00:00"));
+    BOOST_CHECK(!ISO8601Date_Validate("2020-09-31:00:00"));
+    BOOST_CHECK(!ISO8601Date_Validate("2020-11-31:00:00"));
+    BOOST_CHECK(ISO8601Date_Validate("2024-02-10:00:00"));
+    BOOST_CHECK(ISO8601Date_Validate("2024-02-29:00:00"));
+    BOOST_CHECK(!ISO8601Date_Validate("2023-02-29:00:00"));
+    BOOST_CHECK(!ISO8601Date_Validate("2024-02-30:00:00"));
+    BOOST_CHECK(!ISO8601Date_Validate("2024-13-01:00:00"));
+    BOOST_CHECK(!ISO8601Date_Validate("2024-00-01:00:00"));
+    BOOST_CHECK(!ISO8601Date_Validate("not a date"));
+    BOOST_CHECK(ISO8601Date_Validate("2024-04-26"));
+
+    // Read as UTC.
+    BOOST_CHECK_EQUAL(ISO8601Date_FromString("1970-01-01:00:00"), 0U);
+    BOOST_CHECK_EQUAL(ISO8601Date_FromString("2024-04-26:00:00"), 1714089600U);
+    BOOST_CHECK_EQUAL(ISO8601Date_FromString("2024-04-26"), 1714089600U);
+    BOOST_CHECK_EQUAL(ISO8601Date_FromString("2000-03-01:12:30"), 951913800U);
+    BOOST_CHECK_EQUAL(FormatISO8601DateTime(ISO8601Date_FromString("2024-02-29:23:59")), "2024-02-29T23:59:00Z");
+}
+
 BOOST_AUTO_TEST_CASE(util_FormatISO8601Time)
 {
     BOOST_CHECK_EQUAL(FormatISO8601Time(1317425777), "23:36:17Z");

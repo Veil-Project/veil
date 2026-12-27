@@ -3136,7 +3136,7 @@ static void ExportTransactions(CWallet* const pwallet, const CWalletTx& wtx, con
 }
 
 
-static UniValue exporttransactions(const JSONRPCRequest& request)
+UniValue exporttransactions(const JSONRPCRequest& request)
 {
     std::shared_ptr<CWallet> const wallet = GetWalletForJSONRPCRequest(request);
     CWallet* const pwallet = wallet.get();
@@ -3154,8 +3154,8 @@ static UniValue exporttransactions(const JSONRPCRequest& request)
             "\nArguments:\n"
             "1. \"dummy\"      (string, optional) If set, should be \"*\" for backwards compatibility.\n"
             "2. \"filename\"   (string, optional) The filename with path (either absolute or relative to veild) [default=<datadir>/export/transactions.csv].\n"
-            "3. \"start\"      (string, optional) The start date in the format YYYY-MM-DD [default=beginning of ISO8601 time].\n"
-            "4. \"end\"        (string, optional) The end date in the format YYYY-MM-DD\n [default=present time]."
+            "3. \"start\"      (string, optional) The start date (UTC) in the format YYYY-MM-DD [default=beginning of ISO8601 time].\n"
+            "4. \"end\"        (string, optional) The end date (UTC, included) in the format YYYY-MM-DD [default=present time].\n"
             "5. \"filter\"     (string, optional) A pipe(|) separated transaction filter [default=no filter]\n"
             "   Allowable filter words TBD\n"
             "6. include_watchonly (bool, optional, default=false) Include transactions to watch-only addresses (see 'importaddress')\n"
@@ -3179,8 +3179,8 @@ static UniValue exporttransactions(const JSONRPCRequest& request)
             "\nArguments:\n"
             "1. \"dummy\"      (string, optional) If set, should be \"*\" for backwards compatibility.\n"
             "2. \"filename\"   (string, optional) The filename with path (either absolute or relative to veild) [default=<datadir>/export/transactions.csv].\n"
-            "3. \"start\"      (string, optional) The start date in the format YYYY-MM-DD [default=beginning of ISO8601 time].\n"
-            "4. \"end\"        (string, optional) The end date in the format YYYY-MM-DD\n [default=present time]."
+            "3. \"start\"      (string, optional) The start date (UTC) in the format YYYY-MM-DD [default=beginning of ISO8601 time].\n"
+            "4. \"end\"        (string, optional) The end date (UTC, included) in the format YYYY-MM-DD [default=present time].\n"
             "5. \"filter\"     (string, optional) A pipe(|) separated transaction filter [default=no filter]\n"
             "   Allowable filter words TBD\n"
             "6. include_watchonly (bool, optional, default=false) Include transactions to watch-only addresses (see 'importaddress')\n"
@@ -3242,8 +3242,14 @@ static UniValue exporttransactions(const JSONRPCRequest& request)
     uint64_t endDate = ISO8601Date_Now();
     if (startDateString != "")
         startDate = ISO8601Date_FromString(startDateString);
-    if (endDateString != "")
-        endDate = ISO8601Date_FromString(endDateString);
+    if (endDateString != "") {
+        // The end date is included: up to the last second of that day. It used
+        // to stop at the day's first second, so that day's transactions were left
+        // out (#1041).
+        endDate = ISO8601Date_FromString(endDateString) + 24 * 60 * 60 - 1;
+    }
+    if (startDate > endDate)
+        throw JSONRPCError(RPC_INVALID_PARAMETER, "start date is after end date");
 
     // Prepare transaction filter
      std::string transactionFilterString = !request.params[4].isNull() ? request.params[4].get_str() : "";
@@ -3275,10 +3281,12 @@ static UniValue exporttransactions(const JSONRPCRequest& request)
             CWalletTx *const pwtx = (*it).second;
             if (pwtx == nullptr)
                 continue;
-            if (pwtx->GetTxTime() < startDate)
+            // wtxOrdered is in the order the wallet added transactions, not by
+            // date (a rescan adds old transactions last), so check every one. It
+            // used to stop at the first transaction after the end date (#1041).
+            const int64_t nTxTime = pwtx->GetTxTime();
+            if (nTxTime < 0 || (uint64_t)nTxTime < startDate || (uint64_t)nTxTime > endDate)
                 continue;
-            if (pwtx->GetTxTime() > endDate)
-                break;
             ExportTransactions(pwallet, *pwtx, strAccount, csv_write, true, transactionFilters, ismineFilter);
         }
     }
