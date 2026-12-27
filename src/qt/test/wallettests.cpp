@@ -1,4 +1,5 @@
 #include <qt/test/wallettests.h>
+#include <wallet/test/wallet_test_fixture.h>
 #include <qt/test/util.h>
 
 #include <interfaces/node.h>
@@ -133,9 +134,9 @@ void TestGUI()
     for (int i = 0; i < 5; ++i) {
         test.CreateAndProcessBlock({}, GetScriptForRawPubKey(test.coinbaseKey.GetPubKey()));
     }
-    std::shared_ptr<CWallet> wallet = std::make_shared<CWallet>("mock", WalletDatabase::CreateMock());
-    bool firstRun;
-    wallet->LoadWallet(firstRun);
+    // A bare CWallet has no zerocoin or anon wallet, and ScanForWalletTransactions
+    // below crashed on the missing zerocoin tracker. Build it like a real wallet.
+    std::shared_ptr<CWallet> wallet = MakeVeilTestWallet("mock", WalletDatabase::CreateMock(), true /* fLoad */);
     {
         LOCK(wallet->cs_wallet);
         wallet->SetAddressBook(GetDestinationForKey(test.coinbaseKey.GetPubKey(), wallet->m_default_address_type), "", "receive");
