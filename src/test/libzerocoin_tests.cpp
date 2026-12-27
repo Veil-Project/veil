@@ -258,6 +258,9 @@ Test_Accumulator()
 //	}
 //
 //	return true;
+	// Disabled: the body above is commented out. Without this the function
+	// returned no value (undefined behaviour; it crashed the x86 Linux build).
+	return false;
 }
 
 bool
@@ -298,8 +301,10 @@ Test_EqualityPoK()
 			CDataStream ss2(SER_NETWORK, PROTOCOL_VERSION);
 			ss2 << pok;
 
-			// This time tamper with it, then deserialize it back into a PoK
-			ss2[15] = 0;
+			// This time tamper with it, then deserialize it back into a PoK. Flip the
+			// byte: setting it to 0 changed nothing when it already was 0 (1 in 256
+			// per round), and the untampered proof verified, failing the test.
+			ss2[15] ^= 0xff;
 			CommitmentProofOfKnowledge newPok2(&g_Params->accumulatorParams.accumulatorPoKCommitmentGroup,
 			                                   &g_Params->serialNumberSoKCommitmentGroup,
 			                                   ss2);
@@ -340,6 +345,9 @@ Test_MintCoin()
 //	}
 //
 //	return true;
+	// Disabled: the body above is commented out. Without this the function
+	// returned no value (undefined behaviour; it crashed the x86 Linux build).
+	return false;
 }
 
 bool Test_InvalidCoin()
@@ -387,6 +395,9 @@ bool Test_InvalidCoin()
 //	}
 //
 //	return true;
+	// Disabled: the body above is commented out. Without this the function
+	// returned no value (undefined behaviour; it crashed the x86 Linux build).
+	return false;
 }
 
 bool
@@ -446,6 +457,9 @@ Test_MintAndSpend()
 //	}
 //
 //	return false;
+	// Disabled: the body above is commented out. Without this the function
+	// returned no value (undefined behaviour; it crashed the x86 Linux build).
+	return false;
 }
 
 void
@@ -467,11 +481,12 @@ Test_RunAllTests()
 	LogTestResult("parameter sizes are correct", Test_CalcParamSizes);
 	LogTestResult("group/field parameters can be generated", Test_GenerateGroupParams);
 	LogTestResult("parameter generation is correct", Test_ParamGen);
-	LogTestResult("coins can be minted", Test_MintCoin);
-	LogTestResult("invalid coins will be rejected", Test_InvalidCoin);
-	LogTestResult("the accumulator works", Test_Accumulator);
+	// Disabled, their bodies are commented out:
+	// LogTestResult("coins can be minted", Test_MintCoin);
+	// LogTestResult("invalid coins will be rejected", Test_InvalidCoin);
+	// LogTestResult("the accumulator works", Test_Accumulator);
 	LogTestResult("the commitment equality PoK works", Test_EqualityPoK);
-	LogTestResult("a minted coin can be spent", Test_MintAndSpend);
+	// LogTestResult("a minted coin can be spent", Test_MintAndSpend);
 
 	cout << endl << "Average coin size is " << gCoinSize << " bytes." << endl;
 	cout << "Serial number size is " << gSerialNumberSize << " bytes." << endl;
@@ -498,6 +513,8 @@ BOOST_AUTO_TEST_CASE(libzerocoin_tests)
 	cout << "libzerocoin v" << ZEROCOIN_VERSION_STRING << " test utility." << endl << endl;
 
 	Test_RunAllTests();
+	// It only printed failures; make them fail the test.
+	BOOST_CHECK_EQUAL(gSuccessfulTests, gNumTests);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
