@@ -343,6 +343,12 @@ public:
         return false;
     }
     bool isSpendable(const CTxDestination& dest) override { return IsMine(m_wallet, dest) & ISMINE_SPENDABLE; }
+    bool isOwnStealthAddress(const CTxDestination& dest) override
+    {
+        if (dest.type() != typeid(CStealthAddress) || !m_wallet.GetAnonWallet())
+            return false;
+        return m_wallet.GetAnonWallet()->HaveAddress(dest) == ISMINE_SPENDABLE;
+    }
 
     std::string mintZerocoin(CAmount nValue, std::vector<CDeterministicMint>& vDMints, OutputTypes inputtype,
             const CCoinControl* coinControl) override
