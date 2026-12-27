@@ -16,6 +16,8 @@
 #include <validation.h>
 #include <wallet/coincontrol.h>
 #include <wallet/test/wallet_test_fixture.h>
+#include <veil/ringct/transactionrecord.h>
+#include <interfaces/wallet.h>
 #include <veil/ringct/anonwallet.h>
 #include <veil/zerocoin/zwallet.h>
 
@@ -427,6 +429,81 @@ BOOST_FIXTURE_TEST_CASE(wallet_disableprivkeys, TestChain100Setup)
     BOOST_CHECK(!wallet->TopUpKeyPool(1000));
     CPubKey pubkey;
     BOOST_CHECK(!wallet->GetKeyFromPool(pubkey, false));
+}
+
+// Issue #665: the "Sent to" address shown for a transaction must be the address
+// of the output it describes. interfaces::WalletTx::txout_address is indexed by
+// the record's output (rtx.vout) for transactions with an anon wallet record,
+// and by the transaction's output (vpout) otherwise; see qt/transactionrecord.cpp.
+BOOST_FIXTURE_TEST_CASE(wallet_tx_addresses_line_up_with_outputs, TestChain100Setup)
+{
+    std::shared_ptr<CWallet> wallet = MakeTestWallet();
+    std::unique_ptr<interfaces::Wallet> iwallet = interfaces::MakeWallet(wallet);
+
+    CKey ourKey, theirKey;
+    ourKey.MakeNewKey(true);
+    theirKey.MakeNewKey(true);
+    {
+        LOCK(wallet->cs_wallet);
+        BOOST_REQUIRE(wallet->AddKeyPubKey(ourKey, ourKey.GetPubKey()));
+    }
+    const CTxDestination ours = ourKey.GetPubKey().GetID();
+    const CTxDestination theirs = theirKey.GetPubKey().GetID();
+
+    // A basecoin transaction: someone else's output, an output with no address,
+    // then ours. One address per output, in output order.
+    {
+        CMutableTransaction mtx;
+        mtx.vin.resize(1);
+        mtx.vin[0].prevout = COutPoint(InsecureRand256(), 0);
+        mtx.vpout.push_back(MAKE_OUTPUT<CTxOutStandard>(1 * COIN, GetScriptForDestination(theirs)));
+        mtx.vpout.push_back(MAKE_OUTPUT<CTxOutStandard>(0, CScript() << OP_RETURN << std::vector<unsigned char>(4, 0x42)));
+        mtx.vpout.push_back(MAKE_OUTPUT<CTxOutStandard>(2 * COIN, GetScriptForDestination(ours)));
+        CTransactionRef tx = MakeTransactionRef(mtx);
+        BOOST_REQUIRE(wallet->AddToWallet(CWalletTx(wallet.get(), tx)));
+
+        interfaces::WalletTx wtx = iwallet->getWalletTx(tx->GetHash());
+        BOOST_REQUIRE(!wtx.has_rtx);
+        BOOST_REQUIRE_EQUAL(wtx.txout_address.size(), tx->vpout.size());
+        BOOST_CHECK(wtx.txout_address[0] == theirs);
+        BOOST_CHECK(boost::get<CNoDestination>(&wtx.txout_address[1]) != nullptr);
+        BOOST_CHECK(wtx.txout_address[2] == ours);
+        BOOST_REQUIRE_EQUAL(wtx.txout_address_is_mine.size(), tx->vpout.size());
+        BOOST_CHECK(wtx.txout_address_is_mine[2] & ISMINE_SPENDABLE);
+    }
+
+    // A blinded transaction whose first output is someone else's basecoin and
+    // whose second is a CT output to us. The anon wallet's record lists only
+    // our output, so the address at record index 0 must be ours: the GUI shows
+    // it as the address the transaction went to.
+    {
+        CMutableTransaction mtx;
+        mtx.vin.resize(1);
+        mtx.vin[0].prevout = COutPoint(InsecureRand256(), 0);
+        mtx.vpout.push_back(MAKE_OUTPUT<CTxOutStandard>(1 * COIN, GetScriptForDestination(theirs)));
+        OUTPUT_PTR<CTxOutCT> ct = MAKE_OUTPUT<CTxOutCT>();
+        ct->scriptPubKey = GetScriptForDestination(ours);
+        ct->vData.resize(33);
+        mtx.vpout.push_back(ct);
+        CTransactionRef tx = MakeTransactionRef(mtx);
+        BOOST_REQUIRE(tx->HasBlindedValues());
+
+        CTransactionRecord rtx;
+        COutputRecord r;
+        r.n = 1;
+        r.nType = OUTPUT_CT;
+        r.nFlags = ORF_OWNED;
+        r.scriptPubKey = GetScriptForDestination(ours);
+        rtx.InsertOutput(r);
+        wallet->GetAnonWallet()->mapRecords[tx->GetHash()] = rtx;
+        BOOST_REQUIRE(wallet->AddToWallet(CWalletTx(wallet.get(), tx)));
+
+        interfaces::WalletTx wtx = iwallet->getWalletTx(tx->GetHash());
+        BOOST_REQUIRE(wtx.has_rtx);
+        BOOST_REQUIRE_EQUAL(wtx.txout_address.size(), wtx.rtx.vout.size());
+        BOOST_CHECK(wtx.txout_address[0] == ours);
+        BOOST_CHECK(!(wtx.txout_address[0] == theirs));
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()
