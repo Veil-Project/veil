@@ -20,6 +20,7 @@
 #endif
 
 #include <QApplication>
+#include <QStyleFactory>
 #include <QObject>
 #include <QTest>
 
@@ -68,6 +69,11 @@ int main(int argc, char *argv[])
     // QApplication:: and QCoreApplication:: in the tests
     QApplication app(argc, argv);
     app.setApplicationName("Veil-Qt-test");
+#if defined(Q_OS_MAC)
+    // The native macOS style crashes painting widgets on the "minimal" platform the
+    // tests run on (AddressBookTests died in libqmacstyle); Fusion paints anywhere.
+    QApplication::setStyle(QStyleFactory::create("Fusion"));
+#endif
 
     SSL_library_init();
 
