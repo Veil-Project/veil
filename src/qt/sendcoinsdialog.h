@@ -49,6 +49,12 @@ class SendCoinsDialog : public QDialog
     Q_OBJECT
 
 public:
+    /** The message and flags shown for a SendCoinsReturn; an empty message
+     *  means nothing is shown. msgArg fills in the fee for
+     *  AmountWithFeeExceedsBalance, maxFee the limit for AbsurdFee. */
+    static QPair<QString, CClientUIInterface::MessageBoxFlags> sendCoinsReturnMessage(
+        const WalletModel::SendCoinsReturn& sendCoinsReturn, const QString& msgArg, const QString& maxFee);
+
     explicit SendCoinsDialog(const PlatformStyle *platformStyle, QWidget *parent = 0, WalletView* main = 0);
     ~SendCoinsDialog();
 
