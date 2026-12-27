@@ -1267,6 +1267,11 @@ BOOST_AUTO_TEST_CASE(script_combineSigs)
     scriptPubKey = GetScriptForMultisig(2, pubkeys);
     txFrom.vpout[0]->SetScriptPubKey(scriptPubKey);
     keystore.AddCScript(scriptPubKey);
+    // Refresh the CTxOut passed to CombineSignatures: txOut1 was captured while
+    // vpout[0] was still P2PKH, so CombineSignatures would otherwise solve the
+    // wrong scriptPubKey when rebuilding a scriptSig from a signatures-only
+    // SignatureData below.
+    BOOST_CHECK(txFrom.vpout[0]->GetTxOut(txOut1));
     SignSignature(keystore, txFrom, txTo, 0, SIGHASH_ALL);
     scriptSig = DataFromTransaction(txTo, 0, txFrom.vpout[0]);
     combined = CombineSignatures(txOut1, txTo, scriptSig, empty);
@@ -1513,7 +1518,7 @@ BOOST_AUTO_TEST_CASE(script_HasValidOps)
     BOOST_CHECK(script.HasValidOps());
     script = ScriptFromHex("ff88ac"); // Script with OP_INVALIDOPCODE explicit
     BOOST_CHECK(!script.HasValidOps());
-    script = ScriptFromHex("88acc0"); // Script with undefined opcode
+    script = ScriptFromHex("88acc3"); // Script with undefined opcode (above Veil's MAX_OPCODE = OP_ZEROCOINSPEND 0xc2)
     BOOST_CHECK(!script.HasValidOps());
 }
 
