@@ -77,6 +77,9 @@ SendCoinsDialog::SendCoinsDialog(const PlatformStyle *_platformStyle, QWidget *p
     setStyleSheet(GUIUtil::loadStyleSheet());
 
     ui->title->setProperty("cssClass" , "title");
+    // Custom change address (#662): styled like the rest of the send form
+    ui->checkBoxCoinControlChange->setProperty("cssClass" , "btn-check");
+    ui->lineEditCoinControlChange->setProperty("cssClass" , "edit-primary");
 
     if (!_platformStyle->getImagesOnButtons()) {
         ui->addButton->setIcon(QIcon());
@@ -88,7 +91,6 @@ SendCoinsDialog::SendCoinsDialog(const PlatformStyle *_platformStyle, QWidget *p
         ui->sendButton->setIcon(_platformStyle->SingleColorIcon(":/icons/send"));
     }
 
-    //GUIUtil::setupAddressWidget(ui->lineEditCoinControlChange, this);
 
     addEntry();
 
@@ -98,8 +100,8 @@ SendCoinsDialog::SendCoinsDialog(const PlatformStyle *_platformStyle, QWidget *p
 
     // Coin Control
     connect(ui->pushButtonCoinControl, SIGNAL(clicked()), this, SLOT(coinControlButtonClicked()));
-//    connect(ui->checkBoxCoinControlChange, SIGNAL(stateChanged(int)), this, SLOT(coinControlChangeChecked(int)));
-//    connect(ui->lineEditCoinControlChange, SIGNAL(textEdited(const QString &)), this, SLOT(coinControlChangeEdited(const QString &)));
+    connect(ui->checkBoxCoinControlChange, SIGNAL(stateChanged(int)), this, SLOT(coinControlChangeChecked(int)));
+    connect(ui->lineEditCoinControlChange, SIGNAL(textEdited(const QString &)), this, SLOT(coinControlChangeEdited(const QString &)));
 
     //Dandelion
     //connect(ui->optionDandelion, SIGNAL(clicked(bool)), this, SLOT(toggleDandelion(bool)));
@@ -517,8 +519,9 @@ void SendCoinsDialog::clear()
 {
     // Clear coin control settings
     CoinControlDialog::coinControl()->UnSelectAll();
-    //ui->checkBoxCoinControlChange->setChecked(false);
-    //ui->lineEditCoinControlChange->clear();
+    ui->checkBoxCoinControlChange->setChecked(false);
+    ui->lineEditCoinControlChange->clear();
+    CoinControlDialog::coinControl()->destChange = CNoDestination();
     coinControlUpdateLabels();
 
     // Remove entries until only one left
@@ -903,72 +906,49 @@ void SendCoinsDialog::coinControlButtonClicked()
     coinControlUpdateLabels();
 }
 
-// Coin Control: checkbox custom change address
+// Coin Control: checkbox custom change address (#662)
 void SendCoinsDialog::coinControlChangeChecked(int state)
 {
-    if (state == Qt::Unchecked)
-    {
+    if (state == Qt::Unchecked) {
         CoinControlDialog::coinControl()->destChange = CNoDestination();
-        //ui->labelCoinControlChangeLabel->clear();
+        ui->labelCoinControlChangeLabel->clear();
+    } else {
+        // re-validate an already entered address
+        coinControlChangeEdited(ui->lineEditCoinControlChange->text());
     }
-    //else
-        // use this to re-validate an already entered address
-       // coinControlChangeEdited(ui->lineEditCoinControlChange->text());
-
-    //ui->lineEditCoinControlChange->setEnabled((state == Qt::Checked));
+    ui->lineEditCoinControlChange->setEnabled(state == Qt::Checked);
 }
 
-// Coin Control: custom change address changed
+// Coin Control: custom change address changed (#662)
+//
+// Change from a basecoin, CT or RingCT send is a blinded (CT or RingCT) output, so
+// it can only go to a stealth address. It must also be one of this wallet's: the
+// wallet records change as its own, so change sent to someone else's address would
+// show in this wallet's balance without being spendable. A basecoin address would
+// link the private change to a public address.
 void SendCoinsDialog::coinControlChangeEdited(const QString& text)
 {
-    if (model && model->getAddressTableModel())
-    {
-        // Default to no change address until verified
-        CoinControlDialog::coinControl()->destChange = CNoDestination();
-        //ui->labelCoinControlChangeLabel->setStyleSheet("QLabel{color:red;}");
+    if (!model)
+        return;
 
-        const CTxDestination dest = DecodeDestination(text.toStdString());
+    // Default to no change address until verified
+    CoinControlDialog::coinControl()->destChange = CNoDestination();
+    ui->labelCoinControlChangeLabel->setStyleSheet("QLabel{color:red;}");
 
-        if (text.isEmpty()) // Nothing entered
-        {
-            //ui->labelCoinControlChangeLabel->setText("");
-        }
-        else if (!IsValidDestination(dest)) // Invalid address
-        {
-            //ui->labelCoinControlChangeLabel->setText(tr("Warning: Invalid Veil address"));
-        }
-        else // Valid address
-        {
-            if (!model->wallet().isSpendable(dest)) {
-                //ui->labelCoinControlChangeLabel->setText(tr("Warning: Unknown change address"));
-
-                // confirmation dialog
-                QMessageBox::StandardButton btnRetVal = QMessageBox::question(this, tr("Confirm custom change address"), tr("The address you selected for change is not part of this wallet. Any or all funds in your wallet may be sent to this address. Are you sure?"),
-                    QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel);
-
-                if(btnRetVal == QMessageBox::Yes)
-                    CoinControlDialog::coinControl()->destChange = dest;
-                else
-                {
-                    //ui->lineEditCoinControlChange->setText("");
-                    //ui->labelCoinControlChangeLabel->setStyleSheet("QLabel{color:black;}");
-                    //ui->labelCoinControlChangeLabel->setText("");
-                }
-            }
-            else // Known change address
-            {
-                //ui->labelCoinControlChangeLabel->setStyleSheet("QLabel{color:black;}");
-
-                // Query label
-                QString associatedLabel = model->getAddressTableModel()->labelForAddress(text);
-                //if (!associatedLabel.isEmpty())
-                //    ui->labelCoinControlChangeLabel->setText(associatedLabel);
-                //else
-                //    ui->labelCoinControlChangeLabel->setText(tr("(no label)"));
-
-                CoinControlDialog::coinControl()->destChange = dest;
-            }
-        }
+    const CTxDestination dest = DecodeDestination(text.toStdString());
+    if (text.isEmpty()) {
+        ui->labelCoinControlChangeLabel->setText("");
+    } else if (!IsValidDestination(dest)) {
+        ui->labelCoinControlChangeLabel->setText(tr("Invalid Veil address"));
+    } else if (dest.type() != typeid(CStealthAddress)) {
+        ui->labelCoinControlChangeLabel->setText(tr("Change must go to a stealth address"));
+    } else if (!model->wallet().isOwnStealthAddress(dest)) {
+        ui->labelCoinControlChangeLabel->setText(tr("Not one of this wallet's stealth addresses"));
+    } else {
+        ui->labelCoinControlChangeLabel->setStyleSheet("");
+        QString associatedLabel = model->getAddressTableModel() ? model->getAddressTableModel()->labelForAddress(text) : QString();
+        ui->labelCoinControlChangeLabel->setText(associatedLabel.isEmpty() ? tr("(no label)") : associatedLabel);
+        CoinControlDialog::coinControl()->destChange = dest;
     }
 }
 
