@@ -426,4 +426,15 @@ BOOST_AUTO_TEST_CASE(rpc_convert_values_exporttransactions)
     BOOST_CHECK(result[2].isStr());
 }
 
+// #725: useDandelion is sendtoaddress' 9th argument (index 8). The conversion
+// table had index 9, so "true" typed on the command line arrived as a string and
+// sendtoaddress failed with "JSON value is not a boolean".
+BOOST_AUTO_TEST_CASE(rpc_convert_values_sendtoaddress_dandelion)
+{
+    UniValue result;
+    BOOST_CHECK_NO_THROW(result = RPCConvertValues("sendtoaddress", {"addr", "1", "", "", "false", "false", "6", "UNSET", "true"}));
+    BOOST_CHECK(result[8].isBool());
+    BOOST_CHECK(result[8].get_bool());
+}
+
 BOOST_AUTO_TEST_SUITE_END()

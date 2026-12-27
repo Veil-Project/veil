@@ -20,6 +20,8 @@
 #include <test/test_veil.h>
 #include <validation.h>
 #include <wallet/coincontrol.h>
+#include <key_io.h>
+#include <veil/dandelioninventory.h>
 #include <wallet/test/wallet_test_fixture.h>
 #include <veil/ringct/transactionrecord.h>
 #include <interfaces/wallet.h>
@@ -32,6 +34,7 @@
 extern UniValue importmulti(const JSONRPCRequest& request);
 extern UniValue dumpwallet(const JSONRPCRequest& request);
 extern UniValue importwallet(const JSONRPCRequest& request);
+extern UniValue sendtoaddress(const JSONRPCRequest& request);
 extern UniValue exporttransactions(const JSONRPCRequest& request);
 
 BOOST_FIXTURE_TEST_SUITE(wallet_tests, WalletTestingSetup)
@@ -384,6 +387,51 @@ public:
 
     std::shared_ptr<CWallet> wallet;
 };
+
+// #725: sendtoaddress with useDandelion put the transaction into Dandelion's stem
+// phase only after CommitTransaction had queued it for every peer, so a peer's
+// announcement round could go out first and broadcast it in the open. It must
+// already be in the stem phase when the wallet commits it.
+BOOST_FIXTURE_TEST_CASE(sendtoaddress_dandelion_stem_before_commit, ListCoinsTestingSetup)
+{
+    AddWallet(wallet);
+    bool fSeen = false;
+    bool fInStemAtCommit = false;
+    auto conn = wallet->NotifyTransactionChanged.connect([&](CWallet*, const uint256& hash, ChangeType status) {
+        if (status != CT_NEW)
+            return;
+        LOCK(veil::dandelion.cs);
+        fSeen = true;
+        fInStemAtCommit = veil::dandelion.IsInStemPhase(hash);
+    });
+
+    JSONRPCRequest request;
+    request.URI = "/wallet/mock";
+    request.strMethod = "sendtoaddress";
+    request.params.setArray();
+    request.params.push_back(EncodeDestination(CKeyID(uint160(ParseHex("0102030405060708090a0b0c0d0e0f1011121314")))));
+    request.params.push_back("1");
+    for (int i = 2; i < 8; i++)
+        request.params.push_back(NullUniValue);
+    UniValue useDandelion(UniValue::VBOOL);
+    useDandelion.setBool(true);
+    request.params.push_back(useDandelion);
+    UniValue result;
+    try {
+        result = sendtoaddress(request);
+    } catch (const UniValue& e) {
+        BOOST_FAIL("sendtoaddress failed: " + e.write());
+    }
+    const uint256 txid = ParseHashV(result, "txid");
+
+    conn.disconnect();
+    RemoveWallet(wallet);
+    LOCK(veil::dandelion.cs);
+    BOOST_CHECK(fSeen);
+    BOOST_CHECK(fInStemAtCommit);
+    BOOST_CHECK(veil::dandelion.IsInStemPhase(txid));
+    veil::dandelion.MarkSent(txid);
+}
 
 BOOST_FIXTURE_TEST_CASE(ListCoins, ListCoinsTestingSetup)
 {
