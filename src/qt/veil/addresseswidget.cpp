@@ -373,9 +373,14 @@ void AddressesWidget::onNewAddressClicked(){
         widget = new AddressNewContact(mainWindow->getGUI(), this->walletModel);
         toast = "Contact";
     } else {
-        bool isLocked = walletModel->getEncryptionStatus() == WalletModel::Locked;
-        if(isLocked){
-            openToastDialog(QString::fromStdString("Wallet Locked, please unlock it to continue"), mainWindow->getGUI());
+        // A new address needs the wallet fully unlocked: unlocked for staking
+        // only, address generation fails (#998).
+        const WalletModel::EncryptionStatus status = walletModel->getEncryptionStatus();
+        if (status == WalletModel::Locked || status == WalletModel::UnlockedForStakingOnly) {
+            openToastDialog(QString::fromStdString(status == WalletModel::Locked
+                                ? "Wallet Locked, please unlock it to continue"
+                                : "Wallet unlocked for staking only, please unlock it fully to continue"),
+                            mainWindow->getGUI());
             mainWindow->showHide(false);
             return;
         }
