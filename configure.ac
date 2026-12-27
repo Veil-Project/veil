@@ -518,6 +518,9 @@ case $host in
 
        AC_PATH_PROGS([RSVG_CONVERT], [rsvg-convert rsvg],rsvg-convert)
        AC_CHECK_PROG([BREW],brew, brew)
+       if ! command -v "$RSVG_CONVERT" >/dev/null 2>&1; then
+         AC_MSG_WARN([rsvg-convert not found. 'make deploy' needs it for the .dmg and will try 'brew install librsvg'.])
+       fi
        if test x$BREW = xbrew; then
          dnl These Homebrew packages may be keg-only, meaning that they won't be found
          dnl in expected paths because they may conflict with system files. Ask
