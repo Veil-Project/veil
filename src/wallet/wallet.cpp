@@ -1004,6 +1004,15 @@ bool CWallet::MarkReplaced(const uint256& originalHash, const uint256& newHash)
     return success;
 }
 
+// A transaction first seen in a block mined this long before it reached the wallet
+// (found by a rescan, or by a resync from an older block) is dated by its block.
+static const int64_t SMART_TIME_OLD_BLOCK_AGE = 2 * 60 * 60;
+
+static bool IsOldBlockForSmartTime(const CBlockIndex* pindex, int64_t nTimeReceived)
+{
+    return pindex->GetBlockTime() + SMART_TIME_OLD_BLOCK_AGE < nTimeReceived;
+}
+
 bool CWallet::AddToWallet(const CWalletTx& wtxIn, bool fFlushOnClose)
 {
     LOCK(cs_wallet);
@@ -1073,6 +1082,16 @@ bool CWallet::AddToWallet(const CWalletTx& wtxIn, bool fFlushOnClose)
         if (wtxIn.mapValue.count("anon") != wtx.mapValue.count("anon")) {
             wtx.mapValue["anon"] = "";
             fUpdated = true;
+        }
+        // Repair a date given by an earlier rescan before #1074 was fixed: a
+        // transaction dated well after its block was given the time of a newer
+        // wallet entry. A rescan (or any block update) now dates it by its block.
+        if (!wtx.hashUnset()) {
+            const CBlockIndex* pindex = LookupBlockIndex(wtx.hashBlock);
+            if (pindex && (int64_t)wtx.nTimeSmart > pindex->GetBlockTime() + SMART_TIME_OLD_BLOCK_AGE) {
+                wtx.nTimeSmart = pindex->GetBlockTime();
+                fUpdated = true;
+            }
         }
     }
 
@@ -5043,6 +5062,13 @@ unsigned int CWallet::ComputeTimeSmart(const CWalletTx& wtx) const
     unsigned int nTimeSmart = wtx.nTimeReceived;
     if (!wtx.hashUnset()) {
         if (const CBlockIndex* pindex = LookupBlockIndex(wtx.hashBlock)) {
+            // The rest of this keeps the wallet's order for transactions it sees
+            // live: never before an entry it already has. For an old block that
+            // gave a rescanned transaction the time of the wallet's newest entry,
+            // often the day of the rescan, instead of its own date (#1074).
+            if (IsOldBlockForSmartTime(pindex, wtx.nTimeReceived)) {
+                return pindex->GetBlockTime();
+            }
             int64_t latestNow = wtx.nTimeReceived;
             int64_t latestEntry = 0;
 
