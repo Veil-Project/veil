@@ -480,12 +480,19 @@ bool CzWallet::SetMintSeen(const CBigNum& bnValue, const int& nHeight, const uin
 }
 
 // Check if the value of the commitment meets requirements
+// The same conditions as PublicCoin::validate, which every node applies to a
+// mint: above (not at) minCoinValue, at most maxCoinValue, and prime with
+// zkp_iterations rounds. This used to accept minCoinValue itself and test
+// primality with the default rounds, so in principle it could hand
+// GenerateDeterministicZerocoin a coin that fails validate. That can't change
+// any existing wallet's coins: a count where the two disagreed would have hung
+// minting forever, so no mint can exist for one.
 bool IsValidCoinValue(const CBigNum& bnValue)
 {
     auto zerocoinParams = Params().Zerocoin_Params();
-    return bnValue >= zerocoinParams->accumulatorParams.minCoinValue &&
+    return bnValue > zerocoinParams->accumulatorParams.minCoinValue &&
            bnValue <= zerocoinParams->accumulatorParams.maxCoinValue &&
-           bnValue.isPrime();
+           bnValue.isPrime(zerocoinParams->zkp_iterations);
 }
 
 void CzWallet::SeedToZerocoin(const uint512& seedZerocoin, CBigNum& bnValue, CBigNum& bnSerial, CBigNum& bnRandomness, CKey& key)
@@ -566,11 +573,21 @@ void CzWallet::GenerateDeterministicZerocoin(CoinDenomination denom, PrivateCoin
     if (this->HasEmptySeed())
         throw std::runtime_error("Trying to create new deterministic mint, but master seed is not loaded!");
 
-    while (true) {
+    // GenerateMint is deterministic: the same count always gives the same coin.
+    // Retrying the same count, as this loop used to, spun forever if that coin
+    // didn't validate. SeedToZerocoin now applies validate's own conditions
+    // (IsValidCoinValue), so this shouldn't happen; if it ever does, skip the
+    // count, as restoring from the seed tolerates gaps, and give up after a few
+    // rather than hang the wallet or the staker.
+    static const int MAX_INVALID_MINT_COUNTS = 10;
+    for (int nAttempt = 0; nAttempt < MAX_INVALID_MINT_COUNTS; nAttempt++) {
         GenerateMint(seedMasterID, nCountLastUsed + 1, denom, coin, dMint);
         if (coin.getPublicCoin().validate())
-            break;
+            return;
+        LogPrintf("%s: mint for count %d does not validate; skipping that count\n", __func__, nCountLastUsed + 1);
+        UpdateCount();
     }
+    throw std::runtime_error(strprintf("%s: no valid mint in %d counts", __func__, MAX_INVALID_MINT_COUNTS));
 }
 
 void CzWallet::GenerateMint(const CKeyID& seedID, const uint32_t& nCount, const CoinDenomination denom, PrivateCoin& coin, CDeterministicMint& dMint)
