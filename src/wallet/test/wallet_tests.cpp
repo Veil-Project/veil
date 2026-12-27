@@ -506,4 +506,41 @@ BOOST_FIXTURE_TEST_CASE(wallet_tx_addresses_line_up_with_outputs, TestChain100Se
     }
 }
 
+// Issue #941: a label set in the GUI on a mining address (getnewminingaddress,
+// purpose "receive_miner") must survive a restart, and keep its purpose.
+BOOST_FIXTURE_TEST_CASE(miner_address_label_survives_reload, TestChain100Setup)
+{
+    std::shared_ptr<CWallet> wallet = MakeTestWallet("mock", WalletDatabase::CreateMock(), true /* fLoad */);
+    std::unique_ptr<interfaces::Wallet> iwallet = interfaces::MakeWallet(wallet);
+
+    CKey key;
+    key.MakeNewKey(true);
+    {
+        LOCK(wallet->cs_wallet);
+        BOOST_REQUIRE(wallet->AddKeyPubKey(key, key.GetPubKey()));
+    }
+    const CTxDestination miner = key.GetPubKey().GetID();
+
+    // As getnewminingaddress does, then as the GUI's label editors do (they
+    // go through interfaces::Wallet, whose bench32 argument defaults to true).
+    BOOST_REQUIRE(wallet->SetAddressBook(miner, "mined", "receive_miner"));
+    BOOST_REQUIRE(iwallet->setAddressBook(miner, "renamed", ""));
+
+    // Reload the address book from the database, as a restart does.
+    {
+        LOCK(wallet->cs_wallet);
+        wallet->mapAddressBook.clear();
+    }
+    bool fFirstRun;
+    BOOST_REQUIRE(wallet->LoadWallet(fFirstRun) == DBErrors::LOAD_OK);
+
+    LOCK(wallet->cs_wallet);
+    auto it = wallet->mapAddressBook.find(miner);
+    BOOST_REQUIRE(it != wallet->mapAddressBook.end());
+    BOOST_CHECK_EQUAL(it->second.name, "renamed");
+    BOOST_CHECK_EQUAL(it->second.purpose, "receive_miner");
+    // And nothing was saved under an address that doesn't exist.
+    BOOST_CHECK(wallet->mapAddressBook.find(CTxDestination(CNoDestination())) == wallet->mapAddressBook.end());
+}
+
 BOOST_AUTO_TEST_SUITE_END()
