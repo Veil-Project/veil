@@ -5116,3 +5116,11 @@ QWidget#AddressBookPage QPushButton#closeButton:hover {
     background-color: #3890c8;
     color: #ffffff;
 }
+
+/* Right-click (context) menus, e.g. the address book's: without a selected-item
+   colour the hovered entry was white text on white (#903). Restores #907's rule,
+   which the dark mode change (#1063) dropped. */
+QMenu::item:selected {
+    color: #000000;
+    background-color: #6f9bf5;
+}
