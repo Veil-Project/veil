@@ -12,6 +12,7 @@
 #include <qt/test/uritests.h>
 #ifdef ENABLE_WALLET
 #include <qt/test/transactionrecordtests.h>
+#include <qt/test/stylesheettests.h>
 #endif
 #include <qt/test/compattests.h>
 
@@ -112,6 +113,10 @@ int main(int argc, char *argv[])
         }
         TransactionRecordTests test7;
         if (QTest::qExec(&test7) != 0) {
+            fInvalid = true;
+        }
+        StyleSheetTests test8;
+        if (QTest::qExec(&test8) != 0) {
             fInvalid = true;
         }
     }

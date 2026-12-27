@@ -859,4 +859,39 @@ BOOST_AUTO_TEST_CASE(txout_standard_default_is_zero)
     BOOST_CHECK(CTransaction(a).GetHash() == CTransaction(b).GetHash());
 }
 
+// A default-constructed output of every type serializes the same every time. Members
+// left uninitialised made a transaction's hash depend on whatever was in memory:
+// CTxOutStandard::nValue broke coinselector_tests on Linux, and CT and RingCT outputs
+// had the same problem in their commitment and key.
+template <typename T>
+static std::string SerializeFreshOutput(unsigned char fill)
+{
+    // Put garbage where the output will be allocated, so anything left
+    // uninitialised shows up.
+    {
+        std::vector<std::shared_ptr<std::vector<unsigned char>>> junk;
+        for (int i = 0; i < 16; i++)
+            junk.push_back(std::make_shared<std::vector<unsigned char>>(sizeof(T) * 2, fill));
+    }
+    unsigned char raw[sizeof(T)];
+    memset(raw, fill, sizeof(raw));
+    T* pstack = new (raw) T();
+    CDataStream ss(SER_NETWORK, PROTOCOL_VERSION);
+    ss << *pstack;
+    pstack->~T();
+    auto pheap = MAKE_OUTPUT<T>();
+    CDataStream ss2(SER_NETWORK, PROTOCOL_VERSION);
+    ss2 << *pheap;
+    BOOST_CHECK(ss.str() == ss2.str());
+    return ss.str();
+}
+
+BOOST_AUTO_TEST_CASE(default_outputs_serialize_deterministically)
+{
+    BOOST_CHECK(SerializeFreshOutput<CTxOutStandard>(0x00) == SerializeFreshOutput<CTxOutStandard>(0xAB));
+    BOOST_CHECK(SerializeFreshOutput<CTxOutCT>(0x00) == SerializeFreshOutput<CTxOutCT>(0xAB));
+    BOOST_CHECK(SerializeFreshOutput<CTxOutRingCT>(0x00) == SerializeFreshOutput<CTxOutRingCT>(0xAB));
+    BOOST_CHECK(SerializeFreshOutput<CTxOutData>(0x00) == SerializeFreshOutput<CTxOutData>(0xAB));
+}
+
 BOOST_AUTO_TEST_SUITE_END()
