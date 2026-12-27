@@ -99,6 +99,19 @@ QPushButton[cssClass~="btn-secundary-blue"]:pressed {
 }
 
 
+/* Table headers: main.css gives them a light colour (#744); match the
+   dialogs below that already set one. */
+QHeaderView::section {
+    background-color: #0d124d;
+    color: #bababa;
+    border: none;
+    border-right: 1px solid #1a2060;
+    border-bottom: 1px solid #1a2060;
+    padding: 4px;
+}
+QHeaderView {background-color: #0d124d;}
+QTableCornerButton::section {background-color: #0d124d; border: none;}
+
 QCheckBox[cssClass~="btn-check"]{
     color:#bababa;
     font-size:14px;
