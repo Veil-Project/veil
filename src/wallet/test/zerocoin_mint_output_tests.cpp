@@ -83,4 +83,26 @@ BOOST_AUTO_TEST_CASE(create_zoutput_skips_mints_other_nodes_would_misread)
     }
 }
 
+// SeedToZerocoin picks a coin with IsValidCoinValue, and every node checks it
+// with PublicCoin::validate. They must agree, or a deterministic count could
+// give a coin the wallet can never use. The cases where they used to differ (a
+// prime exactly at minCoinValue, or a composite that passes the default
+// primality rounds but not zkp_iterations) can't be constructed, so this checks
+// the boundaries and a real coin rather than reproducing the old difference.
+BOOST_AUTO_TEST_CASE(seed_coin_check_matches_validate)
+{
+    const libzerocoin::ZerocoinParams* params = Params().Zerocoin_Params();
+    const CBigNum& bnMin = params->accumulatorParams.minCoinValue;
+    const CBigNum& bnMax = params->accumulatorParams.maxCoinValue;
+
+    BOOST_CHECK(!IsValidCoinValue(bnMin));
+    BOOST_CHECK(!IsValidCoinValue(bnMax + 1));
+
+    libzerocoin::PrivateCoin priv(params, libzerocoin::CoinDenomination::ZQ_TEN, true);
+    const CBigNum bnGood = priv.getPublicCoin().getValue();
+    BOOST_CHECK(priv.getPublicCoin().validate());
+    BOOST_CHECK(IsValidCoinValue(bnGood));
+    BOOST_CHECK(!IsValidCoinValue(bnGood + 1)); // even, so composite
+}
+
 BOOST_AUTO_TEST_SUITE_END()

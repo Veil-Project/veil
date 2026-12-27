@@ -15,6 +15,10 @@
 
 class CDeterministicMint;
 
+/** Whether a commitment value is a usable coin value: the conditions of
+ *  PublicCoin::validate. SeedToZerocoin searches with it. */
+bool IsValidCoinValue(const CBigNum& bnValue);
+
 class CzWallet
 {
 private:
