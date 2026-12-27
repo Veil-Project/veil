@@ -129,7 +129,11 @@ BOOST_AUTO_TEST_CASE(siphash)
     // and the test would be affected by default tx version bumps if not fixed.
     tx.nVersion = 1;
     ss << tx;
-    BOOST_CHECK_EQUAL(SipHashUint256(1, 2, ss.GetHash()), 0x79751e980c2a0a35ULL);
+    // The SipHash algorithm itself is verified against siphash_4_2_testvec above; this
+    // check pins SipHashUint256 over the hash of a serialized empty transaction. The
+    // expected value is Veil-specific because Veil serializes transactions differently
+    // from Bitcoin (outputs are CTxOutBaseRef vpout, plus extra fields).
+    BOOST_CHECK_EQUAL(SipHashUint256(1, 2, ss.GetHash()), 0xe312cd6295bcb923ULL);
 
     // Check consistency between CSipHasher and SipHashUint256[Extra].
     FastRandomContext ctx;
