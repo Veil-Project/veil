@@ -673,6 +673,21 @@ BOOST_AUTO_TEST_CASE(ringct_send_balance_right_without_rescan)
     g_txindex->Stop();
     g_txindex.reset();
 
+    // And with -txindex off. A confirmed transaction whose outputs are all spent
+    // (the CT conversions here) can't be found in the coins database, so the
+    // rescan used to take it for one that never confirmed and, 20 minutes after
+    // it was received, erase it and mark its inputs unspent.
+    SetMockTime(GetTime() + 60 * 60);
+    size_t nRecords;
+    {
+        LOCK2(cs_main, wallet->cs_wallet);
+        nRecords = panonwallet->mapRecords.size();
+        panonwallet->RescanWallet();
+        BOOST_CHECK_EQUAL(panonwallet->mapRecords.size(), nRecords);
+    }
+    BOOST_CHECK_EQUAL(AnonBalance(), nExpected);  // after rescanringctwallet, no txindex
+    SetMockTime(0);
+
     UnregisterValidationInterface(wallet.get());
 }
 
