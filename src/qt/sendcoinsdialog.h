@@ -9,6 +9,7 @@
 
 #include <QDialog>
 #include <QMessageBox>
+#include <QPointer>
 #include <QString>
 #include <QTimer>
 #include <qt/walletview.h>
@@ -104,6 +105,8 @@ private:
     const PlatformStyle *platformStyle;
     std::unique_ptr<PrepareTxData> m_prepareData;
     QTimer* m_timerStatus;
+    // "The transaction is now being generated" notice, closed when preparing ends.
+    QPointer<QMessageBox> m_generatingBox;
     int m_statusAnimationState;
 
     // Process WalletModel::SendCoinsReturn and generate a pair consisting
