@@ -92,6 +92,8 @@ struct AutoConvertTestingSetup : public TestChain100Setup {
         BOOST_REQUIRE(panonwallet->Initialise(&extMasterAnon));
         wallet->SetAnonWallet(panonwallet);
         wallet->SetBroadcastTransactions(true);
+        // As -autoconvert=1 would at startup.
+        wallet->SetAutoConvert(true);
 
         // Hand the fixture's coinbase key to the wallet and pick up all the
         // mined coinbases.
@@ -263,6 +265,43 @@ BOOST_AUTO_TEST_CASE(autoconvert_mempool_reject_unwinds)
 // MarkInputsAsPendingSpend + SaveRecord (what AddStandardInputs and
 // AddBlindedInputs do at build time) followed by UnwindPendingTransaction
 // must restore the source outputs exactly.
+// #1033: auto-convert can be turned on and off while running (setautoconvert),
+// and records what it did for getwalletinfo.
+BOOST_AUTO_TEST_CASE(autoconvert_toggle_and_status)
+{
+    int64_t nTime = GetTime();
+    auto Pass = [&]() {
+        nTime += 700; // past the largest jittered delay
+        SetMockTime(nTime);
+        wallet->AutoConvertToRingCT();
+    };
+
+    // Off: nothing happens, however long it waits.
+    wallet->SetAutoConvert(false);
+    BOOST_CHECK(!wallet->IsAutoConvertEnabled());
+    for (int i = 0; i < 3; i++)
+        Pass();
+    BOOST_CHECK_EQUAL(mempool.size(), 0U);
+    BOOST_CHECK_EQUAL(wallet->GetAutoConvertStatus().nConverted, 0);
+
+    // On: the first pass only schedules (and reports when), the next converts.
+    wallet->SetAutoConvert(true);
+    BOOST_CHECK(wallet->IsAutoConvertEnabled());
+    Pass();
+    BOOST_CHECK_EQUAL(mempool.size(), 0U);
+    const int64_t nNext = wallet->GetAutoConvertStatus().next_attempt;
+    BOOST_CHECK(nNext > nTime && nNext <= nTime + 600);
+    Pass();
+    BOOST_REQUIRE_EQUAL(mempool.size(), 1U);
+
+    const AutoConvertStatus status = wallet->GetAutoConvertStatus();
+    BOOST_CHECK_EQUAL(status.nConverted, 1);
+    BOOST_CHECK(mempool.exists(status.last_txid));
+    BOOST_CHECK_EQUAL(status.last_direction, "basecoin->CT");
+    BOOST_CHECK_EQUAL(status.last_time, nTime);
+    BOOST_CHECK(status.last_error.empty());
+}
+
 BOOST_AUTO_TEST_CASE(unwind_restores_pending_spend)
 {
     LOCK(wallet->cs_wallet);
