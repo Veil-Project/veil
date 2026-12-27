@@ -85,8 +85,15 @@ jobs:
         make -j$(nproc)
       working-directory: ${{ env.SOURCE_ARTIFACT }}
     - name: Run unit tests
-      # Every suite (#691). This job built them but ran none.
-      run: src/test/test_veil --catch_system_errors=no --log_level=test_suite
+      # Every suite (#691). This job built them but ran none. If the run
+      # crashes, run it again under gdb so the log shows where.
+      run: |
+        src/test/test_veil --catch_system_errors=no --log_level=test_suite || {
+          status=$?
+          sudo apt install -y gdb > /dev/null
+          gdb -batch -ex run -ex "thread apply all bt 30" --args src/test/test_veil --catch_system_errors=no --log_level=test_suite
+          exit $status
+        }
       working-directory: ${{ env.SOURCE_ARTIFACT }}
     - name: Run Qt tests
       run: src/qt/test/test_veil-qt
