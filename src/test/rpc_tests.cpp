@@ -420,4 +420,14 @@ BOOST_AUTO_TEST_CASE(rpc_getblockstats_calculate_percentiles_by_weight)
     }
 }
 
+// #1041: include_watchonly typed on the command line arrives as a boolean.
+BOOST_AUTO_TEST_CASE(rpc_convert_values_exporttransactions)
+{
+    UniValue result;
+    BOOST_CHECK_NO_THROW(result = RPCConvertValues("exporttransactions", {"*", "f.csv", "2020-01-01", "2020-12-31", "", "true"}));
+    BOOST_CHECK(result[5].isBool());
+    BOOST_CHECK(result[5].get_bool());
+    BOOST_CHECK(result[2].isStr());
+}
+
 BOOST_AUTO_TEST_SUITE_END()

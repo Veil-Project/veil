@@ -4,6 +4,7 @@
 
 #include <wallet/wallet.h>
 
+#include <fstream>
 #include <memory>
 #include <set>
 #include <stdint.h>
@@ -12,6 +13,10 @@
 
 #include <consensus/validation.h>
 #include <rpc/server.h>
+#include <fs.h>
+#include <util/strencodings.h>
+#include <util/time.h>
+#include <rpc/client.h>
 #include <test/test_veil.h>
 #include <validation.h>
 #include <wallet/coincontrol.h>
@@ -27,6 +32,7 @@
 extern UniValue importmulti(const JSONRPCRequest& request);
 extern UniValue dumpwallet(const JSONRPCRequest& request);
 extern UniValue importwallet(const JSONRPCRequest& request);
+extern UniValue exporttransactions(const JSONRPCRequest& request);
 
 BOOST_FIXTURE_TEST_SUITE(wallet_tests, WalletTestingSetup)
 
@@ -316,6 +322,65 @@ BOOST_AUTO_TEST_CASE(ComputeTimeSmart_repairs_rescanned_date)
     LOCK(m_wallet.cs_wallet);
     BOOST_CHECK_EQUAL(m_wallet.mapWallet.at(wtx.GetHash()).nTimeSmart, nBlockTime);
     SetMockTime(0);
+}
+
+// #1041: exporttransactions left out the end date's own transactions and
+// stopped at the first transaction after the end date, though the wallet keeps
+// transactions in the order it added them, not by date. A rescan adds old ones
+// last, so a watch-only export could come out empty.
+BOOST_AUTO_TEST_CASE(exporttransactions_date_range_and_watchonly)
+{
+    std::shared_ptr<CWallet> wallet = MakeVeilTestWallet("export-test");
+    AddWallet(wallet);
+
+    const CScript watched = GetScriptForDestination(CKeyID(uint160(ParseHex("0102030405060708090a0b0c0d0e0f1011121314"))));
+    {
+        LOCK(wallet->cs_wallet);
+        BOOST_REQUIRE(wallet->AddWatchOnly(watched, 0));
+    }
+
+    // Added in this order (the last like a rescan's find), unconfirmed, so each
+    // is dated by when it was added.
+    const std::vector<std::pair<uint32_t, int64_t>> txs{
+        {1, ISO8601Date_FromString("2020-03-10:12:00")},
+        {2, ISO8601Date_FromString("2020-06-15:08:00")}, // on the end date
+        {3, ISO8601Date_FromString("2021-01-05:00:00")}, // after it
+        {4, ISO8601Date_FromString("2020-01-05:00:00")}, // added last
+    };
+    for (const auto& t : txs) {
+        CMutableTransaction mtx;
+        mtx.nLockTime = t.first;
+        mtx.vpout.push_back(MAKE_OUTPUT<CTxOutStandard>(COIN, watched));
+        SetMockTime(t.second);
+        LOCK2(cs_main, wallet->cs_wallet);
+        BOOST_REQUIRE(wallet->AddToWallet(CWalletTx(wallet.get(), MakeTransactionRef(mtx))));
+    }
+    SetMockTime(0);
+
+    const fs::path file = GetDataDir() / "export-test.csv";
+    auto Export = [&](const std::vector<std::string>& args) {
+        JSONRPCRequest request;
+        request.URI = "/wallet/export-test";
+        request.params = RPCConvertValues("exporttransactions", args);
+        exporttransactions(request);
+        std::ifstream f(file.string());
+        int nLines = 0;
+        std::string line;
+        while (std::getline(f, line))
+            nLines++;
+        return nLines - 1; // the header
+    };
+
+    const std::string path = file.string();
+    BOOST_CHECK_EQUAL(Export({"*", path, "2020-01-01", "2020-06-15", "", "true"}), 3);
+    BOOST_CHECK_EQUAL(Export({"*", path, "2020-03-10", "2020-03-10", "", "true"}), 1);
+    BOOST_CHECK_EQUAL(Export({"*", path, "", "", "", "true"}), 4);
+    // Watch-only transactions only with include_watchonly.
+    BOOST_CHECK_EQUAL(Export({"*", path, "", "", "", "false"}), 0);
+    BOOST_CHECK_EQUAL(Export({"*", path}), 0);
+    BOOST_CHECK_THROW(Export({"*", path, "2020-06-16", "2020-06-15", "", "true"}), UniValue);
+
+    RemoveWallet(wallet);
 }
 
 BOOST_AUTO_TEST_CASE(LoadReceiveRequests)
