@@ -41,6 +41,7 @@ void WalletInit::AddWalletOptions() const
                                                             CURRENCY_UNIT, FormatMoney(DEFAULT_TRANSACTION_MINFEE)), false, OptionsCategory::WALLET);
     // default denom
     gArgs.AddArg("-nautomintdenom=<n>", strprintf("Set preferred automint denomination (default: %d)", DEFAULT_AUTOMINT_DENOM), false, OptionsCategory::WALLET);
+    gArgs.AddArg("-multitx", "Let CT and RingCT sends (sendstealthto*, sendringctto*) split into several transactions of at most 32 inputs each when they need too many inputs for one, unless the call sets its own maximum (default: 0)", false, OptionsCategory::WALLET);
     gArgs.AddArg("-automintoff", strprintf("Disable zerocoin automint (default: %u)", true), false, OptionsCategory::WALLET);
 
     gArgs.AddArg("-paytxfee=<amt>", strprintf("Fee (in %s/kB) to add to transactions you send (default: %s)",
