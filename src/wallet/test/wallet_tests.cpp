@@ -4,6 +4,7 @@
 
 #include <wallet/wallet.h>
 
+#include <fstream>
 #include <memory>
 #include <set>
 #include <stdint.h>
@@ -12,10 +13,21 @@
 
 #include <consensus/validation.h>
 #include <rpc/server.h>
+#include <wallet/rpcwallet.h>
+#include <fs.h>
+#include <util/strencodings.h>
+#include <util/time.h>
+#include <rpc/client.h>
 #include <test/test_veil.h>
 #include <validation.h>
 #include <wallet/coincontrol.h>
+#include <key_io.h>
+#include <veil/dandelioninventory.h>
 #include <wallet/test/wallet_test_fixture.h>
+#include <veil/ringct/transactionrecord.h>
+#include <interfaces/wallet.h>
+#include <veil/ringct/anonwallet.h>
+#include <veil/zerocoin/zwallet.h>
 
 #include <boost/test/unit_test.hpp>
 #include <univalue.h>
@@ -23,6 +35,8 @@
 extern UniValue importmulti(const JSONRPCRequest& request);
 extern UniValue dumpwallet(const JSONRPCRequest& request);
 extern UniValue importwallet(const JSONRPCRequest& request);
+extern UniValue sendtoaddress(const JSONRPCRequest& request);
+extern UniValue exporttransactions(const JSONRPCRequest& request);
 
 BOOST_FIXTURE_TEST_SUITE(wallet_tests, WalletTestingSetup)
 
@@ -46,12 +60,12 @@ BOOST_FIXTURE_TEST_CASE(rescan, TestChain100Setup)
     // Verify ScanForWalletTransactions picks up transactions in both the old
     // and new block files.
     {
-        CWallet wallet("dummy", WalletDatabase::CreateDummy());
-        AddKey(wallet, coinbaseKey);
-        WalletRescanReserver reserver(&wallet);
+        auto wallet = MakeVeilTestWallet();
+        AddKey(*wallet, coinbaseKey);
+        WalletRescanReserver reserver(wallet.get());
         reserver.reserve();
-        BOOST_CHECK_EQUAL(nullBlock, wallet.ScanForWalletTransactions(oldTip, nullptr, reserver));
-        BOOST_CHECK_EQUAL(wallet.GetImmatureBalance(), 100 * COIN);
+        BOOST_CHECK_EQUAL(nullBlock, wallet->ScanForWalletTransactions(oldTip, nullptr, reserver));
+        BOOST_CHECK_EQUAL(wallet->GetImmatureBalance(), 100 * COIN);
     }
 
     // Prune the older block file.
@@ -61,19 +75,19 @@ BOOST_FIXTURE_TEST_CASE(rescan, TestChain100Setup)
     // Verify ScanForWalletTransactions only picks transactions in the new block
     // file.
     {
-        CWallet wallet("dummy", WalletDatabase::CreateDummy());
-        AddKey(wallet, coinbaseKey);
-        WalletRescanReserver reserver(&wallet);
+        auto wallet = MakeVeilTestWallet();
+        AddKey(*wallet, coinbaseKey);
+        WalletRescanReserver reserver(wallet.get());
         reserver.reserve();
-        BOOST_CHECK_EQUAL(oldTip, wallet.ScanForWalletTransactions(oldTip, nullptr, reserver));
-        BOOST_CHECK_EQUAL(wallet.GetImmatureBalance(), 50 * COIN);
+        BOOST_CHECK_EQUAL(oldTip, wallet->ScanForWalletTransactions(oldTip, nullptr, reserver));
+        BOOST_CHECK_EQUAL(wallet->GetImmatureBalance(), 50 * COIN);
     }
 
     // Verify importmulti RPC returns failure for a key whose creation time is
     // before the missing block, and success for a key whose creation time is
     // after.
     {
-        std::shared_ptr<CWallet> wallet = std::make_shared<CWallet>("dummy", WalletDatabase::CreateDummy());
+        std::shared_ptr<CWallet> wallet = MakeVeilTestWallet();
         AddWallet(wallet);
         UniValue keys;
         keys.setArray();
@@ -101,7 +115,7 @@ BOOST_FIXTURE_TEST_CASE(rescan, TestChain100Setup)
                       "timestamp %d. There was an error reading a block from time %d, which is after or within %d "
                       "seconds of key creation, and could contain transactions pertaining to the key. As a result, "
                       "transactions and coins using this key may not appear in the wallet. This error could be caused "
-                      "by pruning or data corruption (see bitcoind log for details) and could be dealt with by "
+                      "by pruning or data corruption (see veil debug log for details) and could be dealt with by "
                       "downloading and rescanning the relevant blocks (see -reindex and -rescan "
                       "options).\"}},{\"success\":true}]",
                               0, oldTip->GetBlockTimeMax(), TIMESTAMP_WINDOW));
@@ -134,7 +148,7 @@ BOOST_FIXTURE_TEST_CASE(importwallet_rescan, TestChain100Setup)
 
     // Import key into wallet and call dumpwallet to create backup file.
     {
-        std::shared_ptr<CWallet> wallet = std::make_shared<CWallet>("dummy", WalletDatabase::CreateDummy());
+        std::shared_ptr<CWallet> wallet = MakeVeilTestWallet();
         LOCK(wallet->cs_wallet);
         wallet->mapKeyMetadata[coinbaseKey.GetPubKey().GetID()].nCreateTime = KEY_TIME;
         wallet->AddKeyPubKey(coinbaseKey, coinbaseKey.GetPubKey());
@@ -150,7 +164,7 @@ BOOST_FIXTURE_TEST_CASE(importwallet_rescan, TestChain100Setup)
     // Call importwallet RPC and verify all blocks with timestamps >= BLOCK_TIME
     // were scanned, and no prior blocks were scanned.
     {
-        std::shared_ptr<CWallet> wallet = std::make_shared<CWallet>("dummy", WalletDatabase::CreateDummy());
+        std::shared_ptr<CWallet> wallet = MakeVeilTestWallet();
 
         JSONRPCRequest request;
         request.params.setArray();
@@ -161,10 +175,13 @@ BOOST_FIXTURE_TEST_CASE(importwallet_rescan, TestChain100Setup)
 
         LOCK(wallet->cs_wallet);
         BOOST_CHECK_EQUAL(wallet->mapWallet.size(), 3U);
-        BOOST_CHECK_EQUAL(m_coinbase_txns.size(), 103U);
+        // TestChain100Setup mines CoinbaseMaturity() blocks (10 on Veil's regtest,
+        // not Bitcoin's 100), and this test adds 3 more.
+        const size_t nSetupBlocks = Params().CoinbaseMaturity();
+        BOOST_CHECK_EQUAL(m_coinbase_txns.size(), nSetupBlocks + 3);
         for (size_t i = 0; i < m_coinbase_txns.size(); ++i) {
             bool found = wallet->GetWalletTx(m_coinbase_txns[i]->GetHash());
-            bool expected = i >= 100;
+            bool expected = i >= nSetupBlocks;
             BOOST_CHECK_EQUAL(found, expected);
         }
     }
@@ -253,6 +270,105 @@ BOOST_AUTO_TEST_CASE(ComputeTimeSmart)
     SetMockTime(0);
 }
 
+// #1041: exporttransactions left out the end date's own transactions and
+// stopped at the first transaction after the end date, though the wallet keeps
+// transactions in the order it added them, not by date. A rescan adds old ones
+// last, so a watch-only export could come out empty.
+BOOST_AUTO_TEST_CASE(exporttransactions_date_range_and_watchonly)
+{
+    std::shared_ptr<CWallet> wallet = MakeVeilTestWallet("export-test");
+    AddWallet(wallet);
+
+    const CScript watched = GetScriptForDestination(CKeyID(uint160(ParseHex("0102030405060708090a0b0c0d0e0f1011121314"))));
+    {
+        LOCK(wallet->cs_wallet);
+        BOOST_REQUIRE(wallet->AddWatchOnly(watched, 0));
+    }
+
+    // Added in this order (the last like a rescan's find), unconfirmed, so each
+    // is dated by when it was added.
+    const std::vector<std::pair<uint32_t, int64_t>> txs{
+        {1, ISO8601Date_FromString("2020-03-10:12:00")},
+        {2, ISO8601Date_FromString("2020-06-15:08:00")}, // on the end date
+        {3, ISO8601Date_FromString("2021-01-05:00:00")}, // after it
+        {4, ISO8601Date_FromString("2020-01-05:00:00")}, // added last
+    };
+    for (const auto& t : txs) {
+        CMutableTransaction mtx;
+        mtx.nLockTime = t.first;
+        mtx.vpout.push_back(MAKE_OUTPUT<CTxOutStandard>(COIN, watched));
+        SetMockTime(t.second);
+        LOCK2(cs_main, wallet->cs_wallet);
+        BOOST_REQUIRE(wallet->AddToWallet(CWalletTx(wallet.get(), MakeTransactionRef(mtx))));
+    }
+    SetMockTime(0);
+
+    const fs::path file = GetDataDir() / "export-test.csv";
+    auto Export = [&](const std::vector<std::string>& args) {
+        JSONRPCRequest request;
+        request.URI = "/wallet/export-test";
+        request.params = RPCConvertValues("exporttransactions", args);
+        exporttransactions(request);
+        std::ifstream f(file.string());
+        int nLines = 0;
+        std::string line;
+        while (std::getline(f, line))
+            nLines++;
+        return nLines - 1; // the header
+    };
+
+    const std::string path = file.string();
+    BOOST_CHECK_EQUAL(Export({"*", path, "2020-01-01", "2020-06-15", "", "true"}), 3);
+    BOOST_CHECK_EQUAL(Export({"*", path, "2020-03-10", "2020-03-10", "", "true"}), 1);
+    BOOST_CHECK_EQUAL(Export({"*", path, "", "", "", "true"}), 4);
+    // Watch-only transactions only with include_watchonly.
+    BOOST_CHECK_EQUAL(Export({"*", path, "", "", "", "false"}), 0);
+    BOOST_CHECK_EQUAL(Export({"*", path}), 0);
+    BOOST_CHECK_THROW(Export({"*", path, "2020-06-16", "2020-06-15", "", "true"}), UniValue);
+
+    RemoveWallet(wallet);
+}
+
+// #768: walletpassphrase's timeout is optional when unlocking for staking only
+// (the maximum), still required to unlock fully, and Bitcoin Core's
+// walletpassphrase "passphrase" timeout form unlocks fully.
+BOOST_AUTO_TEST_CASE(walletpassphrase_args)
+{
+    const int64_t nMax = 100000000;
+    auto Parse = [](const std::vector<std::string>& args, bool& fStaking, int64_t& nTime, std::string& error) {
+        return ParseWalletPassphraseArgs(RPCConvertValues("walletpassphrase", args), fStaking, nTime, error);
+    };
+    bool fStaking;
+    int64_t nTime;
+    std::string error;
+
+    BOOST_CHECK(Parse({"pass", "true"}, fStaking, nTime, error));
+    BOOST_CHECK(fStaking);
+    BOOST_CHECK_EQUAL(nTime, nMax);
+
+    BOOST_CHECK(Parse({"pass", "true", "600"}, fStaking, nTime, error));
+    BOOST_CHECK(fStaking);
+    BOOST_CHECK_EQUAL(nTime, 600);
+
+    BOOST_CHECK(Parse({"pass", "false", "60"}, fStaking, nTime, error));
+    BOOST_CHECK(!fStaking);
+    BOOST_CHECK_EQUAL(nTime, 60);
+
+    BOOST_CHECK(Parse({"pass", "false", "0"}, fStaking, nTime, error));
+    BOOST_CHECK_EQUAL(nTime, nMax);
+
+    BOOST_CHECK(!Parse({"pass", "false"}, fStaking, nTime, error));
+    BOOST_CHECK(error.find("timeout is required") != std::string::npos);
+
+    BOOST_CHECK(Parse({"pass", "60"}, fStaking, nTime, error));
+    BOOST_CHECK(!fStaking);
+    BOOST_CHECK_EQUAL(nTime, 60);
+
+    BOOST_CHECK(!Parse({"pass", "true", "-1"}, fStaking, nTime, error));
+    BOOST_CHECK(!Parse({"pass", "60", "60"}, fStaking, nTime, error));
+    BOOST_CHECK(!Parse({"pass"}, fStaking, nTime, error));
+}
+
 BOOST_AUTO_TEST_CASE(LoadReceiveRequests)
 {
     CTxDestination dest = CKeyID();
@@ -273,9 +389,7 @@ public:
     ListCoinsTestingSetup()
     {
         CreateAndProcessBlock({}, GetScriptForRawPubKey(coinbaseKey.GetPubKey()));
-        wallet = MakeUnique<CWallet>("mock", WalletDatabase::CreateMock());
-        bool firstRun;
-        wallet->LoadWallet(firstRun);
+        wallet = MakeVeilTestWallet("mock", WalletDatabase::CreateMock(), true /* fLoad */);
         AddKey(*wallet, coinbaseKey);
         WalletRescanReserver reserver(wallet.get());
         reserver.reserve();
@@ -297,7 +411,8 @@ public:
         CCoinControl dummy;
         BOOST_CHECK(wallet->CreateTransaction({recipient}, tx, reservekey, fee, changePos, error, dummy));
         CValidationState state;
-        BOOST_CHECK(wallet->CommitTransaction(tx, {}, {}, &reservekey, nullptr, state));
+        BOOST_CHECK_MESSAGE(wallet->CommitTransaction(tx, {}, {}, &reservekey, nullptr, state),
+                            "CommitTransaction failed: " << FormatStateMessage(state) << " / " << error);
         CMutableTransaction blocktx;
         {
             LOCK(wallet->cs_wallet);
@@ -311,8 +426,53 @@ public:
         return it->second;
     }
 
-    std::unique_ptr<CWallet> wallet;
+    std::shared_ptr<CWallet> wallet;
 };
+
+// #725: sendtoaddress with useDandelion put the transaction into Dandelion's stem
+// phase only after CommitTransaction had queued it for every peer, so a peer's
+// announcement round could go out first and broadcast it in the open. It must
+// already be in the stem phase when the wallet commits it.
+BOOST_FIXTURE_TEST_CASE(sendtoaddress_dandelion_stem_before_commit, ListCoinsTestingSetup)
+{
+    AddWallet(wallet);
+    bool fSeen = false;
+    bool fInStemAtCommit = false;
+    auto conn = wallet->NotifyTransactionChanged.connect([&](CWallet*, const uint256& hash, ChangeType status) {
+        if (status != CT_NEW)
+            return;
+        LOCK(veil::dandelion.cs);
+        fSeen = true;
+        fInStemAtCommit = veil::dandelion.IsInStemPhase(hash);
+    });
+
+    JSONRPCRequest request;
+    request.URI = "/wallet/mock";
+    request.strMethod = "sendtoaddress";
+    request.params.setArray();
+    request.params.push_back(EncodeDestination(CKeyID(uint160(ParseHex("0102030405060708090a0b0c0d0e0f1011121314")))));
+    request.params.push_back("1");
+    for (int i = 2; i < 8; i++)
+        request.params.push_back(NullUniValue);
+    UniValue useDandelion(UniValue::VBOOL);
+    useDandelion.setBool(true);
+    request.params.push_back(useDandelion);
+    UniValue result;
+    try {
+        result = sendtoaddress(request);
+    } catch (const UniValue& e) {
+        BOOST_FAIL("sendtoaddress failed: " + e.write());
+    }
+    const uint256 txid = ParseHashV(result, "txid");
+
+    conn.disconnect();
+    RemoveWallet(wallet);
+    LOCK(veil::dandelion.cs);
+    BOOST_CHECK(fSeen);
+    BOOST_CHECK(fInStemAtCommit);
+    BOOST_CHECK(veil::dandelion.IsInStemPhase(txid));
+    veil::dandelion.MarkSent(txid);
+}
 
 BOOST_FIXTURE_TEST_CASE(ListCoins, ListCoinsTestingSetup)
 {
@@ -325,14 +485,30 @@ BOOST_FIXTURE_TEST_CASE(ListCoins, ListCoinsTestingSetup)
     BOOST_CHECK_EQUAL(boost::get<CKeyID>(list.begin()->first).ToString(), coinbaseAddress);
     BOOST_CHECK_EQUAL(list.begin()->second.size(), 1U);
 
-    // Check initial balance from one mature coinbase transaction.
-    BOOST_CHECK_EQUAL(50 * COIN, wallet->GetAvailableBalance());
+    // Check initial balance from one mature coinbase transaction: the first one,
+    // since TestChain100Setup mines exactly CoinbaseMaturity() blocks. Its value
+    // comes from Veil's reward schedule (on regtest block 1 also carries the
+    // premine), so add up what it pays to coinbaseKey instead of assuming
+    // Bitcoin's 50 coins.
+    CAmount nMatureCoinbase = 0;
+    const CScript coinbaseScript = GetScriptForRawPubKey(coinbaseKey.GetPubKey());
+    for (const auto& pout : m_coinbase_txns.front()->vpout) {
+        CScript script;
+        if (pout->IsStandardOutput() && pout->GetScriptPubKey(script) && script == coinbaseScript)
+            nMatureCoinbase += pout->GetValue();
+    }
+    BOOST_CHECK(nMatureCoinbase > 0);
+    BOOST_CHECK_EQUAL(nMatureCoinbase, wallet->GetAvailableBalance());
 
     // Add a transaction creating a change address, and confirm ListCoins still
     // returns the coin associated with the change address underneath the
     // coinbaseKey pubkey, even though the change address has a different
     // pubkey.
-    AddTx(CRecipient{GetScriptForRawPubKey({}), 1 * COIN, false /* subtract fee */});
+    // Pay a fresh key the wallet doesn't own. Bitcoin's test pays an empty
+    // pay-to-pubkey script, which Veil's regtest rejects as non-standard.
+    CKey externalKey;
+    externalKey.MakeNewKey(true);
+    AddTx(CRecipient{GetScriptForDestination(externalKey.GetPubKey().GetID()), 1 * COIN, false /* subtract fee */});
     list = wallet->ListCoins();
     BOOST_CHECK_EQUAL(list.size(), 1U);
     BOOST_CHECK_EQUAL(boost::get<CKeyID>(list.begin()->first).ToString(), coinbaseAddress);
@@ -372,6 +548,118 @@ BOOST_FIXTURE_TEST_CASE(wallet_disableprivkeys, TestChain100Setup)
     BOOST_CHECK(!wallet->TopUpKeyPool(1000));
     CPubKey pubkey;
     BOOST_CHECK(!wallet->GetKeyFromPool(pubkey, false));
+}
+
+// Issue #665: the "Sent to" address shown for a transaction must be the address
+// of the output it describes. interfaces::WalletTx::txout_address is indexed by
+// the record's output (rtx.vout) for transactions with an anon wallet record,
+// and by the transaction's output (vpout) otherwise; see qt/transactionrecord.cpp.
+BOOST_FIXTURE_TEST_CASE(wallet_tx_addresses_line_up_with_outputs, TestChain100Setup)
+{
+    std::shared_ptr<CWallet> wallet = MakeVeilTestWallet();
+    std::unique_ptr<interfaces::Wallet> iwallet = interfaces::MakeWallet(wallet);
+
+    CKey ourKey, theirKey;
+    ourKey.MakeNewKey(true);
+    theirKey.MakeNewKey(true);
+    {
+        LOCK(wallet->cs_wallet);
+        BOOST_REQUIRE(wallet->AddKeyPubKey(ourKey, ourKey.GetPubKey()));
+    }
+    const CTxDestination ours = ourKey.GetPubKey().GetID();
+    const CTxDestination theirs = theirKey.GetPubKey().GetID();
+
+    // A basecoin transaction: someone else's output, an output with no address,
+    // then ours. One address per output, in output order.
+    {
+        CMutableTransaction mtx;
+        mtx.vin.resize(1);
+        mtx.vin[0].prevout = COutPoint(InsecureRand256(), 0);
+        mtx.vpout.push_back(MAKE_OUTPUT<CTxOutStandard>(1 * COIN, GetScriptForDestination(theirs)));
+        mtx.vpout.push_back(MAKE_OUTPUT<CTxOutStandard>(0, CScript() << OP_RETURN << std::vector<unsigned char>(4, 0x42)));
+        mtx.vpout.push_back(MAKE_OUTPUT<CTxOutStandard>(2 * COIN, GetScriptForDestination(ours)));
+        CTransactionRef tx = MakeTransactionRef(mtx);
+        BOOST_REQUIRE(wallet->AddToWallet(CWalletTx(wallet.get(), tx)));
+
+        interfaces::WalletTx wtx = iwallet->getWalletTx(tx->GetHash());
+        BOOST_REQUIRE(!wtx.has_rtx);
+        BOOST_REQUIRE_EQUAL(wtx.txout_address.size(), tx->vpout.size());
+        BOOST_CHECK(wtx.txout_address[0] == theirs);
+        BOOST_CHECK(boost::get<CNoDestination>(&wtx.txout_address[1]) != nullptr);
+        BOOST_CHECK(wtx.txout_address[2] == ours);
+        BOOST_REQUIRE_EQUAL(wtx.txout_address_is_mine.size(), tx->vpout.size());
+        BOOST_CHECK(wtx.txout_address_is_mine[2] & ISMINE_SPENDABLE);
+    }
+
+    // A blinded transaction whose first output is someone else's basecoin and
+    // whose second is a CT output to us. The anon wallet's record lists only
+    // our output, so the address at record index 0 must be ours: the GUI shows
+    // it as the address the transaction went to.
+    {
+        CMutableTransaction mtx;
+        mtx.vin.resize(1);
+        mtx.vin[0].prevout = COutPoint(InsecureRand256(), 0);
+        mtx.vpout.push_back(MAKE_OUTPUT<CTxOutStandard>(1 * COIN, GetScriptForDestination(theirs)));
+        OUTPUT_PTR<CTxOutCT> ct = MAKE_OUTPUT<CTxOutCT>();
+        ct->scriptPubKey = GetScriptForDestination(ours);
+        ct->vData.resize(33);
+        mtx.vpout.push_back(ct);
+        CTransactionRef tx = MakeTransactionRef(mtx);
+        BOOST_REQUIRE(tx->HasBlindedValues());
+
+        CTransactionRecord rtx;
+        COutputRecord r;
+        r.n = 1;
+        r.nType = OUTPUT_CT;
+        r.nFlags = ORF_OWNED;
+        r.scriptPubKey = GetScriptForDestination(ours);
+        rtx.InsertOutput(r);
+        wallet->GetAnonWallet()->mapRecords[tx->GetHash()] = rtx;
+        BOOST_REQUIRE(wallet->AddToWallet(CWalletTx(wallet.get(), tx)));
+
+        interfaces::WalletTx wtx = iwallet->getWalletTx(tx->GetHash());
+        BOOST_REQUIRE(wtx.has_rtx);
+        BOOST_REQUIRE_EQUAL(wtx.txout_address.size(), wtx.rtx.vout.size());
+        BOOST_CHECK(wtx.txout_address[0] == ours);
+        BOOST_CHECK(!(wtx.txout_address[0] == theirs));
+    }
+}
+
+// Issue #941: a label set in the GUI on a mining address (getnewminingaddress,
+// purpose "receive_miner") must survive a restart, and keep its purpose.
+BOOST_FIXTURE_TEST_CASE(miner_address_label_survives_reload, TestChain100Setup)
+{
+    std::shared_ptr<CWallet> wallet = MakeVeilTestWallet("mock", WalletDatabase::CreateMock(), true /* fLoad */);
+    std::unique_ptr<interfaces::Wallet> iwallet = interfaces::MakeWallet(wallet);
+
+    CKey key;
+    key.MakeNewKey(true);
+    {
+        LOCK(wallet->cs_wallet);
+        BOOST_REQUIRE(wallet->AddKeyPubKey(key, key.GetPubKey()));
+    }
+    const CTxDestination miner = key.GetPubKey().GetID();
+
+    // As getnewminingaddress does, then as the GUI's label editors do (they
+    // go through interfaces::Wallet, whose bench32 argument defaults to true).
+    BOOST_REQUIRE(wallet->SetAddressBook(miner, "mined", "receive_miner"));
+    BOOST_REQUIRE(iwallet->setAddressBook(miner, "renamed", ""));
+
+    // Reload the address book from the database, as a restart does.
+    {
+        LOCK(wallet->cs_wallet);
+        wallet->mapAddressBook.clear();
+    }
+    bool fFirstRun;
+    BOOST_REQUIRE(wallet->LoadWallet(fFirstRun) == DBErrors::LOAD_OK);
+
+    LOCK(wallet->cs_wallet);
+    auto it = wallet->mapAddressBook.find(miner);
+    BOOST_REQUIRE(it != wallet->mapAddressBook.end());
+    BOOST_CHECK_EQUAL(it->second.name, "renamed");
+    BOOST_CHECK_EQUAL(it->second.purpose, "receive_miner");
+    // And nothing was saved under an address that doesn't exist.
+    BOOST_CHECK(wallet->mapAddressBook.find(CTxDestination(CNoDestination())) == wallet->mapAddressBook.end());
 }
 
 BOOST_AUTO_TEST_SUITE_END()

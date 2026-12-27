@@ -4363,9 +4363,16 @@ bool CWallet::SetAddressBook(const CTxDestination& address, const std::string& s
             mapAddressBook[address].purpose = strPurpose;
     }
     NotifyAddressBookChanged(this, address, strName, ::IsMine(*this, address) != ISMINE_NO, strPurpose, (fUpdated ? CT_UPDATED : CT_NEW));
-    if (!strPurpose.empty() && !WalletBatch(*database).WritePurpose(EncodeDestination(address, bench32), strPurpose))
+    // The record is keyed by the encoded address, and LoadWallet decodes that key
+    // to find the address again. The bech32 form of a key or script ID (a mining
+    // address, for one) has no witness version, so it doesn't decode back: a label
+    // saved under it was lost on restart (#941). Use it only if it round-trips.
+    std::string strAddress = EncodeDestination(address, bench32);
+    if (DecodeDestination(strAddress) != address)
+        strAddress = EncodeDestination(address);
+    if (!strPurpose.empty() && !WalletBatch(*database).WritePurpose(strAddress, strPurpose))
         return false;
-    return WalletBatch(*database).WriteName(EncodeDestination(address,bench32), strName);
+    return WalletBatch(*database).WriteName(strAddress, strName);
 }
 
 bool CWallet::SetAddressBook(const CTxDestination& address, const std::string& strName, const std::string& strPurpose)

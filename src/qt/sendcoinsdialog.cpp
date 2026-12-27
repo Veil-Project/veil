@@ -433,11 +433,24 @@ void SendCoinsDialog::PrepareTransactionFinished()
     }
 
     // now send the prepared transaction
+    // A Dandelion transaction goes into its stem phase before it is committed, so it
+    // is never announced to every peer first (#725). A zerocoin spend's
+    // transactions are made while committing, so it is still added afterwards.
+    const bool fDandelionBeforeCommit = fDandelion && m_prepareData->spendType != ZCSPEND;
+    const uint256 hashPreparedTx = m_prepareData->tx->getWtx()->get().GetHash();
+    if (fDandelionBeforeCommit) {
+        LOCK(veil::dandelion.cs);
+        veil::dandelion.Add(hashPreparedTx, GetAdjustedTime() + veil::dandelion.nDefaultStemTime, veil::dandelion.nDefaultNodeID);
+    }
     WalletModel::SendCoinsReturn sendStatus;
     if (m_prepareData->spendType == ZCSPEND)
         sendStatus = model->sendZerocoins(m_prepareData->receipt, m_prepareData->vCommitData, nComputeTimeFinish - m_prepareData->nComputeTimeStart);
     if (sendStatus.status == WalletModel::OK)
         sendStatus = model->sendCoins(*m_prepareData->tx, m_prepareData->spendType == ZCSPEND);
+    if (fDandelionBeforeCommit && sendStatus.status != WalletModel::OK) {
+        LOCK(veil::dandelion.cs);
+        veil::dandelion.MarkSent(hashPreparedTx); // forget it
+    }
     // process sendStatus and on error generate message shown to user
     processSendCoinsReturn(sendStatus);
 
@@ -447,7 +460,7 @@ void SendCoinsDialog::PrepareTransactionFinished()
         CoinControlDialog::coinControl()->UnSelectAll();
         coinControlUpdateLabels();
         uint256 hashCurrentTx = m_prepareData->tx->getWtx()->get().GetHash();
-        if (fDandelion) {
+        if (fDandelion && !fDandelionBeforeCommit) {
             LOCK(veil::dandelion.cs);
             veil::dandelion.Add(hashCurrentTx, GetAdjustedTime() + veil::dandelion.nDefaultStemTime, veil::dandelion.nDefaultNodeID);
         }
