@@ -41,6 +41,8 @@ void WalletInit::AddWalletOptions() const
                                                             CURRENCY_UNIT, FormatMoney(DEFAULT_TRANSACTION_MINFEE)), false, OptionsCategory::WALLET);
     // default denom
     gArgs.AddArg("-nautomintdenom=<n>", strprintf("Set preferred automint denomination (default: %d)", DEFAULT_AUTOMINT_DENOM), false, OptionsCategory::WALLET);
+    gArgs.AddArg("-watchonlycache", "Watch-only (light wallet) server: cache each scanned block's RingCT transactions in the watch-only database (default: 0)", false, OptionsCategory::WALLET);
+    gArgs.AddArg("-watchonlycheckpoints", "Watch-only (light wallet) server: verify the watch-only scan checkpoints at startup and recover from a crash (default: 1)", false, OptionsCategory::WALLET);
     gArgs.AddArg("-multitx", "Let CT and RingCT sends (sendstealthto*, sendringctto*) split into several transactions of at most 32 inputs each when they need too many inputs for one, unless the call sets its own maximum (default: 0)", false, OptionsCategory::WALLET);
     gArgs.AddArg("-automintoff", strprintf("Disable automint (default: %u)", false), false, OptionsCategory::WALLET);
 
