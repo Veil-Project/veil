@@ -6253,6 +6253,11 @@ bool FillPSBT(const CWallet* pwallet, PartiallySignedTransaction& psbtx, const C
         const auto it = pwallet->mapWallet.find(txhash);
         if (it != pwallet->mapWallet.end()) {
             const CWalletTx& wtx = it->second;
+            // A PSBT can name any output; don't index past the end (#881).
+            if (txin.prevout.n >= wtx.tx->vpout.size()) {
+                throw JSONRPCError(RPC_INVALID_PARAMETER, strprintf("Input %u spends output %u of %s, which has only %u outputs",
+                                                                    i, txin.prevout.n, txhash.GetHex(), wtx.tx->vpout.size()));
+            }
             auto pout = wtx.tx->vpout[txin.prevout.n];
             // Update both UTXOs from the wallet.
             input.non_witness_utxo = wtx.tx;
@@ -6266,7 +6271,7 @@ bool FillPSBT(const CWallet* pwallet, PartiallySignedTransaction& psbtx, const C
             uint256 hashBlock;
             if (GetTransaction(txhash, tx, Params().GetConsensus(), hashBlock, true)) {
                 input.non_witness_utxo = tx;
-                if (tx->vpout.size() >= txin.prevout.n) {
+                if (txin.prevout.n < tx->vpout.size()) {
                     auto pout = tx->vpout[txin.prevout.n];
                     CTxOut utxo;
                     if (pout->GetTxOut(utxo)) {
