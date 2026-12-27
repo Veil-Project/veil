@@ -88,6 +88,7 @@ static const CRPCConvertParam vRPCConvertParams[] =
     { "listtransactions", 1, "count" },
     { "listtransactions", 2, "skip" },
     { "listtransactions", 3, "include_watchonly" },
+    { "setautoconvert", 0, "enable" },
     { "walletpassphrase", 1, "unlockforstakingonly" },
     { "walletpassphrase", 2, "timeout" },
     { "getblocktemplate", 0, "template_request" },
