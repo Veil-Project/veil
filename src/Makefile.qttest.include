@@ -13,6 +13,7 @@ TEST_QT_MOC_CPP = \
 if ENABLE_WALLET
 TEST_QT_MOC_CPP += \
   qt/test/moc_addressbooktests.cpp \
+  qt/test/moc_sendcoinsmessagetests.cpp \
   qt/test/moc_paymentservertests.cpp \
   qt/test/moc_wallettests.cpp
 endif
@@ -22,6 +23,7 @@ TEST_QT_H = \
   qt/test/compattests.h \
   qt/test/rpcnestedtests.h \
   qt/test/uritests.h \
+  qt/test/sendcoinsmessagetests.h \
   qt/test/util.h \
   qt/test/paymentrequestdata.h \
   qt/test/paymentservertests.h \
@@ -48,6 +50,7 @@ qt_test_test_veil_qt_SOURCES = \
 if ENABLE_WALLET
 qt_test_test_veil_qt_SOURCES += \
   qt/test/addressbooktests.cpp \
+  qt/test/sendcoinsmessagetests.cpp \
   qt/test/paymentservertests.cpp \
   qt/test/wallettests.cpp \
   wallet/test/wallet_test_fixture.cpp
