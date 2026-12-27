@@ -4108,8 +4108,41 @@ static const int AUTOCONVERT_JITTER = 9 * 60;
 static const int64_t AUTOCONVERT_BACKOFF_BASE = 5 * 60;
 static const int64_t AUTOCONVERT_BACKOFF_MAX = 6 * 60 * 60;
 
+void CWallet::SetAutoConvert(bool fEnable)
+{
+    if (fEnable && !m_autoconvert_enabled)
+        m_autoconvert_restart = true; // start with the usual jittered delay
+    m_autoconvert_enabled = fEnable;
+}
+
+AutoConvertStatus CWallet::GetAutoConvertStatus() const
+{
+    LOCK(cs_autoconvert_status);
+    return m_autoconvert_status;
+}
+
+void CWallet::RecordAutoConvert(const std::string& strDirection, const uint256& txid, const std::string& strError)
+{
+    LOCK(cs_autoconvert_status);
+    if (strError.empty()) {
+        m_autoconvert_status.nConverted++;
+        m_autoconvert_status.last_txid = txid;
+        m_autoconvert_status.last_direction = strDirection;
+        m_autoconvert_status.last_time = GetTime();
+    } else {
+        m_autoconvert_status.last_error = strDirection + ": " + strError;
+        m_autoconvert_status.last_error_time = GetTime();
+    }
+}
+
 void CWallet::AutoConvertToRingCT()
 {
+    if (!m_autoconvert_enabled)
+        return;
+    if (m_autoconvert_restart.exchange(false)) {
+        m_autoconvert_not_before = 0;
+        m_autoconvert_failures = 0;
+    }
     if (!pAnonWalletMain || !fBroadcastTransactions)
         return;
     if (IsInitialBlockDownload() || !HeadersAndBlocksSynced())
@@ -4122,6 +4155,8 @@ void CWallet::AutoConvertToRingCT()
     if (m_autoconvert_not_before == 0) {
         // First pass after startup: schedule with jitter instead of converting immediately
         m_autoconvert_not_before = nNow + AUTOCONVERT_MIN_DELAY + GetRandInt(AUTOCONVERT_JITTER);
+        LOCK(cs_autoconvert_status);
+        m_autoconvert_status.next_attempt = m_autoconvert_not_before;
         return;
     }
     if (nNow < m_autoconvert_not_before)
@@ -4149,6 +4184,9 @@ void CWallet::AutoConvertToRingCT()
                       m_autoconvert_failures, (int)(m_autoconvert_not_before - nNow));
             break;
     }
+    LOCK(cs_autoconvert_status);
+    m_autoconvert_status.next_attempt = m_autoconvert_not_before;
+
 }
 
 CWallet::AutoConvertResult CWallet::AutoConvertBatch(bool fFromBasecoin)
@@ -4231,6 +4269,7 @@ CWallet::AutoConvertResult CWallet::AutoConvertBatch(bool fFromBasecoin)
         if (wtx.tx)
             pAnonWalletMain->UnwindPendingTransaction(wtx.tx->GetHash());
         LogPrintf("%s: %s conversion failed: %s\n", __func__, fFromBasecoin ? "basecoin->CT" : "CT->RingCT", sError);
+        RecordAutoConvert(fFromBasecoin ? "basecoin->CT" : "CT->RingCT", uint256(), sError.empty() ? "conversion failed" : sError);
         return AutoConvertResult::FAILED;
     }
 
@@ -4246,6 +4285,7 @@ CWallet::AutoConvertResult CWallet::AutoConvertBatch(bool fFromBasecoin)
             pAnonWalletMain->UnwindPendingTransaction(txid);
             LogPrintf("%s: %s conversion rejected by mempool: %s\n", __func__, fFromBasecoin ? "basecoin->CT" : "CT->RingCT",
                       FormatStateMessage(state));
+            RecordAutoConvert(fFromBasecoin ? "basecoin->CT" : "CT->RingCT", txid, "rejected by mempool: " + FormatStateMessage(state));
             return AutoConvertResult::FAILED;
         }
     }
@@ -4258,11 +4298,13 @@ CWallet::AutoConvertResult CWallet::AutoConvertBatch(bool fFromBasecoin)
         pAnonWalletMain->UnwindPendingTransaction(txid);
         LogPrintf("%s: %s conversion commit failed: %s\n", __func__, fFromBasecoin ? "basecoin->CT" : "CT->RingCT",
                   FormatStateMessage(state));
+        RecordAutoConvert(fFromBasecoin ? "basecoin->CT" : "CT->RingCT", txid, "commit failed: " + FormatStateMessage(state));
         return AutoConvertResult::FAILED;
     }
 
     LogPrintf("%s: %s: converted %d output(s) in tx %s, fee %s\n", __func__,
               fFromBasecoin ? "basecoin->CT" : "CT->RingCT", (int)coinControl.setSelected.size(), txid.ToString(), FormatMoney(nFeeRet));
+    RecordAutoConvert(fFromBasecoin ? "basecoin->CT" : "CT->RingCT", txid, "");
     return AutoConvertResult::CONVERTED;
 }
 
@@ -5564,6 +5606,7 @@ std::shared_ptr<CWallet> CWallet::CreateWalletFromFile(const std::string& name, 
         walletInstance->m_min_fee = CFeeRate(n);
     }
 
+    walletInstance->m_autoconvert_enabled = gArgs.GetBoolArg("-autoconvert", DEFAULT_AUTOCONVERT);
     if (gArgs.IsArgSet("-autoconvertthreshold")) {
         CAmount n = 0;
         if (!ParseMoney(gArgs.GetArg("-autoconvertthreshold", ""), n) || 0 == n) {
