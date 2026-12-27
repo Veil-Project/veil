@@ -445,7 +445,7 @@ class CTxOutCT : public CTxOutBase
 {
 public:
     CTxOutCT() : CTxOutBase(OUTPUT_CT) {};
-    secp256k1_pedersen_commitment commitment;
+    secp256k1_pedersen_commitment commitment{}; // zeroed, not left as whatever was in memory
     std::vector<uint8_t> vData; // first 33 bytes is always ephemeral pubkey, can contain token for stealth prefix matching
     CScript scriptPubKey;
     std::vector<uint8_t> vRangeproof;
@@ -513,7 +513,7 @@ public:
     CTxOutRingCT() : CTxOutBase(OUTPUT_RINGCT) {};
     CCmpPubKey pk;
     std::vector<uint8_t> vData; // first 33 bytes is always ephemeral pubkey, can contain token for stealth prefix matching
-    secp256k1_pedersen_commitment commitment;
+    secp256k1_pedersen_commitment commitment{}; // zeroed, not left as whatever was in memory
     std::vector<uint8_t> vRangeproof;
 
 
