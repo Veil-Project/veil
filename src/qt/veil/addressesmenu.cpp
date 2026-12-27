@@ -39,7 +39,7 @@ AddressesMenu::AddressesMenu(const QString _type, const QModelIndex &_index, QWi
 
 void AddressesMenu::onBtnDeleteAddressClicked(){
     if(this->model->removeRows(index.row(), 1, index)){
-        openToastDialog("Address deleted", this->mainWindow);
+        openToastDialog(tr("Address deleted"), this->mainWindow);
     }
     hide();
 }
@@ -64,7 +64,7 @@ void AddressesMenu::onBtnEditAddressClicked(){
     }
     UpdateAddress *updateAddress = new UpdateAddress(index, addressStr, purpose, this->mainWindow->getGUI(), mainWindow->getWalletModel(), model);
     if(openDialogWithOpaqueBackground(updateAddress, this->mainWindow->getGUI(), 3)){
-        openToastDialog("Label Updated", this->mainWindow->getGUI());
+        openToastDialog(tr("Label Updated"), this->mainWindow->getGUI());
     }
     hide();
 }
@@ -73,7 +73,7 @@ void AddressesMenu::onBtnCopyAddressClicked(){
     auto address = this->model->index(index.row(), AddressTableModel::Address, index);
     QString addressStr = this->model->data(address, Qt::DisplayRole).toString();
     GUIUtil::setClipboard(addressStr);
-    openToastDialog("Address copied", this->mainWindow);
+    openToastDialog(tr("Address copied"), this->mainWindow);
     hide();
 }
 

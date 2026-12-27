@@ -76,7 +76,7 @@ TransactionDetailDialog::TransactionDetailDialog(QWidget *parent, TransactionRec
         ui->textInputs->setText(QString::fromStdString(std::to_string(rec->getInputsSize())));
         ui->textConfirmations->setText(QString::fromStdString(std::to_string(rec->getConfirmations())));
         if (rec->getAddress().empty()){
-            ui->textSend->setText("Unknown");
+            ui->textSend->setText(tr("Unknown"));
         } else{
             ui->textSend->setText(QString::fromStdString((rec->getAddress())));
         }

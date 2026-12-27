@@ -19,7 +19,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+3"/>
         <source>&amp;New</source>
         <translation type="unfinished"></translation>
     </message>
@@ -29,7 +29,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+3"/>
         <source>&amp;Copy</source>
         <translation type="unfinished"></translation>
     </message>
@@ -39,7 +39,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+3"/>
         <source>&amp;Delete</source>
         <translation type="unfinished"></translation>
     </message>
@@ -49,12 +49,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+3"/>
         <source>&amp;Export</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+20"/>
         <source>Close</source>
         <translation type="unfinished"></translation>
     </message>
@@ -95,11 +95,21 @@
     </message>
     <message>
         <location line="+7"/>
-        <source>&amp;Copy address</source>
+        <source>&amp;Copy Address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+181"/>
+        <source>Export Address List</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Exporting Failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-195"/>
         <source>Copy &amp;Label</source>
         <translation type="unfinished"></translation>
     </message>
@@ -109,22 +119,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+177"/>
-        <source>Export Address list</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+180"/>
         <source>Comma separated file (*.csv)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
-        <source>Exporting failed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+15"/>
         <source>There was an error trying to save the address list to %1. Please try again.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -137,23 +137,38 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+36"/>
         <source>New contact</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+105"/>
+        <location line="+96"/>
         <source>Error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+44"/>
+        <location line="+41"/>
         <source>CANCEL</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+23"/>
         <source>SAVE</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../veil/addressnewcontact.cpp" line="+32"/>
+        <source>Set name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Enter address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Invalid address</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -165,35 +180,55 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+76"/>
-        <source>New receiving address</source>
+        <location line="+61"/>
+        <source>New Receiving Address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+83"/>
-        <source>Failed to generate. Ensure wallet is unlocked.</source>
+        <location line="+79"/>
+        <source>Failed To Generate. Ensure Wallet Is Unlocked.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+93"/>
+        <location line="+79"/>
         <source>OK</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../veil/addressreceive.cpp" line="+130"/>
-        <source>Resulting URI too long. Try to reduce the text for label / message.</source>
+        <location filename="../veil/addressreceive.cpp" line="+46"/>
+        <source>Description (optional)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Address copied</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Wallet Encrypted, please unlock it first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+52"/>
+        <source>No address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Resulting URI too long, try to reduce the text for label / message.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+5"/>
-        <source>Error encoding URI into QR code.</source>
+        <source>Error encoding URI into QR Code.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>AddressTableModel</name>
     <message>
-        <location filename="../addresstablemodel.cpp" line="+172"/>
+        <location filename="../addresstablemodel.cpp" line="+174"/>
         <source>Label</source>
         <translation type="unfinished"></translation>
     </message>
@@ -221,18 +256,33 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+67"/>
+        <location line="+48"/>
         <source>Copy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+16"/>
         <source>Edit</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+16"/>
         <source>Delete</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../veil/addressesmenu.cpp" line="+42"/>
+        <source>Address deleted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Label Updated</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Address copied</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -244,28 +294,38 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+96"/>
-        <source>My addresses</source>
+        <location line="+56"/>
+        <source>My Addresses</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+41"/>
         <source>Contacts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+32"/>
         <source>New mining address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+66"/>
+        <location line="+49"/>
         <source>Add contact</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+114"/>
+        <location line="+94"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:16pt; color:#707070;&quot;&gt;No available addresses to show&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../veil/addresseswidget.cpp" line="+335"/>
+        <source>New Address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>New Contact</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -273,57 +333,53 @@
     <name>AskPassphraseDialog</name>
     <message>
         <location filename="../forms/askpassphrasedialog.ui" line="+26"/>
-        <source>Passphrase dialog</source>
+        <source>Passphrase Dialog</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+25"/>
-        <source>Encrypt wallet</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+44"/>
-        <source>Enter passphrase</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+27"/>
-        <source>New passphrase</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+27"/>
-        <source>Repeat new passphrase</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+25"/>
-        <source>Show password</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+58"/>
-        <source>CANCEL</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+26"/>
-        <source>SAVE</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../askpassphrasedialog.cpp" line="+61"/>
-        <source>Enter the new passphrase to the wallet.&lt;br/&gt;Please use a passphrase of &lt;b&gt;ten or more random characters&lt;/b&gt;, or &lt;b&gt;eight or more words&lt;/b&gt;.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
+        <location line="+18"/>
+        <location filename="../askpassphrasedialog.cpp" line="+64"/>
         <location line="+1"/>
         <source>Encrypt wallet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+34"/>
+        <source>Enter passphrase</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>New passphrase</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Repeat new passphrase</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Show password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+52"/>
+        <source>CANCEL</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>SAVE</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../askpassphrasedialog.cpp" line="-4"/>
+        <source>Enter the new passphrase to the wallet.&lt;br/&gt;Please use a passphrase of &lt;b&gt;ten or more random characters&lt;/b&gt;, or &lt;b&gt;eight or more words&lt;/b&gt;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>This operation needs your wallet passphrase to unlock the wallet.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -356,18 +412,33 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+57"/>
         <source>Confirm wallet encryption</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Warning: If you encrypt your wallet and lose your passphrase, you will &lt;b&gt;LOSE ALL OF YOUR VEIL&lt;/b&gt;!</source>
+        <location line="-113"/>
+        <source>Enter current password </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Enter new password </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Confirm password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+106"/>
+        <source>Warning: If you encrypt your wallet and lose your passphrase, you will lose access to &lt;b&gt;this wallet&lt;/b&gt;. You can &lt;b&gt;ALWAYS&lt;/b&gt; regain access to your coins with your &lt;b&gt;Seed Words&lt;/b&gt; from wallet creation.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Are you sure you wish to encrypt your wallet?</source>
+        <source>Do you wish to encrypt your wallet?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -442,61 +513,103 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+124"/>
+        <location line="+105"/>
         <source>Total Balance</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+19"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:medium; font-weight:600;&quot;&gt;N/A Veil&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+26"/>
         <source>Unconfirmed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+15"/>
-        <location line="+48"/>
+        <location line="+11"/>
+        <location line="+46"/>
         <source>N/A VEIL</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-15"/>
+        <location line="-11"/>
         <source>Immature</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+49"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;background-color: transparent;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+28"/>
+        <source>Receiving Address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../veil/balance.cpp" line="+94"/>
+        <source>Address copied</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <location line="+11"/>
+        <location line="+11"/>
+        <source>Zerocoin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-20"/>
+        <location line="+11"/>
+        <location line="+11"/>
+        <source>RingCT &amp; CT</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-20"/>
+        <location line="+11"/>
+        <location line="+11"/>
+        <source>Basecoin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+104"/>
         <source>Receiving address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+56"/>
-        <source>N/A</source>
+        <location line="+7"/>
+        <source>Wallet Locked</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../veil/balance.cpp" line="+258"/>
-        <source>Resulting URI too long. Try to reduce the text for label / message.</source>
+        <location line="+22"/>
+        <source>No address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Resulting URI too long, try to reduce the text for label / message.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+4"/>
-        <source>Error encoding URI into QR code.</source>
+        <source>Error encoding URI into QR Code.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../veil/forms/balance.ui" line="+45"/>
+        <location line="+25"/>
+        <source>N/A</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>BanTableModel</name>
     <message>
-        <location filename="../bantablemodel.cpp" line="+88"/>
+        <location filename="../bantablemodel.cpp" line="+90"/>
         <source>IP/Netmask</source>
         <translation type="unfinished"></translation>
     </message>
@@ -509,7 +622,7 @@
 <context>
     <name>BitcoinGUI</name>
     <message>
-        <location filename="../bitcoingui.cpp" line="+102"/>
+        <location filename="../bitcoingui.cpp" line="+103"/>
         <source>Wallet</source>
         <translation type="unfinished"></translation>
     </message>
@@ -519,7 +632,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+193"/>
+        <location line="+190"/>
         <source>&amp;Overview</source>
         <translation type="unfinished"></translation>
     </message>
@@ -559,6 +672,16 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location line="+7"/>
+        <source>&amp;Mining</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Mining</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location line="+8"/>
         <source>&amp;Settings</source>
         <translation type="unfinished"></translation>
@@ -569,7 +692,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+9"/>
+        <source>Help</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+39"/>
         <source>E&amp;xit</source>
         <translation type="unfinished"></translation>
     </message>
@@ -609,42 +737,17 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
-        <source>&amp;Show / hide</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Show or hide the main window</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>&amp;Encrypt wallet...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+7"/>
         <source>Encrypt the private keys that belong to your wallet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>&amp;Backup wallet...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+3"/>
         <source>Backup wallet to another location</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>&amp;Change passphrase...</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Change the passphrase used for wallet encryption</source>
         <translation type="unfinished"></translation>
     </message>
@@ -654,22 +757,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Sign messages with your Veil addresses to prove you own them</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>&amp;Verify message...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Verify messages to ensure they were signed with specified Veil addresses</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+2"/>
+        <location line="+3"/>
         <source>&amp;Debug window</source>
         <translation type="unfinished"></translation>
     </message>
@@ -714,32 +807,68 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>Show the %1 help message to get a list with possible Veil command-line options</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+41"/>
+        <location line="+43"/>
         <source>&amp;File</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="-126"/>
+        <location line="+128"/>
         <source>&amp;Help</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="-73"/>
+        <source>&amp;Show / Hide</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Show or hide the main Window</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>&amp;Encrypt Wallet...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>&amp;Backup Wallet...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>&amp;Change Passphrase...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Sign messages with your Bitcoin addresses to prove you own them</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Verify messages to ensure they were signed with specified Bitcoin addresses</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Show the %1 help message to get a list with possible Bitcoin command-line options</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+54"/>
         <source>Tabs toolbar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+32"/>
         <source>Wallet:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+85"/>
+        <location line="+86"/>
         <source>default wallet</source>
         <translation type="unfinished"></translation>
     </message>
@@ -748,18 +877,18 @@
         <source>%1 client</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location line="+215"/>
+        <source>Click to disable network activity.</source>
+        <translation type="unfinished"></translation>
+    </message>
     <message numerus="yes">
-        <location line="+188"/>
-        <source>%n active connection(s) to Veil network</source>
+        <location line="+0"/>
+        <source>%n active connection(s) to Bitcoin network</source>
         <translation type="unfinished">
             <numerusform></numerusform>
             <numerusform></numerusform>
         </translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Click to disable network activity.</source>
-        <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
@@ -793,7 +922,7 @@
     </message>
     <message>
         <location line="+4"/>
-        <source>Reindexing blocks on disk...</source>
+        <source>Reindexing blocks on disk...(%1%)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -802,7 +931,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location line="+9"/>
+        <location line="+12"/>
         <source>Processed %n block(s) of transaction history.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -835,7 +964,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+15"/>
         <source>Veil</source>
         <translation type="unfinished"></translation>
     </message>
@@ -855,7 +984,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+188"/>
+        <location line="+192"/>
         <source>Date: %1
 </source>
         <translation type="unfinished"></translation>
@@ -864,6 +993,11 @@
         <location line="+1"/>
         <source>Amount: %1
 </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Hidden</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -926,7 +1060,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../veil.cpp" line="+554"/>
+        <location filename="../veil.cpp" line="+575"/>
         <source>A fatal error occurred. Veil can no longer continue safely and will quit.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -935,46 +1069,51 @@
     <name>CoinControlDialog</name>
     <message>
         <location filename="../forms/coincontroldialog.ui" line="+14"/>
-        <source>Coin selection</source>
+        <source>Coin Selection</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+71"/>
+        <location line="+58"/>
         <source>Quantity:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+29"/>
         <source>Bytes:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+45"/>
         <source>Amount:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+32"/>
         <source>Dust:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+48"/>
         <source>Fee:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+51"/>
-        <source>After fee:</source>
+        <location line="+45"/>
+        <source>After Fee:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+182"/>
+        <source>Coin Type</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-150"/>
         <source>Change:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location line="+56"/>
         <source>(un)select all</source>
         <translation type="unfinished"></translation>
     </message>
@@ -989,18 +1128,13 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+60"/>
         <source>Amount</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
-        <source>Coin type</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <location filename="../coincontroldialog.cpp" line="+758"/>
+        <location line="+10"/>
+        <location filename="../coincontroldialog.cpp" line="+767"/>
         <source>Received with label</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1026,7 +1160,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../coincontroldialog.cpp" line="-701"/>
+        <location filename="../coincontroldialog.cpp" line="-709"/>
         <source>Copy address</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1058,7 +1192,7 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>Copy stake Hash</source>
+        <source>Copy Stake Hash</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1112,12 +1246,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+314"/>
+        <location line="+315"/>
         <source>(%1 locked)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+223"/>
+        <location line="+230"/>
         <source>yes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1137,15 +1271,15 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+56"/>
         <location line="+51"/>
-        <location line="+159"/>
-        <location line="+162"/>
+        <location line="+155"/>
+        <location line="+155"/>
         <source>(no label)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-326"/>
+        <location line="-315"/>
         <source>change from %1 (%2)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1155,17 +1289,12 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+222"/>
-        <source>Precomputed %</source>
+        <location line="+218"/>
+        <source>Serial Hash</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Serial hash</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+99"/>
+        <location line="+93"/>
         <source>Denomination: </source>
         <translation type="unfinished"></translation>
     </message>
@@ -1178,28 +1307,28 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+28"/>
         <source>Secure your wallet with a strong password 
 that you won’t lose or forget.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+97"/>
+        <location line="+84"/>
         <source>Password</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+58"/>
+        <location line="+44"/>
         <source>Repeat password</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+35"/>
         <source>Error password</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+23"/>
         <source>The password is required to spend, stake, and automint. If the password is lost, the wallet must be restored by recovery seed phrase.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1208,7 +1337,7 @@ that you won’t lose or forget.</source>
     <name>EditAddressDialog</name>
     <message>
         <location filename="../forms/editaddressdialog.ui" line="+14"/>
-        <source>Edit address</source>
+        <source>Edit Address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1332,18 +1461,18 @@ that you won’t lose or forget.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+143"/>
+        <location line="+117"/>
         <source>Welcome to %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+26"/>
         <source>Please select a directory for your wallet
 and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+54"/>
         <source>Use the default data directory</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1353,17 +1482,17 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+81"/>
+        <location line="+64"/>
         <source>/home/rich/Documents/Veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+145"/>
+        <location line="+132"/>
         <source>CANCEL</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+26"/>
         <source>OK</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1395,53 +1524,174 @@ and blockchain data.</source>
     </message>
 </context>
 <context>
-    <name>MnemonicDialog</name>
+    <name>MiningWidget</name>
     <message>
-        <location filename="../../veil/qt/forms/mnemonicdialog.ui" line="+14"/>
-        <source>Welcome</source>
+        <location filename="../veil/forms/miningwidget.ui" line="+14"/>
+        <source>Form</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
-        <source>Wallet seed generation</source>
+        <location line="+69"/>
+        <source>Mine Veil</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Use your computer resources to create hashes looking for block solutions.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+23"/>
-        <source>Your Veil wallet will be generated with a mnemonic seed. In the event that you lose your wallet, this seed will allow you to regenerate it and regain access to your funds. It is important that you keep your seed somewhere safe and private.</source>
+        <source>Mining can be processing intensive and may reduce the performance of other running applications.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+63"/>
+        <source>Number of Threads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+91"/>
+        <source>Exceeds recommended number of threads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+35"/>
+        <source>Max Number of CPU Threads available for Mining: </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>X</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+45"/>
+        <source>Use Max Threads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Select Algorithm:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+47"/>
+        <source>Update Algorithm</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Build the full ProgPow DAG (needs several GB of memory, hashes much faster)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <location line="+40"/>
+        <source>TextLabel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+26"/>
-        <source>Generate new seed</source>
+        <source>PushButton</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
-        <source>Regenerate from exisiting seed</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>MnemonicDisplay</name>
-    <message>
-        <location filename="../../veil/qt/forms/mnemonicdisplay.ui" line="+14"/>
-        <source>Welcome</source>
+        <location line="+30"/>
+        <source>Mining at 0 H/s.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
-        <source>Wallet seed generation</source>
+        <location line="+29"/>
+        <source>Network Difficulty</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <location line="+23"/>
+        <location line="+46"/>
+        <source>...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-58"/>
+        <source>Est. Network Hashrate</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+23"/>
-        <source>Please store your seed somewhere safe. You will be unable to recover your wallet without it.</source>
+        <source>Blocks Found (session)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+44"/>
-        <source>Continue</source>
+        <location line="+12"/>
+        <source>0</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Est. Time to Block</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <source>Mining Veil</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../veil/miningwidget.cpp" line="+78"/>
+        <source>Mining must be stopped to change algorithm!</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Algorithm Switch Success!</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+190"/>
+        <source>Currently mining: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-186"/>
+        <source>Algorithm Switch Failed!</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>No coinbase script available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>RandomX must be at least 4 threads</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>You have selected more threads than is recommended.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Preparing mining dataset...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Please wait</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+131"/>
+        <source>Building the DAG now, hashing pauses until it is ready</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Switching to light mining on the next round</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1453,17 +1703,17 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+153"/>
+        <location line="+115"/>
         <source>Recent transactions may not yet be visible, and therefore your wallet&apos;s balance might be incorrect. This information will be correct once your wallet has finished synchronizing with the Veil network, as detailed below.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+18"/>
         <source>Attempting to spend veil that are affected by not-yet-displayed transactions will not be accepted by the network.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+79"/>
+        <location line="+76"/>
         <source>Number of blocks left</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1485,7 +1735,7 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+44"/>
+        <location line="+40"/>
         <source>Progress increase per hour</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1501,13 +1751,13 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+47"/>
         <source>Hide</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../modaloverlay.cpp" line="-1"/>
-        <source>Unknown. Syncing headers (%1)...</source>
+        <source>Unknown. Syncing Headers (%1)...</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -1547,12 +1797,12 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+13"/>
         <source>&amp;Main</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+33"/>
         <source>Automatically start %1 after logging in to the system.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1572,7 +1822,7 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+14"/>
         <source>GB</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1587,7 +1837,7 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+20"/>
         <source>MB</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1602,12 +1852,12 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+29"/>
         <source>W&amp;allet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+33"/>
         <source>Expert</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1627,12 +1877,22 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+7"/>
+        <source>Show compute time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Enable Dark Theme</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+27"/>
         <source>&amp;Network</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+60"/>
         <source>Automatically open the Veil client port on the router. This only works when your router supports UPnP and it is enabled.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1723,47 +1983,47 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+111"/>
+        <location line="+108"/>
         <source>&amp;Window</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+60"/>
         <source>Show only a tray icon after minimizing the window.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+3"/>
         <source>&amp;Minimize to the tray instead of the taskbar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+7"/>
         <source>Hide the icon from the system tray.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+3"/>
         <source>&amp;Hide tray icon</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+7"/>
         <source>Minimize instead of exit the application when the window is closed. When this option is enabled, the application will be closed only after selecting Exit in the menu.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+3"/>
         <source>M&amp;inimize on close</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+27"/>
         <source>&amp;Display</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+69"/>
+        <location line="+56"/>
         <source>User Interface &amp;language:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1773,7 +2033,7 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+11"/>
         <source>&amp;Unit to show amounts in:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1783,8 +2043,8 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+27"/>
-        <location line="+16"/>
+        <location line="+11"/>
+        <location line="+13"/>
         <source>Third party URLs (e.g. a block explorer) that appear in the transactions tab as context menu items. %s in the URL is replaced by transaction hash. Multiple URLs are separated by vertical bar |.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1794,42 +2054,42 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+47"/>
         <source>Active command-line options that override above options:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+55"/>
         <source>Open the %1 configuration file from the working directory.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+3"/>
-        <source>Open configuration file</source>
+        <source>Open Configuration File</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+27"/>
+        <source>&amp;Reset Options</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-3"/>
         <source>Reset all client options to default.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
-        <source>&amp;Reset options</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+104"/>
+        <location line="+93"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+16"/>
         <source>Ok</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../optionsdialog.cpp" line="+99"/>
+        <location filename="../optionsdialog.cpp" line="+132"/>
         <source>default</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1839,7 +2099,7 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+76"/>
+        <location line="+77"/>
         <source>Confirm options reset</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1893,27 +2153,63 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+92"/>
+        <location line="+87"/>
         <source>Transactions</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+83"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:24pt; color:#707070;&quot;&gt;Time to transfer some Veil to your wallet&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <location line="+98"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:22pt;&quot;&gt;Looks like you are new here!&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+20"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:16pt; color:#707070;&quot;&gt;You can now send veil to your receiving address.&lt;/span&gt;&lt;/p&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:16pt; color:#707070;&quot;&gt;New transactions will appear here when the wallet is 100% synced.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:16pt; &quot;&gt;Let&apos;s get you up to speed quickly.&lt;br/&gt;&lt;/span&gt;&lt;span style=&quot; font-size:14pt; color:#707070;&quot;&gt;Visit &lt;a href=&quot;https://veil.tools&quot;&gt;&lt;span style=&quot; font-size:14pt; text-decoration: underline;&quot;&gt;https://veil.tools&lt;/span&gt;&lt;/a&gt;&lt;span style=&quot; font-size:14pt; color:#707070;&quot;&gt; to download the lastest snapshot.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+58"/>
-        <source>Learn more about Veil</source>
+        <location line="+20"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:15pt;&quot;&gt;While the snapshot is downloading, encrypt your wallet.&lt;br/&gt;&lt;/span&gt;&lt;span style=&quot; font-size:14pt; color:#707070;&quot;&gt;Gear icon -&amp;gt; Encrypt wallet&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../overviewpage.cpp" line="+225"/>
+        <location line="+20"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;div align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:16pt;&quot;&gt;Address &amp; Coin Types&lt;/span&gt;&lt;/div&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>&lt;style&gt;
+td { padding-top:5px; padding-right: 50px; color:#707070; text-align: center; font-size:13pt}
+&lt;/style&gt;
+&lt;table style=&quot;text-align: center; width:80%&quot;&gt;
+&lt;tr&gt;
+&lt;td&gt;&amp;nbsp;&lt;/td&gt;&lt;td&gt;&lt;b&gt;&lt;u&gt;Basecoin&lt;\u&gt;&lt;\b&gt;&lt;/td&gt;&lt;td&gt;&lt;b&gt;&lt;u&gt;Stealth(CT)&lt;\b&gt;&lt;\u&gt;&lt;/td&gt;&lt;td&gt;&lt;b&gt;&lt;u&gt;RingCT&lt;\b&gt;&lt;\u&gt;&lt;/td&gt;&lt;td &gt;&lt;b&gt;&lt;u&gt;Zerocoin&lt;\u&gt;&lt;\b&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;b&gt;Address Format&lt;\b&gt;&lt;/td&gt;&lt;td&gt;bv1gf….dsfs&lt;/td&gt;&lt;td&gt;sv1m….drgc&lt;/td&gt;&lt;td&gt;sv1m….drgc&lt;/td&gt;&lt;td&gt;----&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td valign=&quot;middle&quot;&gt;&lt;b&gt;Usage&lt;\b&gt;&lt;/td&gt;&lt;td valign=&quot;middle&quot;&gt;Exchanges, Mining&lt;/td&gt;&lt;td valign=&quot;middle&quot;&gt;Privacy&lt;/td&gt;&lt;td valign=&quot;middle&quot;&gt;Privacy&lt;/td&gt;&lt;td valign=&quot;middle&quot;&gt;Staking&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;b&gt;Privacy Level&lt;\b&gt;&lt;/td&gt;&lt;td&gt;Public&lt;/td&gt;&lt;td&gt;Partial Privacy&lt;/td&gt;&lt;td&gt;Complete Privacy&lt;/td&gt;&lt;td&gt;Public&lt;/td&gt;
+&lt;/tr&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+35"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;center&quot;&gt;&lt;span style=&quot; font-size:16pt;&quot;&gt;Finally we need to create a basecoin address.&lt;br/&gt;&lt;/span&gt;&lt;span style=&quot; font-size:14pt; color:#707070;&quot;&gt;Gear icon -&amp;gt; Advanced Options -&gt; Console Tab&lt;br/&gt;
+Enter getnewbasecoinaddress&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+69"/>
+        <source>Learn more about Veil &gt;&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../overviewpage.cpp" line="+242"/>
         <source>Sort by</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1927,22 +2223,92 @@ and blockchain data.</source>
         <source>Amount</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location line="+9"/>
+        <source>Filter type</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Sent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Received</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Mined</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Mined (ProgPow)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Mined (RandomX)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Mined (Sha256d)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Minted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Stake</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Basecoin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>CT</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>RingCT</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Zerocoin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>All</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>PaymentServer</name>
     <message>
-        <location filename="../paymentserver.cpp" line="+317"/>
+        <location filename="../paymentserver.cpp" line="+327"/>
         <location line="+215"/>
         <location line="+42"/>
-        <location line="+110"/>
+        <location line="+114"/>
         <location line="+14"/>
         <location line="+18"/>
         <source>Payment request error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-398"/>
-        <source>Cannot start Veil: click-to-pay handler</source>
+        <location line="-402"/>
+        <source>Cannot start veil: click-to-pay handler</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1989,12 +2355,12 @@ and blockchain data.</source>
         <location line="+31"/>
         <location line="+10"/>
         <location line="+17"/>
-        <location line="+85"/>
+        <location line="+89"/>
         <source>Payment request rejected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-152"/>
+        <location line="-156"/>
         <source>Payment request network doesn&apos;t match client network.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2030,7 +2396,7 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+35"/>
         <source>Payment request %1 is too large (%2 bytes, allowed %3 bytes).</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2063,13 +2429,8 @@ and blockchain data.</source>
 <context>
     <name>PeerTableModel</name>
     <message>
-        <location filename="../peertablemodel.cpp" line="+109"/>
+        <location filename="../peertablemodel.cpp" line="+111"/>
         <source>NodeId</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Node/service</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2089,7 +2450,12 @@ and blockchain data.</source>
     </message>
     <message>
         <location line="+0"/>
-        <source>User agent</source>
+        <source>Node/Service</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>User Agent</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2101,12 +2467,12 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../guiutil.cpp" line="+124"/>
+        <location filename="../guiutil.cpp" line="+151"/>
         <source>Enter a Veil stealth address (e.g. %1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+686"/>
+        <location line="+706"/>
         <source>%1 d</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2221,7 +2587,7 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../veil.cpp" line="+206"/>
+        <location filename="../veil.cpp" line="+251"/>
         <source>%1 didn&apos;t yet exit safely...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2229,12 +2595,15 @@ and blockchain data.</source>
 <context>
     <name>QObject::QObject</name>
     <message>
-        <location line="-129"/>
+        <location line="-173"/>
+        <location line="+84"/>
+        <location line="+12"/>
+        <location line="+9"/>
         <source>Error parsing command line arguments: %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="-56"/>
         <source>Error: Specified data directory &quot;%1&quot; does not exist.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2253,12 +2622,12 @@ and blockchain data.</source>
     <name>QRImageWidget</name>
     <message>
         <location filename="../receiverequestdialog.cpp" line="+32"/>
-        <source>&amp;Save image...</source>
+        <source>&amp;Save Image...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+3"/>
-        <source>&amp;Copy image</source>
+        <source>&amp;Copy Image</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2268,7 +2637,7 @@ and blockchain data.</source>
     </message>
     <message>
         <location line="+0"/>
-        <source>PNG image (*)</source>
+        <source>PNG Image (*)</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2280,7 +2649,7 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+25"/>
         <source>&amp;Information</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2288,15 +2657,15 @@ and blockchain data.</source>
         <location line="+12"/>
         <location line="+36"/>
         <location line="+23"/>
-        <location line="+42"/>
-        <location line="+95"/>
+        <location line="+37"/>
+        <location line="+78"/>
         <location line="+23"/>
-        <location line="+42"/>
+        <location line="+37"/>
         <location line="+23"/>
         <location line="+30"/>
         <location line="+29"/>
         <location line="+16"/>
-        <location line="+1005"/>
+        <location line="+975"/>
         <location line="+23"/>
         <location line="+23"/>
         <location line="+23"/>
@@ -2318,7 +2687,7 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1745"/>
+        <location line="-1688"/>
         <source>Datadir</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2338,7 +2707,7 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+14"/>
         <source>Network</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2348,7 +2717,7 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+28"/>
         <source>Debug log file</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2358,7 +2727,7 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+3"/>
         <source>Open</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2373,12 +2742,73 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+19"/>
-        <source>Memory pool</source>
+        <location line="+14"/>
+        <source>Memory Pool</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+79"/>
+        <location line="+1063"/>
+        <source>User Agent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-785"/>
+        <source>&amp;Network Traffic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+831"/>
+        <source>Starting Block</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+46"/>
+        <source>Synced Blocks</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+23"/>
+        <source>Ban Score</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Connection Time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Last Send</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Last Receive</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+69"/>
+        <source>Ping Time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Ping Wait</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Min Ping</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Time Offset</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-1444"/>
         <source>Last block time</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2393,18 +2823,12 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+26"/>
-        <location line="+1093"/>
-        <source>User agent</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="-1051"/>
+        <location line="+68"/>
         <source>Client version</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+14"/>
         <source>General</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2439,12 +2863,7 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+101"/>
-        <source>&amp;Network traffic</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+52"/>
+        <location line="+147"/>
         <source>&amp;Reset</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2454,30 +2873,30 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+234"/>
-        <location line="+726"/>
+        <location line="+229"/>
+        <location line="+715"/>
         <source>Received</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-484"/>
-        <location line="+461"/>
+        <location line="-473"/>
+        <location line="+450"/>
         <source>Sent</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-420"/>
+        <location line="-409"/>
         <source>&amp;Peers</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+56"/>
+        <location line="+53"/>
         <source>Banned peers</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+63"/>
-        <location filename="../rpcconsole.cpp" line="+502"/>
+        <location line="+55"/>
+        <location filename="../rpcconsole.cpp" line="+503"/>
         <location line="+760"/>
         <source>Select a peer to view detailed information.</source>
         <translation type="unfinished"></translation>
@@ -2503,63 +2922,13 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+23"/>
-        <source>Starting block</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+23"/>
+        <location line="+46"/>
         <source>Synced Headers</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+23"/>
-        <source>Synced blocks</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+23"/>
-        <source>Ban score</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+23"/>
-        <source>Connection time</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+23"/>
-        <source>Last send</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+23"/>
-        <source>Last receive</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+69"/>
-        <source>Ping time</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+23"/>
+        <location line="+207"/>
         <source>The duration of a currently outstanding ping.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Ping wait</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+23"/>
-        <source>Min ping</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+23"/>
-        <source>Time offset</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2813,7 +3182,7 @@ and blockchain data.</source>
     <name>ReceiveRequestDialog</name>
     <message>
         <location filename="../forms/receiverequestdialog.ui" line="+29"/>
-        <source>QR code</source>
+        <source>QR Code</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2823,12 +3192,12 @@ and blockchain data.</source>
     </message>
     <message>
         <location line="+10"/>
-        <source>Copy &amp;address</source>
+        <source>Copy &amp;Address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+10"/>
-        <source>&amp;Save image...</source>
+        <source>&amp;Save Image...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2873,7 +3242,7 @@ and blockchain data.</source>
     </message>
     <message>
         <location line="+11"/>
-        <source>Resulting URI too long. Try to reduce the text for label / message.</source>
+        <source>Resulting URI too long, try to reduce the text for label / message.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2890,29 +3259,56 @@ and blockchain data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+38"/>
         <source>Receive Veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+31"/>
         <source>This is your Veil receiving address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+32"/>
         <source>A sender can copy the address or scan the 
 QR code to send you veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+123"/>
-        <source>Failed to generate (Unlock Wallet)</source>
+        <location line="+120"/>
+        <source>N/A</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../veil/receivewidget.cpp" line="+127"/>
-        <source>Resulting URI too long. Try to reduce the text for label / message.</source>
+        <location line="+13"/>
+        <source>Failed to generate (ensure wallet is unlocked)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../veil/receivewidget.cpp" line="+78"/>
+        <source>Address copied</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+5"/>
+        <location line="+27"/>
+        <source>Wallet Encrypted, please unlock it first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-28"/>
+        <source>Address generated</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+54"/>
+        <source>No address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Resulting URI too long, try to reduce the text for label / message.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2924,7 +3320,7 @@ QR code to send you veil</source>
 <context>
     <name>RecentRequestsTableModel</name>
     <message>
-        <location filename="../recentrequeststablemodel.cpp" line="+27"/>
+        <location filename="../recentrequeststablemodel.cpp" line="+29"/>
         <source>Date</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2963,105 +3359,106 @@ QR code to send you veil</source>
     <name>SendCoinsDialog</name>
     <message>
         <location filename="../forms/sendcoinsdialog.ui" line="+14"/>
-        <source>Send veil</source>
+        <location line="+35"/>
+        <source>Send Veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+48"/>
-        <source>Send veil </source>
+        <location line="+7"/>
+        <source>Tx Status</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+40"/>
         <source>Quantity:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
-        <location line="+32"/>
+        <location line="+10"/>
+        <location line="+26"/>
         <source>0</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-13"/>
+        <location line="-10"/>
         <source>Bytes:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+42"/>
         <source>Amount:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
-        <location line="+77"/>
-        <location line="+42"/>
-        <location line="+26"/>
+        <location line="+10"/>
+        <location line="+65"/>
+        <location line="+36"/>
+        <location line="+20"/>
         <source>0.00 Veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-129"/>
+        <location line="-108"/>
         <source>Dust:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+10"/>
         <source>no</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+35"/>
         <source>Fee:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+42"/>
-        <source>After fee:</source>
+        <location line="+36"/>
+        <source>After Fee:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+26"/>
-        <source>Change:</source>
+        <location line="+101"/>
+        <source>Clear All</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+99"/>
-        <source>Clear all fields of the form.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+32"/>
-        <source>Clear all</source>
+        <location line="+17"/>
+        <source>Add Recipient</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+14"/>
+        <source>Coin Control</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-112"/>
+        <source>Change:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+78"/>
+        <source>Clear all fields of the form.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
         <source>Send to multiple recipients at once</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+32"/>
-        <source>Add recipient</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+43"/>
-        <source>Coin control</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+29"/>
+        <location line="+46"/>
         <source>Confirm the send action</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+3"/>
         <source>Send</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../sendcoinsdialog.cpp" line="+98"/>
+        <location filename="../sendcoinsdialog.cpp" line="+108"/>
         <source>Copy quantity</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3096,7 +3493,18 @@ QR code to send you veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+215"/>
+        <location line="+149"/>
+        <location line="+17"/>
+        <source>Generating Transaction</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Waiting For User</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+41"/>
         <source>from wallet %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3124,31 +3532,56 @@ QR code to send you veil</source>
     </message>
     <message>
         <location line="+2"/>
-        <source>Please review your transaction.</source>
+        <source>Please, review your transaction.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
-        <source>Transaction fee</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+16"/>
-        <source>Not signalling replace-by-fee, BIP-125.</source>
+        <location line="+23"/>
+        <source>Not signalling Replace-By-Fee, BIP-125.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+14"/>
-        <source>Total amount</source>
+        <source>Total Amount</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+311"/>
+        <source>Send Coins</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+301"/>
+        <source>Veil Client</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-642"/>
+        <source>Transaction fee</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+33"/>
         <source>or</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+210"/>
+        <location line="+68"/>
+        <source>Invalid data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>Transaction Is Being Generated</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The transaction is now being generated. A confirmation window will pop up when the transaction is ready to be sent.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+170"/>
         <source>The recipient address is not valid. Please recheck.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3203,12 +3636,7 @@ QR code to send you veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+8"/>
-        <source>Send coins</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+223"/>
+        <location line="+231"/>
         <source>Confirm custom change address</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3218,12 +3646,7 @@ QR code to send you veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+78"/>
-        <source>Veil client</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+79"/>
         <source>Dandelion protocol is in beta. Any communications of this transaction may be inconsistent.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3236,22 +3659,17 @@ QR code to send you veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+75"/>
+        <location line="+69"/>
         <source>Address</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+95"/>
+        <location line="+88"/>
         <source>Amount</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+93"/>
-        <source>Address label</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+13"/>
+        <location line="+99"/>
         <source>Enter a label for this address to add it to the list of used addresses</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3266,9 +3684,14 @@ QR code to send you veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="-492"/>
+        <source>Address Label</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+507"/>
         <location line="+529"/>
-        <source>Pay to:</source>
+        <source>Pay To:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3295,7 +3718,22 @@ QR code to send you veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../sendcoinsentry.cpp" line="+53"/>
+        <location filename="../sendcoinsentry.cpp" line="+32"/>
+        <source>Enter address</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Amount to send</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Description (optional)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>Enter a label for this address to add it to your address book</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3308,12 +3746,12 @@ QR code to send you veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+39"/>
         <source>Send confirmation</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location line="+58"/>
         <source>To:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3323,13 +3761,13 @@ QR code to send you veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+33"/>
         <source>Amount:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+43"/>
+        <location line="+37"/>
         <source>0.01 veil</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3339,12 +3777,12 @@ QR code to send you veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+50"/>
         <source>CANCEL</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+23"/>
         <source>SEND</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3352,7 +3790,7 @@ QR code to send you veil</source>
 <context>
     <name>SendConfirmationDialog</name>
     <message>
-        <location filename="../sendcoinsdialog.cpp" line="+38"/>
+        <location filename="../sendcoinsdialog.cpp" line="+64"/>
         <location line="+5"/>
         <source>Yes</source>
         <translation type="unfinished"></translation>
@@ -3366,17 +3804,17 @@ QR code to send you veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+76"/>
         <source>Debug window</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+78"/>
+        <location line="+62"/>
         <source>Information</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+23"/>
         <source>Console</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3407,134 +3845,134 @@ QR code to send you veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+35"/>
         <source>General</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+24"/>
         <source>Client version:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+7"/>
         <source>v0.17.0.0-afd206ceb-dirty</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+26"/>
         <source>User agent:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+7"/>
         <source>/Satoshi:0.17.0/</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+26"/>
         <source>Using BerkeleyDB version: </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+7"/>
         <source>Berkeley DB 4.8.30</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+26"/>
         <source>Datadir: </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+7"/>
         <source>/Users/furszy/Desktop/veil-test</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+26"/>
         <source>Startup time:  </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+7"/>
         <source>Thu Oct 25 01:32:28 2018</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+25"/>
         <source>Network</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+24"/>
         <source>Name:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+7"/>
         <source>main</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+26"/>
         <source>Number conections:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+7"/>
         <source>0 (In: 0 / Out:0)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+25"/>
         <source>Blockchain</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+24"/>
         <source>Current number of blocks:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+11"/>
-        <location line="+112"/>
+        <location line="+7"/>
+        <location line="+89"/>
         <source>0</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-81"/>
-        <location line="+112"/>
+        <location line="-63"/>
+        <location line="+89"/>
         <source>Last block time: </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-101"/>
+        <location line="-82"/>
         <source>Thu Sep 6 20:21:49 2018</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+25"/>
         <source>Memory pool</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+24"/>
         <source>Current number of transactions:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+40"/>
         <source>0.00 KB</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+87"/>
+        <location line="+78"/>
         <source>Debug log file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+10"/>
         <source>Open</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3547,7 +3985,7 @@ QR code to send you veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+62"/>
+        <location line="+52"/>
         <source>30 m</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3557,27 +3995,27 @@ QR code to send you veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+33"/>
         <source>Totals</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+28"/>
         <source>Received </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+10"/>
         <source>39 MB</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+30"/>
         <source>Sent </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+10"/>
         <source>78 KB</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3598,28 +4036,39 @@ QR code to send you veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+61"/>
+        <location line="+45"/>
         <source>Backup wallet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+43"/>
+        <location filename="../veil/settings/settingsbackup.cpp" line="+10"/>
         <source>Select destination folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+83"/>
+        <location line="+70"/>
         <source>Destination folder not available</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+38"/>
         <source>CANCEL</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+20"/>
         <source>SAVE</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../veil/settings/settingsbackup.cpp" line="+6"/>
+        <source>Enter password </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Confirm password</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3631,18 +4080,33 @@ QR code to send you veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+39"/>
         <source>Change password</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+155"/>
+        <location line="+143"/>
         <source>CANCEL</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+20"/>
         <source>SAVE</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../veil/settings/settingschangepassword.cpp" line="+14"/>
+        <source>Enter current password </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Enter new password </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Confirm password</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3654,55 +4118,59 @@ QR code to send you veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+150"/>
+        <location line="+116"/>
         <source>Tutorials/FAQ</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+265"/>
+        <location line="+192"/>
         <source>VEIL privacy and minting</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+25"/>
         <source>How do I backup/restore my wallet?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+22"/>
         <source>Why are my veil unspendable?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+22"/>
         <source>How do I spend Basecoin veil? 
 (dust/change)?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+52"/>
-        <source>What is the single non-autominting 
-address / Exchange or Service mode?</source>
+        <location line="+23"/>
+        <source>What is exchange or service mode?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+111"/>
+        <source>How do I lock/unlock my wallet?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-89"/>
         <source>How do I use the QR code?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+22"/>
         <source>How do I stake veil and earn
  staking rewards?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+23"/>
         <source>How do I mine veil?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+22"/>
         <source>What is the Veil Bounty Program?</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3715,8 +4183,8 @@ address / Exchange or Service mode?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+22"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;“VEIL is a full-time anonymity cryptocurrency based on highly-vetted privacy protocols.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;When the wallet is unlocked for staking/autominting, it will automatically mint Basecoin veil above 10 into denominations of 10, 100, 1,000, and 10,000 for staking.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Minting newly received veil has a negligible fee to deter spam and may take 30-80 minutes (manually minting is faster), allowing you to earn staking rewards (only veil denominations can stake).&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Veil's privacy is currently provided by RingCT, which obscures details of a spend by hiding it among other spends as decoys.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Any Basecoin veil, such as change/dust leftover from minting and spending veil denominations, will automatically convert to RingCT protected funds.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;To spend any Basecoin veil, select the Coin Control button in the Send tab, and either check the checkbox beside a UTXO or right-click/hold an UTXO and turn it into your single 'Non-Autominting Address'.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;If the wallet is for an exchange, merchant, or other services, please see here.”&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <location line="+9"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:600; text-decoration: underline;&quot;&gt;VEIL Privacy and Minting&lt;/span&gt;&lt;br/&gt;&lt;br/&gt;VEIL is a full-time anonymity cryptocurrency based on two highly-vetted privacy protocols.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;By default, autominting is off, giving users control over minting. &lt;span style=&quot;font-weight:600;&quot;&gt;Basecoin veil&lt;/span&gt; is veil that is neither Zerocoin nor Stealth/RingCT and has no inherent anonymization. &lt;span style=&quot;font-weight:600;&quot;&gt;Zerocoin veil&lt;/span&gt;, unless minted from &lt;span style=&quot;font-weight:600;&quot;&gt;RingCT&lt;/span&gt;, no longer provides the highest levels of privacy. For maximum privacy, mint from RingCT into Zerocoin veil.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;When autominting is enabled, Basecoin veil above 10 automatically mints into Zerocoin denominations of 10, 100, 1,000, and 10,000 when the wallet is unlocked for staking. Minting has a negligible fee and enables staking rewards (only Zerocoin veil can stake).&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;span style=&quot;font-weight:600;&quot;&gt;Spending Basecoin:&lt;/span&gt; Basecoin spent to a Stealth address converts leftover change to Stealth. Basecoin-to-Basecoin spends (e.g., withdrawals) keep change in Basecoin form for compatibility.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;span style=&quot;font-weight:600;&quot;&gt;Privacy best practices:&lt;/span&gt; Conduct transactions using Stealth or RingCT and mint into Zerocoin veil to maximize privacy.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3728,39 +4196,15 @@ address / Exchange or Service mode?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
-        <source>Backup wallet</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+27"/>
-        <source>Go to Settings&gt;Backup wallet.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+33"/>
-        <source>When backing up with wallet file, use a strong password. Multiple copies can be made and put on different storage devices for redundant data protection.
-
-When backing up with recovery seed phrase at setup, write the 24-word seed phrase in the correct order. Never share your seed phrase with others. Anyone with it will have access to your wallet.
-
-For security reasons, it is strongly recommended not to make a digital backup of your recovery seed phrase in plain text or to copy and paste it.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+38"/>
-        <source>Restore wallet</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+27"/>
-        <source>Go to Settings&gt;Restore wallet.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+33"/>
-        <source>When restoring with wallet file, navigate to your wallet file and input the password used to encrypt it.
-
-When restoring up with recovery seed phrase, please enter words one at a time instead of copying and pasting them.</source>
+        <location line="+9"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600; text-decoration: underline;&quot;&gt;Backup wallet&lt;/span&gt;&lt;span&gt;&lt;br /&gt;&lt;/span&gt;&lt;span&gt;&lt;br /&gt;&lt;/span&gt;&lt;span&gt;Go to Setting&amp;gt;Backup Wallet.&lt;/span&gt;&lt;/p&gt;
+&lt;p &gt;&lt;span&gt;Select either Wallet File or Recovery Seed Phrase&lt;/span&gt;&lt;/p&gt;
+&lt;p &gt;&lt;span&gt;When backing up with Wallet File, use a strong password. Multiple copies can be made and put on different storage devices for redundant data protection.&lt;br /&gt;&lt;/span&gt;&lt;/p&gt;
+&lt;p &gt;&lt;span&gt;When backing up with Recovery Seed Phrase, write the 24-word seed phrase in the correct order. Never share your seed phrase with others. Anyone with it will have access to your wallet.&lt;br /&gt;&lt;/span&gt;&lt;/p&gt;
+&lt;p &gt;&lt;span&gt;For security reasons, it is strongly not recommended to make a digital backup of your recovery seed phrase in plain text or to copy and paste it.&lt;br /&gt;&lt;br /&gt;&lt;/span&gt;&lt;span&gt;Restore wallet&lt;/span&gt;&lt;span&gt;&lt;br /&gt;&lt;br /&gt;&lt;/span&gt;&lt;span&gt;Go to Settings&amp;gt;Restore Wallet.&lt;/span&gt;&lt;/p&gt;
+&lt;p &gt;&lt;span&gt;When restoring with Wallet File, navigate to your wallet file and input the password used to encrypt it.&lt;/span&gt;&lt;/p&gt;
+&lt;p &gt;&lt;span&gt;&lt;br /&gt;&lt;/span&gt;&lt;/p&gt;
+&lt;p &gt;&lt;span&gt;When restoring up with Recovery Seed Phrase, please enter words one at a time instead of copying and pasting them.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3772,8 +4216,8 @@ When restoring up with recovery seed phrase, please enter words one at a time in
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+22"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Newly received veil requires ~6 minutes to fully confirm and become mintable (and spendable if using the â€single non-autominting address or exchange-or-serviceâ€ mode).&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Newly minted veil denominations take ~20 minutes to become spendable. This delay is designed to protect users from â€timing attacksâ€, where their transactions are traceable by spending soon after minting.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Autominting happens automatically when your wallet is unlocked for staking/autominting and will slowly mint denominations every 6-7 blocks. It is possible to mint denominations all in one block by manually minting, possibly with a higher fee. To mint manually, go to Settings&amp;gt;Zerocoin minting and input how much veil you want to mint.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;If the wallet is for an exchange, merchant, or other service, please see here.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <location line="+15"/>
+        <source>&lt;html&gt; &lt;head&gt; &lt;/head&gt; &lt;body&gt; &lt;p&gt;&lt;span style=&quot;&quot;font-weight:600;&quot; text-decoration:=&quot;&quot; underline;&quot;=&quot;&quot;&gt;Why are my VEIL unspendable?&lt;/span&gt;&lt;/p&gt; &lt;p&gt;Newly received &lt;strong&gt;veil&lt;/strong&gt; requires approximately 6 minutes to fully confirm and become mintable or spendable.&lt;/p&gt; &lt;p&gt;&lt;br&gt; Newly minted &lt;strong&gt;zerocoin veil&lt;/strong&gt; takes around 20 minutes to become spendable. This delay is designed to protect users from &quot;timing attacks,&quot; where transactions could be traceable by spending soon after minting.&lt;/p&gt; &lt;p&gt;&lt;br&gt; By default, autominting is turned off in the wallet, giving users control over their minting preferences. When autominting is enabled and the wallet is unlocked for Staking/Autominting, it will slowly mint one of each of the available &lt;strong&gt;zerocoin&lt;/strong&gt; denominations every 6-7 blocks. It is also possible to mint &lt;strong&gt;zerocoin&lt;/strong&gt; all in one block using Manual Minting. To access this feature, go to &lt;strong&gt;Settings &gt; Zerocoin Minting&lt;/strong&gt; and input how much veil you want to mint into &lt;strong&gt;zerocoin veil&lt;/strong&gt;.&lt;/p&gt; &lt;p&gt;&lt;br&gt; It is important to note that &lt;strong&gt;basecoin veil&lt;/strong&gt; (non-zerocoin veil) has no inherent anonymization, and &lt;strong&gt;zerocoin veil&lt;/strong&gt; no longer provides the highest levels of privacy. For the best privacy protection, users should prefer to use transactions using the Ring Confidential Transactions (RingCT) protocol.&lt;/p&gt; &lt;p&gt;&lt;br&gt; If the wallet is for an exchange, merchant, or other services, please see &lt;a target=&quot;&quot;_blank&quot;&quot; href=&quot;%22#%22&quot;&gt;&lt;span style=&quot;&quot;text-decoration:&quot; underline;=&quot;&quot;&quot;=&quot;&quot;&gt;here&lt;/span&gt;&lt;/a&gt;&lt;/p&gt; &lt;/body&gt; &lt;/html&gt;</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3785,16 +4229,8 @@ When restoring up with recovery seed phrase, please enter words one at a time in
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+22"/>
-        <source>“Zerocoin veil are used automatically when spending.
-
-To spend Basecoin veil, follow these instructions:
-
-    1. Navigate to the Send tab.
-    2. Click the Coin control button.
-    3. Select all Basecoin UTXO inputs and send a transaction.
-
-Alternatively, the console command 'sendtoaddress' will allow for the spending of Basecoin veil to a specified address.”					</source>
+        <location line="+15"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:600; text-decoration: underline;&quot;&gt;How do I spend Basecoin VEIL (dust/change)?&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Zerocoin veil is used automatically when spending.&lt;/p&gt;&lt;p&gt;To spend Basecoin veil, follow these instructions:&lt;/p&gt;&lt;p&gt;1. Navigate to the Send tab.&lt;/p&gt;&lt;p&gt;2. Click the Coin Control button.&lt;/p&gt;&lt;p&gt;3. Select all Basecoin UTXO inputs and send a transaction.&lt;/p&gt;&lt;p&gt;All Basecoin transactions should be anonymized using RingCT. While RingCT transactions have an anonymity set size of 11, they ensure that Basecoin transactions do not compromise the privacy of Zerocoin transactions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3806,20 +4242,8 @@ Alternatively, the console command 'sendtoaddress' will allow for the spending o
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+22"/>
-        <source>Single non-autominting address
-
-The single non-autominting address allows users to avoid the automatic minting of Basecoin veil into Zerocoin veil by keeping Basecoin veil inside it. To designate an address as their single non-autominting address, right-click/hold a transaction and convert it. The default wallet mode only allows one such address.
-
-Exchange or service mode
-
-Exchanges, merchants, and other services may want to avoid the Zerocoin autominting and/or staking process. By enabling Exchange or service mode, the wallet will no longer automint or stake, with the advantage of only requiring ~6 minutes for received veil to become spendable again. It is highly discouraged for normal users to activate this mode due to the inability to stake and loss of anonymity.
-
-“To change to Exchange or service mode, follow these instructions:
-
-1. Go to Settings&gt;Open configuration file
-2. Enter the following as a new line in the veil.config file: exchangesandservicesmode=1
-3. Save the file and restart the wallet”					</source>
+        <location line="+15"/>
+        <source>&lt;html&gt; &lt;head&gt; &lt;/head&gt; &lt;body&gt; &lt;p&gt;&lt;span style=&quot;&quot;font-weight:600;&quot; text-decoration:=&quot;&quot; underline;&quot;=&quot;&quot;&gt;Exchanges and Services mode&lt;/span&gt;&lt;/p&gt; &lt;p&gt;&lt;span&gt;Exchanges, merchants, and other services may want to avoid the staking process. By enabling Exchanges and Services mode, the wallet will neither stake, nor move veil out of the basecoin state into stealth funds. This is for the convenience of exchanges, miners, and other services. It is highly discouraged for normal users to activate this mode due to the disabling of our standard stealth privacy wallet functions and the minting of zerocoins used to stake and earn rewards on your veil by participating in the securing of the blockchain.&lt;/span&gt;&lt;/p&gt; &lt;p&gt;&lt;br&gt; &lt;span&gt;To change to Exchanges and Services mode, follow these instructions:&lt;/span&gt;&lt;/p&gt; &lt;p&gt;&lt;span&gt;1. Go to Settings&amp;gt;Open Configuration File&lt;/span&gt;&lt;/p&gt; &lt;p&gt;&lt;span&gt;2. Enter the following as a new line in the veil.config file: exchangesandservicesmode=1&lt;/span&gt;&lt;/p&gt; &lt;p&gt;&lt;span&gt;3. Save the file and restart the wallet&lt;/span&gt;&lt;/p&gt; &lt;/body&gt; &lt;/html&gt;</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3831,12 +4255,8 @@ Exchanges, merchants, and other services may want to avoid the Zerocoin automint
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+22"/>
-        <source>“Veil wallets can automatically generate receiving addresses and QR codes which contain the receiving addresses.
-
-You can share your QR code with others so they can send veil to you, and others can send their QR code to you so you can send veil to them.
-
-There are also many QR code scanning mobile apps that can scan a Veil QR code and show you the address as text. This text address can be manually copied to clipboard and pasted in the 'Enter receiving Veil address' field of your walletâ€™s Send tab.”					</source>
+        <location line="+15"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:600; text-decoration: underline;&quot;&gt;How do I use the QR code?&lt;/span&gt;&lt;span&gt;&lt;br/&gt;&lt;br/&gt;Veil wallets can automatically generate receiving addresses and QR codes which contain the receiving addresses.&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span&gt;You can share your QR code with others so they can send veil to you, and others can send their QR code to you so you can send veil to them.&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span&gt;The Veil mobile app allows you to use your mobile device’s camera to scan QR codes, and send veil to the wallet that generated the QR code.&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span&gt;There are also many QR code scanning mobile apps that can scan a Veil QR Code and show you the address as text. This text address can be manually copied to clipboard and pasted in the &apos;Enter receiving Veil address&apos; field of your wallet&apos;s Send tab. &lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3848,16 +4268,8 @@ There are also many QR code scanning mobile apps that can scan a Veil QR code an
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+22"/>
-        <source>“Veil secures its network with a hybrid Proof-of-Stake/Proof-of-Stake consensus system. Basecoin veil cannot stake, however, and must be minted to Zerocoin denominations first.
-
-Follow these simple steps to begin staking veil:
-
-1. Send veil to the QR code or receiving address displayed in the overview tab to deposit veil to yourself.
-2. Click the Staking Toggle at the bottom left of the Overview screen and input your password to unlock your wallet for Staking/Autominting.
-3. Allow the wallet to automatically mint your Basecoin veil into Zerocoin veil.
-4. After newly minted Zerocoin veil denominations receive 1000 confirmations, they will begin staking and can earn staking rewards.
-5. Ensure the staking icon at the bottom left of the Overview screen is turned on. Exiting your wallet will stop staking.”					</source>
+        <location line="+15"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600; text-decoration: underline;&quot;&gt;How do I stake VEIL and earn staking rewards?&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br/&gt;Veil secures its network with an exclusively anonymous Zerocoin-based Proof-of-Stake system. Basecoin veil cannot stake. Only Zerocoin veil can stake.&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Follow these simple steps to begin staking veil:&lt;/p&gt;&lt;p&gt;1. Send veil to the QR code or receiving address displayed in the overview tab to deposit veil to yourself.&lt;/p&gt;&lt;p&gt;2. Click the Staking Toggle at the bottom left of the Overview screen and input your password to unlock your wallet for Staking.&lt;/p&gt;&lt;p&gt;3. Manually convert your Basecoin into Stealth, then Stealth into RingCT, and finally mint into Zerocoin Veil. For detailed steps, visit the Veil support page at veil.freshdesk.com and search for &quot;Sending Coins from Debug Console.&quot;&lt;/p&gt;&lt;p&gt;4. After newly minted Zerocoin veil denominations receive 1000 confirmations, they will begin staking and can earn staking rewards.&lt;/p&gt;&lt;p&gt;5. Ensure the staking icon at the bottom left of the Overview screen is turned on. Exiting your wallet will stop staking. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3869,16 +4281,8 @@ Follow these simple steps to begin staking veil:
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+22"/>
-        <source>“Veil's mining is split between 3 algorithms: ProgPoW, RandomX, and SHA-256d. Users can participate in mining with any combination of algorithms assuming sufficient resources are available.
-
-ProgPoW mining with GPU requires additional third party software. Both Nvidia and AMD GPUs are supported. For up-to-date information on this and pools visit the Veil Discord server.
-
-RandomX mining with CPU is available within the Veil wallet software.
-
-SHA-256d mining, as popularized by Bitcoin, is also available. Unlike ProgPoW and RandomX, this algorithm is ASIC and FPGA mining friendly. For more information on this visit the Veil Discord server.
-
-For the latest mining instructions, please visit the mining channel on the Veil Discord server or see the official Veil announcement thread on the BitcoinTalk forum.”					</source>
+        <location line="+15"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:600; text-decoration: underline;&quot;&gt;How do I mine VEIL?&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot;font-weight:600;&quot;&gt;ProgPoW Mining&lt;/span&gt;&lt;br/&gt;ProgPoW mining with GPU requires additional third-party software. Both Nvidia and AMD GPUs are supported. Below are some recommended miners:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;a target=&quot;_blank&quot; href=&quot;https://github.com/trexminer/T-Rex&quot;&gt;&lt;span style=&quot;text-decoration: underline;&quot;&gt;T-Rex Miner (Nvidia)&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;li&gt;&lt;a target=&quot;_blank&quot; href=&quot;https://github.com/andru-kun/wildrig-multi&quot;&gt;&lt;span style=&quot;text-decoration: underline;&quot;&gt;WildRig Multi (AMD and Nvidia)&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;li&gt;&lt;a target=&quot;_blank&quot; href=&quot;https://github.com/TrailingStop/TT-Miner-release&quot;&gt;&lt;span style=&quot;text-decoration: underline;&quot;&gt;TT-Miner (Nvidia)&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;For additional guidance on setup, check the mining resources on the &lt;a target=&quot;_blank&quot; href=&quot;https://discord.veil-project.com/&quot;&gt;&lt;span style=&quot;text-decoration: underline;&quot;&gt;Veil Discord server&lt;/span&gt;&lt;/a&gt;.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot;font-weight:600;&quot;&gt;RandomX Mining&lt;/span&gt;&lt;br/&gt;RandomX mining with CPU is available using &lt;a target=&quot;_blank&quot; href=&quot;https://github.com/us77ipis/xmrig-veil&quot;&gt;&lt;span style=&quot;text-decoration: underline;&quot;&gt;xmrig-veil&lt;/span&gt;&lt;/a&gt;.&lt;br/&gt;For mining pool support, use the following pool:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;a target=&quot;_blank&quot; href=&quot;https://fastpool.xyz/veil-rx/&quot;&gt;&lt;span style=&quot;text-decoration: underline;&quot;&gt;FastPool (RandomX Mining Pool)&lt;/span&gt;&lt;/a&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;For further assistance, visit the &lt;a target=&quot;_blank&quot; href=&quot;https://discord.veil-project.com/&quot;&gt;&lt;span style=&quot;text-decoration: underline;&quot;&gt;Veil Discord server&lt;/span&gt;&lt;/a&gt;.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot;font-weight:600;&quot;&gt;SHA-256d Mining&lt;/span&gt;&lt;br/&gt;SHA-256d mining is currently available only within the Veil wallet. For help, check the mining channel on the &lt;a target=&quot;_blank&quot; href=&quot;https://discord.veil-project.com/&quot;&gt;&lt;span style=&quot;text-decoration: underline;&quot;&gt;Veil Discord server&lt;/span&gt;&lt;/a&gt;.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot;font-weight:600;&quot;&gt;Mining Proxy Setup&lt;/span&gt;&lt;br/&gt;The mining proxy supports &lt;strong&gt;solo mining&lt;/strong&gt; for the RandomX and ProgPoW algorithms. For setup instructions, visit the &lt;a target=&quot;_blank&quot; href=&quot;https://github.com/us77ipis/veil-node-stratum-proxy&quot;&gt;&lt;span style=&quot;text-decoration: underline;&quot;&gt;Veil Node Stratum Proxy GitHub page&lt;/span&gt;&lt;/a&gt;.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot;font-weight:600;&quot;&gt;Additional Resources&lt;/span&gt;&lt;br/&gt;For the latest mining instructions, join the conversation on the &lt;a target=&quot;_blank&quot; href=&quot;https://t.me/VEILProject&quot;&gt;&lt;span style=&quot;text-decoration: underline;&quot;&gt;Veil Telegram group&lt;/span&gt;&lt;/a&gt; or visit the mining channel on the &lt;a target=&quot;_blank&quot; href=&quot;https://discord.veil-project.com/&quot;&gt;&lt;span style=&quot;text-decoration: underline;&quot;&gt;Veil Discord server&lt;/span&gt;&lt;/a&gt;.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3890,10 +4294,8 @@ For the latest mining instructions, please visit the mining channel on the Veil 
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+22"/>
-        <source>“Anyone can earn veil through the Veil Bounty Program. A wide variety of tasks can be performed to earn veil, ranging from traditional bounty tasks, high reward contests, bug bounty, dev bounty, and adopting Veil as a merchant or service.
-
-For the latest information, please see the Official Veil Bounty Program thread on the BitcoinTalk forum.”					</source>
+        <location line="+21"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot;font-weight:600; text-decoration: underline;&quot;&gt;What is the VEIL bounty program?&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span&gt;&lt;br/&gt;The VEIL Bounty Program is no longer active, but anyone is welcome to contribute to the Veil Project. Contributions can include development, bug fixes, feature ideas, or other improvements. Most contributions will be rewarded with VEIL depending on the effort and impact of the work.&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span&gt;If you&apos;re interested in participating, please check the &lt;/span&gt;&lt;a target=&quot;_blank&quot; href=&quot;https://github.com/Veil-Project/veil/issues&quot;&gt;&lt;span style=&quot;text-decoration: underline;&quot;&gt;Veil GitHub Issues&lt;/span&gt;&lt;/a&gt;&lt;span&gt; page for open issues or ideas to work on. Your efforts could make a real difference in the project&apos;s future.&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span&gt;We encourage anyone who is passionate about privacy, decentralization, and cryptocurrency to join the Veil community and contribute.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -3905,7 +4307,7 @@ For the latest information, please see the Official Veil Bounty Program thread o
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+15"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600; text-decoration: underline;&quot;&gt;Unlocking/locking the wallet from within the GUI&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:400;&quot;&gt;At the bottom right of the Veil wallet GUI a padlock icon is displayed showing the current lock status of your wallet. Clicking the padlock when it shows the locked state will display a prompt asking you for your wallet password. If entered correctly, your wallet will be unlocked.&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;span style=&quot; font-weight:400;&quot;&gt;To lock your wallet again, click the now unlocked padlock icon.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3918,20 +4320,26 @@ For the latest information, please see the Official Veil Bounty Program thread o
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+130"/>
-        <source>Zerocoin minting</source>
+        <location line="+91"/>
+        <source>Zerocoin Minting</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+130"/>
-        <source>Select a Zerocoin denomination
-to have automatically minted by automint</source>
+        <location line="+109"/>
+        <source>AUTOMINTING is now OFF. 
+You can still mint with the debug console or to the right-&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+21"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;center&quot;&gt;Every 5 minutes the wallet will try to 
-&lt;br&gt;mint new zerocoins of the seleted denom&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <location line="+17"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;center&quot;&gt;To manually mint with debug console:
+&lt;br&gt;Settings Tab&gt;Advanced Options&gt;Console Tab&gt; mintzerocoin (denom)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p align=&quot;center&quot;&gt;Automint control setting has been given to 
+               &lt;br&gt;your Veil configuration file&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3955,70 +4363,197 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+7"/>
         <source>Automint full balance when it&apos;s possible</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+139"/>
+        <location line="+118"/>
         <source>Zerocoin balance</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+22"/>
         <source>0.00 Zerocoin veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+28"/>
         <source>Mintable basecoin</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+27"/>
-        <location line="+79"/>
-        <location line="+42"/>
+        <location line="+22"/>
+        <location line="+68"/>
+        <location line="+32"/>
         <source>0.00 veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-68"/>
+        <location line="-54"/>
         <source>Mintable CT</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+38"/>
         <source>Mintable RingCT</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+108"/>
-        <source>Mint Zerocoin Veil</source>
+        <location line="+110"/>
+        <source>Mint Zerocoin veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+39"/>
-        <source>Minting Zerocoin veil no longer anonymizes your veil's transaction history. To protect your transactions, it is strongly recommended you mint from RingCT balance.</source>
+        <location line="+35"/>
+        <source>Minting Zerocoin veil no longer anonymizes your veil&apos;s transaction history. To protect your transactions, it is strongly recommended you mint from RingCT balance.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+16"/>
+        <source>You need a minimum of %1 basecoin to mint zerocoin.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+38"/>
         <source>Enter amount</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+10"/>
         <source>Use basecoin</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+7"/>
         <source>Amount error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+41"/>
         <source>MINT</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../veil/settings/settingsminting.cpp" line="+32"/>
+        <source>Enter amount here (multiple of 10)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+122"/>
+        <source>Wallet Is Locked.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+31"/>
+        <source>Insufficient Balance</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Mint completed</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SettingsMintingAuto</name>
+    <message>
+        <location filename="../veil/forms/settingsmintingauto.ui" line="+14"/>
+        <source>Form</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <source>Select Zerocoin denominations to
+ be automatically minted.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+39"/>
+        <source>10</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+35"/>
+        <source>100</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+35"/>
+        <source>1000</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+35"/>
+        <source>100000</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+35"/>
+        <source>CANCEL</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>SAVE</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SettingsMintingManual</name>
+    <message>
+        <location filename="../veil/forms/settingsmintingmanual.ui" line="+14"/>
+        <source>Form</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+59"/>
+        <source>Zerocoin balance</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>0 Zerocoin veil</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+42"/>
+        <source>Convertable to Zerocoin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>50.738 veil</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+74"/>
+        <source>Mint Zerocoin veil</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+35"/>
+        <source>Minting Zerocoin veil anonymizes your Basecoin veil by removing transaction history, making transactions untraceable.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+48"/>
+        <source>Amount error</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Amount of Basecoin veil to mint into Zerocoin veil</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>CANCEL</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>SAVE</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4030,42 +4565,42 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+39"/>
         <source>Network</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+38"/>
         <source>Map port using UPnP</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+35"/>
         <source>Allow incoming connections</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+35"/>
         <source>Connect through SOCKS5 proxy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+67"/>
+        <location line="+59"/>
         <source>Proxy IP:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+82"/>
+        <location line="+63"/>
         <source>Port:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="+45"/>
         <source>CANCEL</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+20"/>
         <source>SAVE</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4078,32 +4613,32 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+36"/>
         <source>Preferences</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+76"/>
+        <location line="+67"/>
         <source>Launch Veil wallet on system startup</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+35"/>
         <source>Minimize to tray instead of taskbar</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+35"/>
         <source>Minimize with exit button</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+35"/>
         <source>CANCEL</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+20"/>
         <source>SAVE</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4126,22 +4661,22 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+68"/>
+        <location line="+58"/>
         <source>Restore from seed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+20"/>
         <source>Restore from file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+81"/>
+        <location line="+78"/>
         <source>CANCEL</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+20"/>
         <source>RESTORE</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4154,13 +4689,18 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+71"/>
+        <location line="+61"/>
         <source>Select file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+68"/>
+        <location line="+58"/>
         <source>Destination folder not available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../veil/settings/settingsrestorefile.cpp" line="+17"/>
+        <source>Enter password</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4172,7 +4712,7 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+44"/>
+        <location line="+40"/>
         <source>Enter your 24 word recovery phrase*</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4185,53 +4725,93 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+41"/>
         <source>Settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+109"/>
+        <location line="+96"/>
         <source>Backup Wallet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+41"/>
         <source>Change Password</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+40"/>
         <source>Unlock Wallet For Staking</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+16"/>
         <source>Staking</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+56"/>
+        <location line="+50"/>
         <source>Options </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+22"/>
         <source>Preferences</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+41"/>
         <source>Zerocoin Minting</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+41"/>
         <source>Frequently Asked Questions</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+41"/>
         <source>Advanced Options</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../veil/settings/settingswidget.cpp" line="+96"/>
+        <source>Wallet encrypted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Wallet not encrypted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Wallet locked</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Wallet not locked</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Wallet unlocked for staking</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Wallet not unlocked for staking</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+183"/>
+        <source>Encrypt wallet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Unlock wallet for staking</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -4257,7 +4837,7 @@ to have automatically minted by automint</source>
     </message>
     <message>
         <location line="+13"/>
-        <source>&amp;Sign message</source>
+        <source>&amp;Sign Message</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4314,27 +4894,32 @@ to have automatically minted by automint</source>
     </message>
     <message>
         <location line="+3"/>
-        <source>Sign &amp;message</source>
+        <source>Sign &amp;Message</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
-        <source>Reset all sign message fields</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
+        <location line="+17"/>
         <location line="+143"/>
-        <source>Clear &amp;all</source>
+        <source>Clear &amp;All</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="-84"/>
-        <source>&amp;Verify message</source>
+        <source>&amp;Verify Message</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+67"/>
+        <source>Verify &amp;Message</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-129"/>
+        <source>Reset all sign message fields</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+68"/>
         <source>Enter the receiver&apos;s address, message (ensure you copy line breaks, spaces, tabs, etc. exactly) and signature below to verify the message. Be careful not to read more into the signature than what is in the signed message itself, to avoid being tricked by a man-in-the-middle attack. Note that this only proves the signing party receives with the address, it cannot prove sendership of any transaction!</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4349,12 +4934,7 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+3"/>
-        <source>Verify &amp;message</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+14"/>
+        <location line="+17"/>
         <source>Reset all verify message fields</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4431,17 +5011,259 @@ to have automatically minted by automint</source>
     </message>
 </context>
 <context>
-    <name>SplashScreen</name>
+    <name>SnapshotDialog</name>
     <message>
-        <location filename="../networkstyle.cpp" line="+19"/>
-        <source>[testnet]</source>
+        <location filename="../snapshotdialog.cpp" line="+98"/>
+        <location line="+211"/>
+        <location line="+6"/>
+        <location line="+45"/>
+        <location line="+47"/>
+        <location line="+9"/>
+        <source>Blockchain snapshot</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-286"/>
+        <source>Sync from network</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Download snapshot</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Cancel download</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+55"/>
+        <source>A verified blockchain snapshot is available.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Downloading it gets this wallet running in well under an hour on a decent connection. Syncing everything from the network instead can take days.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Snapshot height: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Download size: %1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Free disk needed while setting up: %1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Free disk now: %1 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Every file is checked against the published checksums, and the node fully validates all new blocks from the snapshot onward. Wallets and keys are never touched.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Not enough free disk space for the snapshot. Free up %1 GB and restart, or sync from the network.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>An earlier download left %1 GB here, it will be resumed rather than started over.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Downloading...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Downloading (%1 of %2 GB)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Downloading: %1 of %2 GB (%3 of %4 parts done, %5 MB/s)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>about %1 h %2 min left</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>about %1 min left</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>under a minute left</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>All parts verified. Unpacking...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Unpacking the blockchain: %1 of %2 GB</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Unpacking the blockchain: %1 GB so far (it expands to more than it downloaded as)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Moving the blockchain into place...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Applying the snapshot failed: %1
+
+The wallet will sync from the network instead.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Snapshot applied. The wallet will now start and sync the remaining blocks from the network.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>If the wallet then spends a while on &quot;Rescanning...&quot;, let it finish. That is the wallet going through the chain to find your coins, it only happens once, and your funds are exactly where they were.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>the unpacked snapshot is missing its %1 folder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Stop the download? Everything fetched so far stays on disk and the next launch offers to resume it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Stopping...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>The snapshot download stopped: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>The %1 GB downloaded so far is kept, and the next launch offers to resume it. The wallet will sync from the network in the meantime.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>An earlier snapshot download is using %1 GB of disk. Keep it so it can be resumed later?</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>SnapshotDownloader</name>
+    <message>
+        <location filename="../snapshotdownloader.cpp" line="+85"/>
+        <location line="+254"/>
+        <source>cancelled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-203"/>
+        <source>could not reach GitHub to look up the snapshot: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>no testnet snapshot has been published yet</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>could not fetch the snapshot manifest: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <location line="+6"/>
+        <source>the snapshot manifest is malformed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>no manifest loaded</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>not enough free disk space: this needs about %1 GB free</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+61"/>
+        <source>cannot write to %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>cannot rewrite %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>disk write failed on %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>download interrupted on %1: %2, run this again to resume</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>%1 failed checksum verification, deleted it, run this again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+76"/>
+        <source>%1 is damaged on disk, deleted it, run this again to refetch it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>extraction failed: %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>SplashScreen</name>
     <message>
-        <location filename="../networkstyle.cpp" line="+21 "/>
+        <location filename="../networkstyle.cpp" line="+19"/>
+        <source>[testnet]</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>[devnet]</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4454,7 +5276,7 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+115"/>
+        <location line="+99"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; color:#ffffff;&quot;&gt;Loading..&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4467,7 +5289,7 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+76"/>
+        <location line="+57"/>
         <source>None</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4480,36 +5302,32 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+32"/>
         <source>Zerocoin</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+54"/>
-        <location line="+30"/>
+        <location line="+44"/>
+        <location line="+20"/>
+        <location line="+17"/>
         <source>0.00 veil</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-15"/>
+        <location line="-27"/>
         <source>RingCT &amp; CT</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+20"/>
         <source>Basecoin</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+12"/>
-        <source>0.00 veil</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>TrafficGraphWidget</name>
     <message>
-        <location filename="../trafficgraphwidget.cpp" line="+81"/>
+        <location filename="../trafficgraphwidget.cpp" line="+82"/>
         <source>KB/s</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4765,12 +5583,12 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+64"/>
-        <source>Transaction details</source>
+        <location line="+47"/>
+        <source>Transaction Details</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+82"/>
+        <location line="+69"/>
         <source>ID:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4780,7 +5598,12 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+13"/>
+        <source>View in explorer (opens in web browser)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+40"/>
         <source>Amount:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4790,7 +5613,7 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+63"/>
         <source>Sent to:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4800,7 +5623,7 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+63"/>
+        <location line="+49"/>
         <source>Inputs:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4810,7 +5633,7 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+43"/>
         <source>Fee:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4820,7 +5643,7 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+30"/>
         <source>Confirmations:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4830,7 +5653,7 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+30"/>
         <source>Size:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4840,13 +5663,13 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+30"/>
         <source>Date:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+43"/>
+        <location line="+37"/>
         <source>May 25, 2017</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4855,11 +5678,42 @@ to have automatically minted by automint</source>
         <source>Status:</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location line="+37"/>
+        <source>ComputeTime:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <location filename="../veil/transactiondetaildialog.cpp" line="+95"/>
+        <source>N/A</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../veil/transactiondetaildialog.cpp" line="-16"/>
+        <source>Unknown</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>%1 Bytes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>%1 milliseconds</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>%1 seconds</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>TransactionTableModel</name>
     <message>
-        <location filename="../transactiontablemodel.cpp" line="+226"/>
+        <location filename="../transactiontablemodel.cpp" line="+234"/>
         <source>Date</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4922,7 +5776,7 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+53"/>
         <source>Basecoin received with</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4988,36 +5842,41 @@ to have automatically minted by automint</source>
     </message>
     <message>
         <location line="+2"/>
-        <source>Converted Basecoin to CT</source>
+        <source>Converted Basecoin To CT</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Converted Basecoin to RingCT</source>
+        <source>Converted Basecoin To RingCT</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Converted CT to Basecoin</source>
+        <source>Converted CT To Basecoin</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Converted CT to RingCT</source>
+        <source>Converted CT To RingCT</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Converted RingCT to Basecoin</source>
+        <source>Converted RingCT To Basecoin</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Converted RingCT to CT</source>
+        <source>Converted RingCT To CT</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+18"/>
+        <source>Zerocoin Stake</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-16"/>
         <source>Converted Zerocoin to CT</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5057,12 +5916,7 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>Zerocoin stake</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+35"/>
+        <location line="+37"/>
         <source>watch-only</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5082,12 +5936,17 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+216"/>
+        <location line="+92"/>
+        <source>Unlock wallet to see hidden amount</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+131"/>
         <source>(no label)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+41"/>
         <source>Transaction status. Hover over this field to show number of confirmations.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5242,11 +6101,16 @@ to have automatically minted by automint</source>
     </message>
     <message>
         <location line="+193"/>
-        <source>Export transaction history</source>
+        <source>Export Transaction History</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+21"/>
+        <source>Exporting Failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-20"/>
         <source>Comma separated file (*.csv)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5287,22 +6151,17 @@ to have automatically minted by automint</source>
     </message>
     <message>
         <location line="+3"/>
-        <source>Exporting failed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
         <source>There was an error trying to save the transaction history to %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+4"/>
-        <source>Exporting successful</source>
+        <source>The transaction history was successfully saved to %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>The transaction history was successfully saved to %1.</source>
+        <source>Exporting Successful</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5324,18 +6183,18 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+49"/>
         <source>Select an option below
 </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+79"/>
+        <location line="+48"/>
         <source>Create wallet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="+28"/>
         <source>Restore wallet</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5348,32 +6207,32 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+65"/>
+        <location line="+58"/>
         <source>Select a language</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+90"/>
+        <location line="+55"/>
         <source>English</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="+28"/>
         <source>Spanish</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+56"/>
+        <location line="+25"/>
         <source>Portuguese</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+56"/>
+        <location line="+25"/>
         <source>Italian</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+56"/>
+        <location line="+25"/>
         <source>French</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5386,7 +6245,7 @@ to have automatically minted by automint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+73"/>
+        <location line="+70"/>
         <source>Write the 24-word seed phrase in the correct order
 and keep them safe and secret
 </source>
@@ -5423,14 +6282,14 @@ and keep them safe and secret
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+52"/>
         <source>Ensure your screen is not being watched
 or recorded before continuing
 </source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+30"/>
         <source>Reveal seed phrase</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5443,7 +6302,7 @@ or recorded before continuing
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+79"/>
+        <location line="+76"/>
         <source>Enter your 24-word recovery seed phrase in the correct 
 order to confirm your backup is accurate</source>
         <translation type="unfinished"></translation>
@@ -5479,7 +6338,7 @@ order to confirm your backup is accurate</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+46"/>
         <source>Ensure your screen is not being watched 
 or recorded before continuing
 </source>
@@ -5494,31 +6353,44 @@ or recorded before continuing
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+136"/>
+        <location line="+118"/>
         <source>Backup your recovery seed phrase</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+26"/>
         <source>Your 24-word seed phrase can 
 be used to restore your wallet.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+119"/>
+        <location line="+93"/>
         <source>BACK</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+71"/>
+        <location line="+47"/>
         <source>NEXT</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../veil/tutorialwidget.cpp" line="+172"/>
+        <source>Invalid mnemonic, please write the words on the same order as before</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>TxViewDelegate</name>
+    <message>
+        <location filename="../overviewpage.cpp" line="-261"/>
+        <source>Hidden</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
     <name>UnitDisplayStatusBarControl</name>
     <message>
-        <location filename="../bitcoingui.cpp" line="+156"/>
+        <location filename="../bitcoingui.cpp" line="+166"/>
         <source>Unit to show amounts in. Click to select another unit.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5531,28 +6403,33 @@ be used to restore your wallet.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+64"/>
-        <source>Unlock Wallet For Staking</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+29"/>
-        <source>Enter your password to turn on staking and automatic Zerocoin minting.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+82"/>
-        <source>Invalid password</source>
+        <location line="+51"/>
+        <source>Unlock wallet for staking</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+25"/>
+        <source>Enter your password to turn on staking and automatic Zerocoin minting.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+74"/>
+        <source>Invalid password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+22"/>
         <source>CANCEL</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+20"/>
         <source>UNLOCK</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../veil/unlockpassworddialog.cpp" line="+22"/>
+        <source>Enter password </source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -5564,8 +6441,8 @@ be used to restore your wallet.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+51"/>
-        <source>Edit address label</source>
+        <location line="+36"/>
+        <source>Edit Address Label</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5579,18 +6456,23 @@ be used to restore your wallet.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+45"/>
         <source>Error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+44"/>
+        <location line="+41"/>
         <source>CANCEL</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+23"/>
         <source>SAVE</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../veil/updateaddress.cpp" line="+38"/>
+        <source>Enter address label</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -5602,22 +6484,123 @@ be used to restore your wallet.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+95"/>
+        <location line="+106"/>
         <source>Staking</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+30"/>
-        <source>Precompute</source>
+        <location line="+31"/>
+        <source>100% synced</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
-        <source>100% Synced</source>
+        <location line="+23"/>
+        <source> Last block time:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../veil/veilstatusbar.cpp" line="+205"/>
+        <location line="+7"/>
+        <source>N/A</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>0</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../veil/veilstatusbar.cpp" line="+58"/>
+        <source>Height: </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <source>Staking Disabled while Syncing</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Unlock wallet for staking</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Staking Enabled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Enabling...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Staking requires %1 more confirmations</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>You need some zerocoin in order to stake</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Fetching zerocoin status...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Disabling...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Staking Disabled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <source>Wallet unlocked for staking</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Wallet not unlocked for staking</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Enabling staking - this may take a few minutes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Disabling staking - this may take a few minutes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <location line="+20"/>
+        <source>Wallet locked</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-18"/>
+        <source>Wallet not locked</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Wallet unlocked</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Wallet failed to unlock</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+59"/>
         <source>Wallet is locked for all transaction types.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5643,12 +6626,12 @@ be used to restore your wallet.</source>
 <context>
     <name>WalletModel</name>
     <message>
-        <location filename="../walletmodel.cpp" line="+312"/>
+        <location filename="../walletmodel.cpp" line="+319"/>
         <source>Send Coins</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+340"/>
+        <location line="+320"/>
         <location line="+39"/>
         <location line="+6"/>
         <source>Fee bump error</source>
@@ -5708,7 +6691,7 @@ be used to restore your wallet.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+233"/>
+        <location line="+260"/>
         <source>Backup Wallet</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5862,7 +6845,7 @@ be used to restore your wallet.</source>
     </message>
     <message>
         <location line="+2"/>
-        <source>This is a pre-release test build - use at your own risk! Do not use for mining or merchant applications.</source>
+        <source>This is a pre-release test build - use at your own risk - do not use for mining or merchant applications</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6598,6 +7581,16 @@ be used to restore your wallet.</source>
     <message>
         <location line="+1"/>
         <source>num_prefix_bits must be &lt;= 32.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>void</name>
+    <message>
+        <location filename="../veil/mainwindow.cpp" line="+131"/>
+        <location line="+2"/>
+        <location line="+2"/>
+        <source>0.00 VEIL</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
