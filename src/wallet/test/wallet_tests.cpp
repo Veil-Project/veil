@@ -13,6 +13,7 @@
 
 #include <consensus/validation.h>
 #include <rpc/server.h>
+#include <wallet/rpcwallet.h>
 #include <fs.h>
 #include <util/strencodings.h>
 #include <util/time.h>
@@ -326,6 +327,46 @@ BOOST_AUTO_TEST_CASE(exporttransactions_date_range_and_watchonly)
     BOOST_CHECK_THROW(Export({"*", path, "2020-06-16", "2020-06-15", "", "true"}), UniValue);
 
     RemoveWallet(wallet);
+}
+
+// #768: walletpassphrase's timeout is optional when unlocking for staking only
+// (the maximum), still required to unlock fully, and Bitcoin Core's
+// walletpassphrase "passphrase" timeout form unlocks fully.
+BOOST_AUTO_TEST_CASE(walletpassphrase_args)
+{
+    const int64_t nMax = 100000000;
+    auto Parse = [](const std::vector<std::string>& args, bool& fStaking, int64_t& nTime, std::string& error) {
+        return ParseWalletPassphraseArgs(RPCConvertValues("walletpassphrase", args), fStaking, nTime, error);
+    };
+    bool fStaking;
+    int64_t nTime;
+    std::string error;
+
+    BOOST_CHECK(Parse({"pass", "true"}, fStaking, nTime, error));
+    BOOST_CHECK(fStaking);
+    BOOST_CHECK_EQUAL(nTime, nMax);
+
+    BOOST_CHECK(Parse({"pass", "true", "600"}, fStaking, nTime, error));
+    BOOST_CHECK(fStaking);
+    BOOST_CHECK_EQUAL(nTime, 600);
+
+    BOOST_CHECK(Parse({"pass", "false", "60"}, fStaking, nTime, error));
+    BOOST_CHECK(!fStaking);
+    BOOST_CHECK_EQUAL(nTime, 60);
+
+    BOOST_CHECK(Parse({"pass", "false", "0"}, fStaking, nTime, error));
+    BOOST_CHECK_EQUAL(nTime, nMax);
+
+    BOOST_CHECK(!Parse({"pass", "false"}, fStaking, nTime, error));
+    BOOST_CHECK(error.find("timeout is required") != std::string::npos);
+
+    BOOST_CHECK(Parse({"pass", "60"}, fStaking, nTime, error));
+    BOOST_CHECK(!fStaking);
+    BOOST_CHECK_EQUAL(nTime, 60);
+
+    BOOST_CHECK(!Parse({"pass", "true", "-1"}, fStaking, nTime, error));
+    BOOST_CHECK(!Parse({"pass", "60", "60"}, fStaking, nTime, error));
+    BOOST_CHECK(!Parse({"pass"}, fStaking, nTime, error));
 }
 
 BOOST_AUTO_TEST_CASE(LoadReceiveRequests)

@@ -3926,6 +3926,54 @@ static void LockWallet(CWallet* pWallet)
     pWallet->LockWallet();
 }
 
+bool ParseWalletPassphraseArgs(const UniValue& params, bool& fUnlockForStakingOnly, int64_t& nSleepTime, std::string& strError)
+{
+    constexpr int64_t MAX_SLEEP_TIME = 100000000; // larger values trigger a macos/libevent bug?
+    fUnlockForStakingOnly = false;
+    nSleepTime = 0;
+    if (params.size() < 2 || params.size() > 3) {
+        strError = "walletpassphrase takes 2 or 3 arguments";
+        return false;
+    }
+    if (params[1].isNum()) {
+        // Bitcoin Core's form, walletpassphrase "passphrase" timeout: a full unlock.
+        if (params.size() != 2) {
+            strError = "unlockforstakingonly must be true or false";
+            return false;
+        }
+        nSleepTime = params[1].get_int64();
+    } else {
+        if (!params[1].isBool()) {
+            strError = "unlockforstakingonly must be true or false";
+            return false;
+        }
+        fUnlockForStakingOnly = params[1].get_bool();
+        if (params.size() == 3 && !params[2].isNull()) {
+            if (!params[2].isNum()) {
+                strError = "timeout must be a number";
+                return false;
+            }
+            nSleepTime = params[2].get_int64();
+        } else if (!fUnlockForStakingOnly) {
+            // A full unlock has no default: an unlimited one should be asked for.
+            strError = "timeout is required to unlock the wallet fully (0 for the maximum)";
+            return false;
+        }
+        // Unlocked for staking only without a timeout: the maximum, so staking
+        // doesn't stop when it runs out (#768).
+    }
+    // Timeout cannot be negative, otherwise it will relock immediately
+    if (nSleepTime < 0) {
+        strError = "Timeout cannot be negative.";
+        return false;
+    }
+    // Clamp timeout
+    if (!nSleepTime || (nSleepTime > MAX_SLEEP_TIME)) {
+        nSleepTime = MAX_SLEEP_TIME;
+    }
+    return true;
+}
+
 static UniValue walletpassphrase(const JSONRPCRequest& request)
 {
     std::shared_ptr<CWallet> const wallet = GetWalletForJSONRPCRequest(request);
@@ -3935,22 +3983,29 @@ static UniValue walletpassphrase(const JSONRPCRequest& request)
         return NullUniValue;
     }
 
-    if (request.fHelp || request.params.size() != 3) {
+    if (request.fHelp || request.params.size() < 2 || request.params.size() > 3) {
         throw std::runtime_error(
-            "walletpassphrase \"passphrase\" unlockforstakingonly timeout\n"
+            "walletpassphrase \"passphrase\" unlockforstakingonly ( timeout )\n"
             "\nStores the wallet decryption key in memory for 'timeout' seconds.\n"
             "This is needed prior to performing transactions related to private keys such as sending veil\n"
             "\nArguments:\n"
             "1. \"passphrase\"     (string, required) The wallet passphrase\n"
             "2. \"unlockforstakingonly\"     (bool, required) Unlock wallet only for staking transactions\n"
-            "3. timeout            (numeric, required) The time to keep the decryption key in seconds;\n"
-            "                                          Capped at 100000000 (~3 years). 0 sets max.\n"
+            "3. timeout            (numeric, required to unlock fully; optional for staking only) The time to keep\n"
+            "                                          the decryption key in seconds. Capped at 100000000 (~3 years).\n"
+            "                                          0, or leaving it out when unlocking for staking only, sets the maximum.\n"
             "\nNote:\n"
             "Issuing the walletpassphrase command while the wallet is already unlocked will set a new unlock\n"
             "time that overrides the old one.\n"
+            "Bitcoin Core's form, walletpassphrase \"passphrase\" timeout, unlocks the wallet fully.\n"
+            "\nTo keep the passphrase off the command line and out of the shell history, use veil-cli's\n"
+            "-stdinwalletpassphrase option: it reads the passphrase from standard input, without echoing it:\n"
+            "> veil-cli -stdinwalletpassphrase walletpassphrase true\n"
             "\nExamples:\n"
-            "\nUnlock the wallet for 60 seconds\n"
-            + HelpExampleCli("walletpassphrase", "\"my pass phrase\"  true 60") +
+            "\nUnlock the wallet for staking only, for the maximum time\n"
+            + HelpExampleCli("walletpassphrase", "\"my pass phrase\" true") +
+            "\nUnlock the wallet fully for 60 seconds\n"
+            + HelpExampleCli("walletpassphrase", "\"my pass phrase\" false 60") +
             "\nLock the wallet again (before 60 seconds)\n"
             + HelpExampleCli("walletlock", "") +
             "\nAs json rpc call\n"
@@ -3971,18 +4026,11 @@ static UniValue walletpassphrase(const JSONRPCRequest& request)
     // Alternately, find a way to make request.params[0] mlock()'d to begin with.
     strWalletPass = request.params[0].get_str().c_str();
 
-    bool fUnlockForStakingOnly = request.params[1].get_bool();
-
-    // Get the timeout
-    int64_t nSleepTime = request.params[2].get_int64();
-    // Timeout cannot be negative, otherwise it will relock immediately
-    if (nSleepTime < 0) {
-        throw JSONRPCError(RPC_INVALID_PARAMETER, "Timeout cannot be negative.");
-    }
-    // Clamp timeout
-    constexpr int64_t MAX_SLEEP_TIME = 100000000; // larger values trigger a macos/libevent bug?
-    if (!nSleepTime || (nSleepTime > MAX_SLEEP_TIME)) {
-        nSleepTime = MAX_SLEEP_TIME;
+    bool fUnlockForStakingOnly;
+    int64_t nSleepTime;
+    std::string strArgError;
+    if (!ParseWalletPassphraseArgs(request.params, fUnlockForStakingOnly, nSleepTime, strArgError)) {
+        throw JSONRPCError(RPC_INVALID_PARAMETER, strArgError);
     }
 
     if (strWalletPass.length() > 0)
@@ -3993,7 +4041,7 @@ static UniValue walletpassphrase(const JSONRPCRequest& request)
     }
     else
         throw std::runtime_error(
-            "walletpassphrase <passphrase> <timeout>\n"
+            "walletpassphrase <passphrase> <unlockforstakingonly> ( <timeout> )\n"
             "Stores the wallet decryption key in memory for <timeout> seconds.");
 
     pwallet->TopUpKeyPool();
