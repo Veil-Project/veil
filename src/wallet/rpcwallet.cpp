@@ -6682,7 +6682,7 @@ static const CRPCCommand commands[] =
     { "wallet",             "dumpprivkey",                      &dumpprivkey,                   {"address"}  },
     { "wallet",             "dumpwallet",                       &dumpwallet,                    {"filename"} },
     { "wallet",             "encryptwallet",                    &encryptwallet,                 {"passphrase"} },
-    { "wallet",             "exporttransactions",               &exporttransactions,            {"account", "filename", "start", "end", "transactions"} },
+    { "wallet",             "exporttransactions",               &exporttransactions,            {"dummy", "filename", "start", "end", "filter", "include_watchonly"} },
     { "wallet",             "getaddressinfo",                   &getaddressinfo,                {"address"} },
     { "wallet",             "getbalance",                       &getbalance,                    {"account|dummy","minconf","include_watchonly"} },
     { "wallet",             "getspendablebalance",              &getspendablebalance,           {} },
@@ -6751,7 +6751,7 @@ static const CRPCCommand commands[] =
     { "info",             "checkkeyimages",                      &checkkeyimages,                 {"key_images"} },
 
     { "generating",         "generate",                         &generate,                      {"nblocks","maxtries"} },
-    { "generating",         "generatecontinuous",               &generatecontinuous,            {"fGenerate"} },
+    { "generating",         "generatecontinuous",               &generatecontinuous,            {"fGenerate", "threads", "override"} },
 };
 
 void RegisterWalletRPCCommands(CRPCTable &t)
