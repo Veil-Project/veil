@@ -489,6 +489,23 @@ BOOST_AUTO_TEST_CASE(ringct_send_balance_right_without_rescan)
     MineMempool();
     BOOST_CHECK_EQUAL(AnonBalance(), nExpected);  // confirmed
 
+    // listtransactions and gettransaction (CWalletTx::GetAmounts): the fee of a
+    // RingCT send was reported as 0 and its change as a receive (#760). Only the
+    // 15 sent to ourselves is received here.
+    {
+        LOCK2(cs_main, wallet->cs_wallet);
+        const CWalletTx* pwtx = wallet->GetWalletTx(wtx.GetHash());
+        BOOST_REQUIRE(pwtx);
+        std::list<COutputEntry> listReceived, listSent;
+        CAmount nFeeListed = 0;
+        pwtx->GetAmounts(listReceived, listSent, nFeeListed, ISMINE_ALL);
+        BOOST_CHECK_EQUAL(nFeeListed, nFee);
+        CAmount nReceived = 0;
+        for (const COutputEntry& r : listReceived)
+            nReceived += r.amount;
+        BOOST_CHECK_EQUAL(nReceived, 15 * COIN);
+    }
+
     // rescanringctwallet looks the wallet's transactions up in the transaction
     // index, on by default.
     g_txindex = MakeUnique<TxIndex>(1 << 20, true);
