@@ -86,7 +86,7 @@ jobs:
       working-directory: ${{ env.SOURCE_ARTIFACT }}
     - name: Run unit tests
       # Every suite (#691). This job built them but ran none.
-      run: src/test/test_veil --catch_system_errors=no
+      run: src/test/test_veil --catch_system_errors=no --log_level=test_suite
       working-directory: ${{ env.SOURCE_ARTIFACT }}
     - name: Run Qt tests
       run: src/qt/test/test_veil-qt
@@ -608,7 +608,7 @@ jobs:
       # ASan does not instrument). This used to be a curated list of 30 suites
       # that passed at the time; all of them pass now (#691).
       run: >
-        src/test/test_veil --catch_system_errors=no --run_test='!randomx_tests'
+        src/test/test_veil --catch_system_errors=no --log_level=test_suite --run_test='!randomx_tests'
       working-directory: ${{ env.SOURCE_ARTIFACT }}
   build-macos-arm64-native:
     name: Native Build + Tests (macOS arm64)
@@ -697,7 +697,7 @@ jobs:
       # Every suite (#691; this was a curated list of 30). Native arm64 build,
       # which is not otherwise exercised (build-osx64 is cross-compiled from
       # Linux and runs no tests).
-      run: src/test/test_veil --catch_system_errors=no
+      run: src/test/test_veil --catch_system_errors=no --log_level=test_suite
     - name: Run Qt tests
       run: src/qt/test/test_veil-qt
     - name: Verify daemon binaries need only macOS libraries and no OpenSSL
