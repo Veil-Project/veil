@@ -1603,6 +1603,28 @@ int CreateOutput(OUTPUT_PTR<CTxOutBase> &txbout, CTempRecipient &r, std::string 
     return 0;
 }
 
+// AddCTData never makes a range proof longer than this; it signs into a buffer of
+// this size.
+static const size_t RANGEPROOF_MAX_SIZE = 5134;
+
+// The fee is worked out on a draft transaction, but one blinded output's range
+// proof is built again once the fee is settled: the change or, for CT inputs without
+// change, the last blinded output. Its parameters are picked partly at random
+// (SelectRangeProofParameters), so the final proof can be bigger than the draft's,
+// and the fee then falls just short of the relay minimum (#985). Count that proof at
+// its largest possible size when sizing the fee.
+static unsigned int RebuiltRangeProofHeadroom(const CMutableTransaction &tx, const std::vector<CTempRecipient> &vecSend, int nRebuiltPos)
+{
+    if (nRebuiltPos < 0 || nRebuiltPos >= (int)vecSend.size())
+        return 0;
+    const CTempRecipient &r = vecSend[nRebuiltPos];
+    if ((r.nType != OUTPUT_CT && r.nType != OUTPUT_RINGCT) || r.n < 0 || r.n >= (int)tx.vpout.size())
+        return 0;
+    const std::vector<uint8_t> *pvRangeproof = tx.vpout[r.n]->GetPRangeproof();
+    const size_t nHave = pvRangeproof ? pvRangeproof->size() : 0;
+    return nHave < RANGEPROOF_MAX_SIZE ? RANGEPROOF_MAX_SIZE - nHave : 0;
+}
+
 bool AnonWallet::AddCTData(CTxOutBase *txout, CTempRecipient &r, std::string &sError)
 {
     secp256k1_pedersen_commitment *pCommitment = txout->GetPCommitment();
@@ -1639,7 +1661,7 @@ bool AnonWallet::AddCTData(CTxOutBase *txout, CTempRecipient &r, std::string &sE
     const char *message = r.sNarration.c_str();
     size_t mlen = strlen(message);
 
-    size_t nRangeProofLen = 5134;
+    size_t nRangeProofLen = RANGEPROOF_MAX_SIZE;
     pvRangeproof->resize(nRangeProofLen);
 
     uint64_t min_value = 0;
@@ -2736,7 +2758,13 @@ int AnonWallet::AddBlindedInputs_Inner(CWalletTx &wtx, CTransactionRecord &rtx, 
                 nIn++;
             }
 
-            nBytes = GetVirtualTransactionSize(txNew);
+            // The output rebuilt below: the change if there is one, else the last blinded.
+            int nRebuiltPos = nChangePosInOut;
+            for (size_t i = 0; nChangePosInOut == -1 && i < vecSend.size(); ++i) {
+                if (vecSend[i].nType == OUTPUT_CT || vecSend[i].nType == OUTPUT_RINGCT)
+                    nRebuiltPos = i;
+            }
+            nBytes = GetVirtualTransactionSize(txNew) + RebuiltRangeProofHeadroom(txNew, vecSend, nRebuiltPos);
 
             nFeeNeeded = GetMinimumFee(*pwalletParent, nBytes, *coinControl, ::mempool, ::feeEstimator, &feeCalc);
             if (nFeeZerocoin != 0)
@@ -3433,6 +3461,26 @@ bool AnonWallet::GetKeyImage(
         // Double check key image is not used... todo, this should not be done here and is result of bad state
         uint256 txhashKI;
         auto ki = *((CCmpPubKey*)&vKeyImages[k*33]);
+        // An input a mempool transaction already spends: the mempool would
+        // refuse this one with keyimage-already-known (#986). Mark the output
+        // pending spend, so the next attempt picks other inputs.
+        if (mempool.HaveKeyImage(ki, txhashKI)) {
+            AnonWalletDB wdb(*walletDatabase);
+            COutPoint out;
+            if (wdb.ReadAnonKeyImage(ki, out)) {
+                auto mi = mapRecords.find(out.hash);
+                if (mi != mapRecords.end()) {
+                    COutputRecord* pout = mi->second.GetOutput(out.n);
+                    if (pout) {
+                        pout->MarkPendingSpend(true);
+                        SaveRecord(out.hash, mi->second);
+                    }
+                }
+            }
+            sError = strprintf("Input %s is already being spent by mempool transaction %s. Try again; it won't be picked next time.",
+                               out.ToString(), txhashKI.ToString());
+            return error("%s: %s", __func__, sError);
+        }
         if (pblocktree->ReadRCTKeyImage(ki, txhashKI)) {
             AnonWalletDB wdb(*walletDatabase);
             COutPoint out;
@@ -3754,7 +3802,7 @@ bool AnonWallet::AddAnonInputs_Inner(CWalletTx &wtx, CTransactionRecord &rtx, st
                 break;
             }
 
-            nBytes = GetVirtualTransactionSize(txNew);
+            nBytes = GetVirtualTransactionSize(txNew) + RebuiltRangeProofHeadroom(txNew, vecSend, nChangePosInOut);
 
             nFeeNeeded = GetMinimumFee(*pwalletParent, nBytes, *coinControl, ::mempool, ::feeEstimator, &feeCalc);
             if (nFeeZerocoin)
@@ -5231,9 +5279,29 @@ void AnonWallet::RescanWallet()
 
         int nHeightTx = 0;
         bool isTransactionInChain = IsTransactionInChain(txid, nHeightTx, Params().GetConsensus());
+
+        // Without -txindex, IsTransactionInChain only finds a confirmed
+        // transaction while one of its outputs is unspent, so a confirmed
+        // record whose outputs were all spent looked like one that never made
+        // it into a block and was erased below once 20 minutes old. The record
+        // knows its own block: trust it when that block is in the active chain,
+        // and read the transaction from it.
+        CBlockIndex* pindexRecord = nullptr;
+        if (!txrecord->HashUnset()) {
+            CBlockIndex* pindex = LookupBlockIndex(txrecord->blockHash);
+            if (pindex && chainActive.Contains(pindex)) {
+                pindexRecord = pindex;
+                isTransactionInChain = true;
+            }
+        }
+
         if (!isTransactionInChain) {
             //This particular transaction never made it into the chain. If it is a certain amount of time old, delete it.
-            if (GetTime() - txrecord->nTimeReceived > 60*20) {
+            // Not while it is still in the mempool, though: a transaction can
+            // wait there longer than 20 minutes, and erasing it marked its
+            // inputs unspent, so the next send picked them again and was
+            // refused with keyimage-already-known (#986).
+            if (GetTime() - txrecord->nTimeReceived > 60*20 && !mempool.exists(txid)) {
                 //20 minutes too old?
                 for (auto input : txrecord->vin) {
                     //If the input is marked as spent because of this tx, then unmark
@@ -5262,7 +5330,7 @@ void AnonWallet::RescanWallet()
         // Check outputs for inconsistencies
         CTransactionRef txRef;
         uint256 hashBlock;
-        if (!GetTransaction(txid, txRef, Params().GetConsensus(), hashBlock, true))
+        if (!GetTransaction(txid, txRef, Params().GetConsensus(), hashBlock, true, pindexRecord))
             return;
 
         bool transactionUpdated = false;
