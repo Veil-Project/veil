@@ -110,6 +110,9 @@ public:
     //! Return whether wallet has private key.
     virtual bool isSpendable(const CTxDestination& dest) = 0;
 
+    //! Is this one of the wallet's own (spendable, not watch-only) stealth addresses?
+    virtual bool isOwnStealthAddress(const CTxDestination& dest) = 0;
+
     virtual std::string mintZerocoin(CAmount nValue, std::vector<CDeterministicMint>& vDMints, OutputTypes inputtype,
             const CCoinControl* coinControl) = 0;
 
