@@ -256,6 +256,11 @@ private:
 };
 
 bool GenerateActive();
+/** Whether the stake miner should wait (and retry later) instead of trying to stake.
+ *  It waits during initial block download, without peers, and below the PoS start
+ *  height, unless -genoverride is set. A chain that has had no block for a while is
+ *  not a reason to wait: that is exactly when a stake is needed (#957). */
+bool ShouldStakingWait(bool fGenOverride, bool fInitialBlockDownload, size_t nPeers, int nHeight, int nHeightPoSStart);
 void setGenerate(bool fGenerate);
 
 /** Modify the extranonce in a block */
