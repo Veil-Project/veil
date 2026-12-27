@@ -306,6 +306,8 @@ void SendCoinsDialog::PrepareTransaction()
 
 void SendCoinsDialog::PrepareTransactionFinished()
 {
+    if (m_generatingBox)
+        m_generatingBox->close();
     SetTransactionLabelState(TxPrepState::WAITING_USER);
 
     // process prepareStatus and on error generate message shown to user
@@ -510,9 +512,16 @@ void SendCoinsDialog::on_sendButton_clicked()
 
     //Show a message box that says transaction is being generated
     SetTransactionLabelState(TxPrepState::GENERATING);
-    QMessageBox::information(this, tr("Transaction Is Being Generated"),
+    // Not modal, and closed when preparing ends: a failure is reported in a
+    // toast that hides after a few seconds, and while this box waited for OK
+    // the toast came and went behind it, so the send seemed to fail silently.
+    if (m_generatingBox)
+        m_generatingBox->close();
+    m_generatingBox = new QMessageBox(QMessageBox::Information, tr("Transaction Is Being Generated"),
             tr("The transaction is now being generated. A confirmation window will pop up when the transaction is ready to be sent."),
-            QMessageBox::Ok);
+            QMessageBox::Ok, this);
+    m_generatingBox->setAttribute(Qt::WA_DeleteOnClose);
+    m_generatingBox->open();
 }
 
 void SendCoinsDialog::clear()
