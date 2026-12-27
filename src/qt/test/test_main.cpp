@@ -10,6 +10,9 @@
 #include <qt/test/rpcnestedtests.h>
 #include <util/system.h>
 #include <qt/test/uritests.h>
+#ifdef ENABLE_WALLET
+#include <qt/test/sendcoinsmessagetests.h>
+#endif
 #include <qt/test/compattests.h>
 
 #ifdef ENABLE_WALLET
@@ -99,6 +102,10 @@ int main(int argc, char *argv[])
         }
         AddressBookTests test6;
         if (QTest::qExec(&test6) != 0) {
+            fInvalid = true;
+        }
+        SendCoinsMessageTests test7;
+        if (QTest::qExec(&test7) != 0) {
             fInvalid = true;
         }
     }

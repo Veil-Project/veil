@@ -135,7 +135,8 @@ public:
         TransactionCommitFailed,
         AbsurdFee,
         PaymentRequestExpired,
-        ZerocoinSpendFail
+        ZerocoinSpendFail,
+        RingCTNeedsMoreNetworkOutputs // RingCT can't be spent yet and CT doesn't cover it
     };
 
     enum EncryptionStatus
