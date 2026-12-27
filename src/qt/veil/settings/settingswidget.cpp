@@ -93,16 +93,16 @@ void SettingsWidget::onCheckStakingClicked(bool res) {
             if(walletModel->getEncryptionStatus() == WalletModel::Unencrypted){
                 if (mainWindow->getGUI()->encryptWallet(true)){
                     // This closes the wallet..
-                    openToastDialog("Wallet encrypted", mainWindow->getGUI());
+                    openToastDialog(tr("Wallet encrypted"), mainWindow->getGUI());
                 }else{
-                    openToastDialog("Wallet not encrypted", mainWindow->getGUI());
+                    openToastDialog(tr("Wallet not encrypted"), mainWindow->getGUI());
                     error = true;
                 }
             }else if (walletModel->getEncryptionStatus() != WalletModel::Locked){
                 if (walletModel->setWalletLocked(true, false)){
-                    openToastDialog("Wallet locked", mainWindow->getGUI());
+                    openToastDialog(tr("Wallet locked"), mainWindow->getGUI());
                 }else{
-                    openToastDialog("Wallet not locked", mainWindow->getGUI());
+                    openToastDialog(tr("Wallet not locked"), mainWindow->getGUI());
                     error = true;
                 }
             }else{
@@ -112,9 +112,9 @@ void SettingsWidget::onCheckStakingClicked(bool res) {
             mainWindow->getGUI()->showHide(true);
             UnlockPasswordDialog *dialog = new UnlockPasswordDialog(/*fUnlockForStakingOnly*/true, mainWindow->getWalletModel(), mainWindow->getGUI());
             if(openDialogWithOpaqueBackground(dialog, mainWindow->getGUI(), 4)){
-                openToastDialog("Wallet unlocked for staking", mainWindow->getGUI());
+                openToastDialog(tr("Wallet unlocked for staking"), mainWindow->getGUI());
             }else{
-                openToastDialog("Wallet not unlocked for staking", mainWindow->getGUI());
+                openToastDialog(tr("Wallet not unlocked for staking"), mainWindow->getGUI());
                 error = true;
             }
         }
@@ -297,11 +297,11 @@ void SettingsWidget::setWalletModel(WalletModel *model){
 
 void SettingsWidget::updateStakingCheckboxStatus(){
     if(walletModel->getEncryptionStatus() == WalletModel::Unencrypted){
-        ui->labelStacking->setText("Encrypt wallet");
+        ui->labelStacking->setText(tr("Encrypt wallet"));
         ui->labelStacking->setProperty("cssClass" , "btn-text-settings");
         ui->checkBoxStaking->setVisible(false);
     }else{
-        ui->labelStacking->setText("Unlock wallet for staking");
+        ui->labelStacking->setText(tr("Unlock wallet for staking"));
         ui->checkBoxStaking->setVisible(true);
     }
 }

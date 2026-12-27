@@ -19,7 +19,7 @@ UnlockPasswordDialog::UnlockPasswordDialog(bool fForStakingOnly, WalletModel* mo
     ui->labelTitle->setProperty("cssClass" , "title-dialog");
     ui->btnUnlock->setProperty("cssClass" , "btn-text-primary");
     ui->btnCancel->setProperty("cssClass" , "btn-text-primary-inactive");
-    ui->editPassword->setPlaceholderText("Enter password ");
+    ui->editPassword->setPlaceholderText(tr("Enter password "));
     ui->editPassword->setAttribute(Qt::WA_MacShowFocusRect, 0);
     ui->editPassword->setProperty("cssClass" , "edit-primary");
     connect(ui->btnCancel,SIGNAL(clicked()),this, SLOT(onEscapeClicked()));

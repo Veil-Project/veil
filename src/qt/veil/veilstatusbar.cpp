@@ -92,31 +92,31 @@ void VeilStatusBar::setStakingText() {
     WalletModel::EncryptionStatus eStatus = this->walletModel->getEncryptionStatus();
 
     if (syncFlag){
-    	ui->checkStaking->setText("Staking Disabled while Syncing");
+    	ui->checkStaking->setText(tr("Staking Disabled while Syncing"));
     	ui->checkStaking->setStyleSheet(toggleOffGrey);
     }else if (WalletModel::Locked == eStatus) {
-        ui->checkStaking->setText("Unlock wallet for Staking");
+        ui->checkStaking->setText(tr("Unlock wallet for staking"));
         ui->checkStaking->setStyleSheet(toggleOffGrey);
     }else if (this->walletModel->isStakingEnabled()) {
 		if (fStakingActive) {
-			ui->checkStaking->setText("Staking Enabled");
+			ui->checkStaking->setText(tr("Staking Enabled"));
 			ui->checkStaking->setStyleSheet(toggleOnBlue);
 		}else{
 			CAmount confirmationsRemaining = StakingConfirmationsRemaining(pwallet);
 			if (confirmationsRemaining >= 0) {
 				if (confirmationsRemaining == 0) {
 					stakingTextUpdateTimer->start(5000);
-					ui->checkStaking->setText("Enabling...");
+					ui->checkStaking->setText(tr("Enabling..."));
 				}else{
 					QString str;
 					LogPrintf("%s: Waiting on %d confirmations for staking\n", __func__, confirmationsRemaining);
-					ui->checkStaking->setText("Staking requires " + str.setNum(confirmationsRemaining) + " more confirmations");
+					ui->checkStaking->setText(tr("Staking requires %1 more confirmations").arg(confirmationsRemaining));
 				}
 			}else{
 				if (confirmationsRemaining == -1) {
-					ui->checkStaking->setText("You need some zerocoin in order to stake");
+					ui->checkStaking->setText(tr("You need some zerocoin in order to stake"));
 				}else if (confirmationsRemaining == -2) {
-					ui->checkStaking->setText("Fetching zerocoin status...");
+					ui->checkStaking->setText(tr("Fetching zerocoin status..."));
 				}
 			}
 			ui->checkStaking->setStyleSheet(toggleOnGrey);
@@ -124,10 +124,10 @@ void VeilStatusBar::setStakingText() {
     }else{
 		if (fStakingActive) {
 			stakingTextUpdateTimer->start(5000);
-			ui->checkStaking->setText("Disabling...");
+			ui->checkStaking->setText(tr("Disabling..."));
 			ui->checkStaking->setStyleSheet(toggleOffBlue);
 		}else{
-			ui->checkStaking->setText("Staking Disabled");
+			ui->checkStaking->setText(tr("Staking Disabled"));
 			ui->checkStaking->setStyleSheet(toggleOffGrey);
 		}
     }
@@ -163,20 +163,20 @@ void VeilStatusBar::onCheckStakingClicked(bool res) {
 		mainWindow->showHide(true);
 		UnlockPasswordDialog *dialog = new UnlockPasswordDialog(/*fUnlockForStakingOnly*/true, this->walletModel, mainWindow);
 		if(openDialogWithOpaqueBackground(dialog, mainWindow, 4)){
-			openToastDialog("Wallet unlocked for staking", mainWindow);
+			openToastDialog(tr("Wallet unlocked for staking"), mainWindow);
 		}else{
-			openToastDialog("Wallet not unlocked for staking", mainWindow);
+			openToastDialog(tr("Wallet not unlocked for staking"), mainWindow);
 		}
 	}else{
 		if(!this->walletModel->isStakingEnabled()){
 			this->walletModel->setStakingEnabled(true);
 			mainWindow->updateWalletStatus();
-			openToastDialog("Enabling staking - this may take a few minutes", mainWindow);
+			openToastDialog(tr("Enabling staking - this may take a few minutes"), mainWindow);
 			setStakingText();
 		}else {
 			this->walletModel->setStakingEnabled(false);
 			mainWindow->updateWalletStatus();
-			openToastDialog("Disabling staking - this may take a few minutes", mainWindow);
+			openToastDialog(tr("Disabling staking - this may take a few minutes"), mainWindow);
 			setStakingText();
 		}
 	}
@@ -191,9 +191,9 @@ void VeilStatusBar::onBtnLockClicked()
     if(walletModel->getEncryptionStatus() == WalletModel::Unlocked || walletModel->getEncryptionStatus() == WalletModel::UnlockedForStakingOnly){
         if (walletModel->setWalletLocked(true, false)){
             ui->btnLock->setIcon(QIcon(":/icons/ic-locked-png"));
-            openToastDialog("Wallet locked", mainWindow);
+            openToastDialog(tr("Wallet locked"), mainWindow);
         }else{
-            openToastDialog("Wallet not locked", mainWindow);
+            openToastDialog(tr("Wallet not locked"), mainWindow);
         }
     }else{
         bool isLocked = walletModel->getEncryptionStatus() == WalletModel::Locked;
@@ -204,14 +204,14 @@ void VeilStatusBar::onBtnLockClicked()
             if (openDialogWithOpaqueBackground(unlockPasswordDialog, mainWindow, 4)) {
                 mainWindow->updateWalletStatus();
                 ui->btnLock->setIcon(QIcon(":/icons/ic-unlocked-png"));
-                openToastDialog("Wallet unlocked", mainWindow);
+                openToastDialog(tr("Wallet unlocked"), mainWindow);
             } else {
-                openToastDialog("Wallet failed to unlock", mainWindow);
+                openToastDialog(tr("Wallet failed to unlock"), mainWindow);
             }
         } else {
             if(mainWindow->encryptWallet(true)){
                 ui->btnLock->setIcon(QIcon(":/icons/ic-locked-png"));
-                openToastDialog("Wallet locked", mainWindow);
+                openToastDialog(tr("Wallet locked"), mainWindow);
             }
         }
 

@@ -14,7 +14,7 @@ SettingsRestoreFile::SettingsRestoreFile(SettingsRestore *_parent, QWidget* widg
     parent(_parent)
 {
     ui->setupUi(this);
-    ui->editPassword->setPlaceholderText("Enter password");
+    ui->editPassword->setPlaceholderText(tr("Enter password"));
     ui->editPassword->setAttribute(Qt::WA_MacShowFocusRect, 0);
 
     connect(ui->btnFolder, SIGNAL(clicked()), this, SLOT(onRestoreClicked()));

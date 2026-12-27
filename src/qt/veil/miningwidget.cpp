@@ -75,19 +75,19 @@ MiningWidget::~MiningWidget()
 
 void MiningWidget::onUpdateAlgorithm() {
     if (mineOn) {
-        openToastDialog(QString::fromStdString("Mining must be stopped to change algorithm!"), mainWindow->getGUI());
+        openToastDialog(tr("Mining must be stopped to change algorithm!"), mainWindow->getGUI());
     } else {
         currentMiningAlgo = ui->cmbAlgoSelect->currentIndex(); 
         std::string algoStr = GetMiningType(currentMiningAlgo, false, false);
         bool setAlgoResult = SetMiningAlgorithm(algoStr); 
 
         if (setAlgoResult) {
-            openToastDialog(QString::fromStdString("Algorithm Switch Success!"), mainWindow->getGUI());
-            ui->lblCurrentAlgo->setText("Currently mining: " + ui->cmbAlgoSelect->itemText(currentMiningAlgo));
+            openToastDialog(tr("Algorithm Switch Success!"), mainWindow->getGUI());
+            ui->lblCurrentAlgo->setText(tr("Currently mining: %1").arg(ui->cmbAlgoSelect->itemText(currentMiningAlgo)));
             // Restart the "blocks found this session" count for the new algorithm.
             nSessionBlocksBaseline = GetSessionBlocksFound();
         } else {
-            openToastDialog(QString::fromStdString("Algorithm Switch Failed!"), mainWindow->getGUI());
+            openToastDialog(tr("Algorithm Switch Failed!"), mainWindow->getGUI());
         }
 
         setThreadSelectionValues(currentMiningAlgo);
@@ -102,7 +102,7 @@ void MiningWidget::onToggleMiningActive() {
 
     //throw an error if no script was provided
     if (!coinbase_script || coinbase_script->reserveScript.empty()) {
-       openToastDialog("No coinbase script available", mainWindow->getGUI());
+       openToastDialog(tr("No coinbase script available"), mainWindow->getGUI());
        return;
     }
 
@@ -115,7 +115,7 @@ void MiningWidget::onToggleMiningActive() {
             openToastDialog(QString("SHA256D limited to %1 threads").arg(maxThreads), mainWindow->getGUI());
 
         if ((nAlgo == MINE_RANDOMX) && (nThreads < 4)) {
-            openToastDialog(QString::fromStdString("RandomX must be at least 4 threads"), mainWindow->getGUI());
+            openToastDialog(tr("RandomX must be at least 4 threads"), mainWindow->getGUI());
             //sWarning = "RandomX must be at least 4 threads";
             // Note this changes the nThreads input, for accuracy of the result
             // message, So this check needs to be below the threads check above
@@ -125,7 +125,7 @@ void MiningWidget::onToggleMiningActive() {
 
         if (RECMAX < nThreads) { 
             QMessageBox threadWarningBox;
-            threadWarningBox.setText("You have selected more threads than is recommended.");
+            threadWarningBox.setText(tr("You have selected more threads than is recommended."));
             threadWarningBox.setInformativeText("Do you want to proceed?");
             threadWarningBox.setStandardButtons(QMessageBox::Yes| QMessageBox::Cancel);
             threadWarningBox.setIcon(QMessageBox::Warning);
@@ -149,9 +149,9 @@ void MiningWidget::updateMiningFields() {
     setMineActiveTxt(mineOn);
 
     if (mineOn && IsBuildingMinerDataset()) {
-        ui->lblMineActive->setText("Preparing mining dataset...");
+        ui->lblMineActive->setText(tr("Preparing mining dataset..."));
         ui->lblMineActive->setStyleSheet("QLabel{color:#b8860b;}");
-        ui->lblHashRate->setText("Please wait");
+        ui->lblHashRate->setText(tr("Please wait"));
     } else {
         ui->lblHashRate->setText(mineOn ? QString("Mining at %1").arg(formatHashRate(GetRecentHashSpeed()))
                                         : QString("Not mining"));
@@ -273,7 +273,7 @@ void MiningWidget::setThreadSelectionValues(int algo) {
 
     ui->lblMaxThreadsAvailable->setText(QString::number(maxThreads));
     ui->numThreads->setRange(minThreads, maxThreads);
-    ui->lblCurrentAlgo->setText("Currently mining: " + ui->cmbAlgoSelect->itemText(algo));
+    ui->lblCurrentAlgo->setText(tr("Currently mining: %1").arg(ui->cmbAlgoSelect->itemText(algo)));
     ui->chkProgPowDag->setVisible(MINE_PROGPOW == algo);
 
     onChangeNumberOfThreads(ui->numThreads->text().toInt());
@@ -282,9 +282,9 @@ void MiningWidget::setThreadSelectionValues(int algo) {
 void MiningWidget::onToggleProgPowDag(bool fChecked) {
     SetProgPowFullDataset(fChecked);
     if (fChecked && mineOn && currentMiningAlgo == MINE_PROGPOW)
-        openToastDialog("Building the DAG now, hashing pauses until it is ready", mainWindow->getGUI());
+        openToastDialog(tr("Building the DAG now, hashing pauses until it is ready"), mainWindow->getGUI());
     else if (!fChecked && mineOn && currentMiningAlgo == MINE_PROGPOW)
-        openToastDialog("Switching to light mining on the next round", mainWindow->getGUI());
+        openToastDialog(tr("Switching to light mining on the next round"), mainWindow->getGUI());
 }
 
 void MiningWidget::onUseMaxThreads() {
