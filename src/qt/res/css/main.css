@@ -179,9 +179,19 @@ QTableView {
     border: none;
     padding: 0em 0em;
 }
-QHeaderView::section {background-color: transparent;}
-QHeaderView {background-color: transparent;}
-QTableCornerButton::section {background-color: transparent;}
+/* A transparent header has nothing painted under it with Qt's Fusion style
+   (the default on Linux), so it came out black with its text unreadable
+   (#744). Give it a colour of its own. */
+QHeaderView::section {
+    background-color: #ffffff;
+    color: #707070;
+    border: none;
+    border-right: 1px solid #e6e6e6;
+    border-bottom: 1px solid #e6e6e6;
+    padding: 4px;
+}
+QHeaderView {background-color: #ffffff;}
+QTableCornerButton::section {background-color: #ffffff; border: none;}
 
 /* Works for both QListView and QListWidget */
 QListView::item {
@@ -2406,6 +2416,7 @@ QWidget#Balance QPushButton#pushButton {
 /** btnBalance */
 QWidget#Balance QPushButton#btnBalance {
     background-color:transparent;
+    border:none;
 }
 
 /** labelBalance */
@@ -2426,6 +2437,7 @@ QWidget#Balance QLabel#label {
 QWidget#Balance QPushButton#btnUnconfirmed {
     background-color:transparent;
     color: #707070;
+    border:none;
 }
 
 /** labelUnconfirmed */
@@ -2438,6 +2450,7 @@ QWidget#Balance QLabel#labelUnconfirmed {
 QWidget#Balance QPushButton#btnImmature {
     background-color:transparent;
     color: #707070;
+    border:none;
 }
 
 /** labelImmature */
@@ -2467,6 +2480,7 @@ QWidget#Balance QLabel#labelReceive {
 /** copyAddress */
 QWidget#Balance QPushButton#copyAddress {
     background-color: transparent;
+    border:none;
 }
 
 /** labelAddress */
