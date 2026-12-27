@@ -108,6 +108,18 @@ QCheckBox[cssClass~="btn-check"]:checked{
     color:#105aef;
 }
 
+/* The native unchecked box is drawn black on the black background, so the
+   unticked state was invisible. The ticked state keeps the native look. */
+QCheckBox[cssClass~="btn-check"]::indicator:unchecked{
+    width:12px;
+    height:12px;
+    border:1px solid #bababa;
+    border-radius:3px;
+    background-color:transparent;
+    /* match the native box's spacing, so the label doesn't shift when ticked */
+    margin-right:4px;
+}
+
 QRadioButton[cssClass~="btn-radio"]{
     color:#bababa;
     font-size:18px;
@@ -1356,6 +1368,9 @@ QDialog#SendCoinsDialog {
 QDialog#SendCoinsDialog QLineEdit#lineEditCoinControlChange {
     color: #bababa;
     background-color: transparent;
+}
+QDialog#SendCoinsDialog QLineEdit#lineEditCoinControlChange:disabled {
+    color: #5c5c5c;
 }
 QDialog#SendCoinsDialog QLabel#labelCoinControlChangeLabel {
     color: #bababa;
