@@ -617,6 +617,16 @@ jobs:
       run: >
         src/test/test_veil --catch_system_errors=no --log_level=test_suite --run_test='!randomx_tests'
       working-directory: ${{ env.SOURCE_ARTIFACT }}
+  lint:
+    name: Lint
+    runs-on: ubuntu-22.04
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v5.0.0
+    - name: Every option the code reads is registered
+      # An unregistered option is refused at startup and ignored in veil.conf
+      # (-multitx, -watchonlycache and -watchonlycheckpoints went unusable).
+      run: python3 test/lint/check-doc.py
   build-macos-arm64-native:
     name: Native Build + Tests (macOS arm64)
     runs-on: macos-15

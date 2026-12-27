@@ -318,6 +318,10 @@ if test x$use_sanitizers != x; then
 fi
 
 ERROR_CXXFLAGS=
+dnl Always an error: a function that returns a value but can reach its end without
+dnl one is undefined behaviour, and it crashed the x86 Linux unit tests
+dnl (libzerocoin_tests) while only warning everywhere else.
+AX_CHECK_COMPILE_FLAG([-Werror=return-type],[ERROR_CXXFLAGS="$ERROR_CXXFLAGS -Werror=return-type"],,[[$CXXFLAG_WERROR]])
 if test "x$enable_werror" = "xyes"; then
   if test "x$CXXFLAG_WERROR" = "x"; then
     AC_MSG_ERROR("enable-werror set but -Werror is not usable")
