@@ -84,6 +84,13 @@ jobs:
         ./configure --disable-jni --enable-tests --with-comparison-tool=no --prefix=$(realpath depends/x86_64-pc-linux-gnu)
         make -j$(nproc)
       working-directory: ${{ env.SOURCE_ARTIFACT }}
+    - name: Run unit tests
+      # Every suite (#691). This job built them but ran none.
+      run: src/test/test_veil --catch_system_errors=no
+      working-directory: ${{ env.SOURCE_ARTIFACT }}
+    - name: Run Qt tests
+      run: src/qt/test/test_veil-qt
+      working-directory: ${{ env.SOURCE_ARTIFACT }}
     - name: Verify daemon binaries link without OpenSSL
       # 1.5.0 removed OpenSSL from veild/veil-cli/veil-tx (the RNG was its
       # last user). Guard against it creeping back in: ldd catches dynamic
@@ -597,13 +604,11 @@ jobs:
       run: make -j$(nproc)
       working-directory: ${{ env.SOURCE_ARTIFACT }}
     - name: Run sanitized unit tests
-      # Curated set of suites known to pass; excludes suites with pre-existing
-      # stale-vector failures (bloom, sighash, key_io, netbase, ...) and
-      # randomx_tests (its JIT executes generated code that ASan does not
-      # instrument). Expand as the remaining suites are fixed.
+      # Every suite except randomx_tests (its JIT executes generated code that
+      # ASan does not instrument). This used to be a curated list of 30 suites
+      # that passed at the time; all of them pass now (#691).
       run: >
-        src/test/test_veil --catch_system_errors=no
-        --run_test=crypto_tests,random_tests,serialize_tests,streams_tests,prevector_tests,uint256_tests,allocator_tests,sanity_tests,scheduler_tests,bech32_tests,bip32_tests,net_tests,netbase_tests,addrman_tests,blockencodings_tests,denialofservice_tests,monthly_rewards_tests,pow_tests,progpow_tests,validation_block_tests,zerocoin_implementation_tests,accumulator_mutation_tests,dandelion_tests,pofn_commitment_tests,pos_header_type_tests,progpow_epoch_tests,ringct_anon_tests,veildata_commitment_tests,mnemonic_cleanse_tests,autoconvert_tests
+        src/test/test_veil --catch_system_errors=no --run_test='!randomx_tests'
       working-directory: ${{ env.SOURCE_ARTIFACT }}
   build-macos-arm64-native:
     name: Native Build + Tests (macOS arm64)
@@ -689,12 +694,12 @@ jobs:
     - name: Build
       run: make -j$(sysctl -n hw.ncpu)
     - name: Run unit tests
-      # Same curated green subset as the sanitizer job. Native arm64 build,
+      # Every suite (#691; this was a curated list of 30). Native arm64 build,
       # which is not otherwise exercised (build-osx64 is cross-compiled from
       # Linux and runs no tests).
-      run: >
-        src/test/test_veil --catch_system_errors=no
-        --run_test=crypto_tests,random_tests,serialize_tests,streams_tests,prevector_tests,uint256_tests,allocator_tests,sanity_tests,scheduler_tests,bech32_tests,bip32_tests,net_tests,netbase_tests,addrman_tests,blockencodings_tests,denialofservice_tests,monthly_rewards_tests,pow_tests,progpow_tests,validation_block_tests,zerocoin_implementation_tests,accumulator_mutation_tests,dandelion_tests,pofn_commitment_tests,pos_header_type_tests,progpow_epoch_tests,ringct_anon_tests,veildata_commitment_tests,mnemonic_cleanse_tests,autoconvert_tests
+      run: src/test/test_veil --catch_system_errors=no
+    - name: Run Qt tests
+      run: src/qt/test/test_veil-qt
     - name: Verify daemon binaries need only macOS libraries and no OpenSSL
       # otool -L must list nothing outside /usr/lib and /System, or the binary
       # will not start on a Mac without Homebrew. Libraries are now linked in
