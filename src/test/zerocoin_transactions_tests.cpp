@@ -13,6 +13,7 @@
 #include "wallet/wallet.h"
 #include "wallet/walletdb.h"
 #include "txdb.h"
+#include <consensus/validation.h>
 #include <boost/test/unit_test.hpp>
 #include <iostream>
 #include "libzerocoin/ParamGeneration.h"
@@ -100,6 +101,21 @@ BOOST_AUTO_TEST_CASE(zerocoin_spend_test)
 
     BOOST_CHECK_MESSAGE(receipt2.GetStatus() == ZPIV_TRX_FUNDS_PROBLEMS, "Failed Invalid Amount Check");
 */
+}
+
+// #731: a zerocoin spend the mempool rejects says why, and the receipt no longer
+// reads "Transaction Created".
+BOOST_AUTO_TEST_CASE(zerocoin_spend_rejected_message)
+{
+    CValidationState state;
+    state.DoS(0, false, REJECT_INSUFFICIENTFEE, "min relay fee not met");
+    const std::string one = ZerocoinSpendRejectedMessage(state, 1, 1);
+    BOOST_CHECK(one.find("min relay fee not met") != std::string::npos);
+    BOOST_CHECK(one.find("transaction 1 of 1") == std::string::npos);
+
+    const std::string many = ZerocoinSpendRejectedMessage(state, 2, 3);
+    BOOST_CHECK(many.find("min relay fee not met") != std::string::npos);
+    BOOST_CHECK(many.find("transaction 2 of 3") != std::string::npos);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
