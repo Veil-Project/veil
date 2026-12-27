@@ -23,6 +23,10 @@
 #include <veil/ringct/stealth.h>
 #include <veil/zerocoin/zwallet.h>
 #include <wallet/wallet.h>
+#include <net.h>
+#include <validationinterface.h>
+#include <veil/ringct/temprecipient.h>
+#include <wallet/coincontrol.h>
 
 #include <boost/test/unit_test.hpp>
 
@@ -300,6 +304,102 @@ BOOST_AUTO_TEST_CASE(unwind_restores_pending_spend)
         BOOST_CHECK(!(pout->nFlags & ORF_PENDING_SPEND));
         BOOST_CHECK(!pout->IsSpent(true /* fIncludePendingSpend */));
     }
+}
+
+// Issue #985: sends from CT and RingCT could fail with "min relay fee not met". The
+// fee was worked out on a draft, then one blinded output's range proof was built
+// again with parameters picked partly at random, and could come out bigger. Build
+// many real, signed sends and check each fee covers the finished transaction.
+BOOST_AUTO_TEST_CASE(blinded_send_fee_covers_final_size)
+{
+    RegisterValidationInterface(wallet.get());
+
+    auto MineMempool = [&]() {
+        std::vector<uint256> vtxid;
+        mempool.queryHashes(vtxid);
+        BOOST_REQUIRE(!vtxid.empty());
+        std::vector<CMutableTransaction> vmtx;
+        for (const uint256& txid : vtxid)
+            vmtx.emplace_back(*mempool.get(txid));
+        CreateAndProcessBlock(vmtx, coinbaseScript);
+        for (int i = 0; i < 12; i++)
+            CreateAndProcessBlock({}, coinbaseScript);
+        SyncWithValidationInterfaceQueue();
+        BOOST_REQUIRE_EQUAL(mempool.size(), 0U);
+    };
+    auto Recipient = [&](CAmount nAmount, bool fSubtractFee) {
+        CTempRecipient r;
+        r.nType = OUTPUT_RINGCT;
+        r.SetAmount(nAmount);
+        r.fSubtractFeeFromAmount = fSubtractFee;
+        r.address = panonwallet->GetStealthChangeAddress();
+        return r;
+    };
+    auto Commit = [&](CWalletTx& wtx) {
+        CValidationState state;
+        BOOST_REQUIRE_MESSAGE(wallet->CommitTransaction(wtx.tx, wtx.mapValue, wtx.vOrderForm, nullptr, g_connman.get(), state),
+                              FormatStateMessage(state));
+    };
+
+    // Basecoin -> CT. The first call only arms the timer.
+    int64_t nTime = GetTime();
+    for (int i = 0; i < 2; i++) {
+        nTime += 700;
+        SetMockTime(nTime);
+        wallet->AutoConvertToRingCT();
+    }
+    MineMempool();
+
+    // Build a send at the lowest fee rate nodes relay, compare its fee with what its
+    // finished size needs, then undo it.
+    auto CountShort = [&](bool fAnon, bool fChange, int nSends) {
+        int nShort = 0;
+        for (int i = 0; i < nSends; i++) {
+            const CAmount nBalance = fAnon ? panonwallet->GetAnonBalance() : panonwallet->GetBlindBalance();
+            BOOST_REQUIRE(nBalance > 10 * COIN);
+            // Round and arbitrary amounts: the parameters depend on trailing zeros.
+            const CAmount nAmount = !fChange ? nBalance : i % 2 ? (1 + i % 5) * COIN : COIN + InsecureRandRange(5 * COIN);
+            std::vector<CTempRecipient> vecSend{Recipient(nAmount, !fChange)};
+            CWalletTx wtx(wallet.get(), nullptr);
+            CTransactionRecord rtx;
+            CCoinControl coinControl;
+            coinControl.m_feerate = ::minRelayTxFee;
+            CAmount nFee = 0;
+            std::string sError;
+            const bool fBuilt = fAnon ? panonwallet->AddAnonInputs(wtx, rtx, vecSend, true, 5, 32, 0, nFee, &coinControl, sError)
+                                      : panonwallet->AddBlindedInputs(wtx, rtx, vecSend, true, 0, nFee, &coinControl, sError) == 0;
+            BOOST_REQUIRE_MESSAGE(fBuilt, sError);
+            if (nFee < ::minRelayTxFee.GetFee(GetVirtualTransactionSize(*wtx.tx)))
+                nShort++;
+            panonwallet->UnwindPendingTransaction(wtx.tx->GetHash());
+            // That can't release RingCT inputs: the record doesn't name them.
+            for (auto& record : panonwallet->mapRecords) {
+                for (COutputRecord& out : record.second.vout)
+                    out.MarkPendingSpend(false);
+            }
+        }
+        return nShort;
+    };
+    BOOST_CHECK_EQUAL(CountShort(false /* CT */, true /* with change */, 40), 0);
+    BOOST_CHECK_EQUAL(CountShort(false /* CT */, false /* no change */, 40), 0);
+
+    // CT -> several RingCT outputs, enough to pick ring members from.
+    for (int n = 0; n < 2; n++) {
+        std::vector<CTempRecipient> vecSend;
+        for (int i = 0; i < 10; i++)
+            vecSend.push_back(Recipient(20 * COIN, false));
+        CWalletTx wtx(wallet.get(), nullptr);
+        CTransactionRecord rtx;
+        CCoinControl coinControl;
+        CAmount nFee = 0;
+        std::string sError;
+        BOOST_REQUIRE_MESSAGE(panonwallet->AddBlindedInputs(wtx, rtx, vecSend, true, 0, nFee, &coinControl, sError) == 0, sError);
+        Commit(wtx);
+        MineMempool();
+    }
+    BOOST_CHECK_EQUAL(CountShort(true /* RingCT */, true /* with change */, 40), 0);
+
+    UnregisterValidationInterface(wallet.get());
 }
 
 BOOST_AUTO_TEST_SUITE_END()
