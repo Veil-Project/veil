@@ -93,6 +93,7 @@ class CBanDB
 {
 private:
     fs::path pathBanlist;
+    fs::path pathBanlistAddrV2;
 public:
     CBanDB();
     bool Write(const banmap_t& banSet);

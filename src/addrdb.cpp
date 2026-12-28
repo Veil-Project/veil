@@ -22,7 +22,9 @@ bool SerializeDB(Stream& stream, const Data& data)
 {
     // Write and commit header, data
     try {
-        CHashWriter hasher(SER_DISK, CLIENT_VERSION);
+        // Hash with the stream's own version, so data serialized in the
+        // BIP155 encoding hashes the bytes actually written.
+        CHashWriter hasher(SER_DISK, stream.GetVersion());
         stream << Params().MessageStart() << data;
         hasher << Params().MessageStart() << data;
         stream << hasher.GetHash();
@@ -34,7 +36,7 @@ bool SerializeDB(Stream& stream, const Data& data)
 }
 
 template <typename Data>
-bool SerializeFileDB(const std::string& prefix, const fs::path& path, const Data& data)
+bool SerializeFileDB(const std::string& prefix, const fs::path& path, const Data& data, int version = CLIENT_VERSION)
 {
     // Generate random temporary filename
     uint16_t randv = 0;
@@ -44,7 +46,7 @@ bool SerializeFileDB(const std::string& prefix, const fs::path& path, const Data
     // open temp output file, and associate with CAutoFile
     fs::path pathTmp = GetDataDir() / tmpfn;
     FILE *file = fsbridge::fopen(pathTmp, "wb");
-    CAutoFile fileout(file, SER_DISK, CLIENT_VERSION);
+    CAutoFile fileout(file, SER_DISK, version);
     if (fileout.IsNull())
         return error("%s: Failed to open file %s", __func__, pathTmp.string());
 
@@ -93,11 +95,11 @@ bool DeserializeDB(Stream& stream, Data& data, bool fCheckSum = true)
 }
 
 template <typename Data>
-bool DeserializeFileDB(const fs::path& path, Data& data)
+bool DeserializeFileDB(const fs::path& path, Data& data, int version = CLIENT_VERSION)
 {
     // open input file, and associate with CAutoFile
     FILE *file = fsbridge::fopen(path, "rb");
-    CAutoFile filein(file, SER_DISK, CLIENT_VERSION);
+    CAutoFile filein(file, SER_DISK, version);
     if (filein.IsNull())
         return error("%s: Failed to open file %s", __func__, path.string());
 
@@ -109,16 +111,39 @@ bool DeserializeFileDB(const fs::path& path, Data& data)
 CBanDB::CBanDB()
 {
     pathBanlist = GetDataDir() / "banlist.dat";
+    pathBanlistAddrV2 = GetDataDir() / "banlist_addrv2.dat";
 }
 
+// banlist.dat keeps the legacy encoding, so it stays readable by earlier
+// releases. Bans that encoding cannot represent (Tor v3 and other BIP155-only
+// networks) would be flattened to an empty address there, so they are kept in
+// banlist_addrv2.dat, written in the BIP155 encoding.
 bool CBanDB::Write(const banmap_t& banSet)
 {
-    return SerializeFileDB("banlist", pathBanlist, banSet);
+    banmap_t legacy, addrv2;
+    for (const auto& entry : banSet) {
+        (entry.first.IsAddrV1Compatible() ? legacy : addrv2).insert(entry);
+    }
+    const bool ok = SerializeFileDB("banlist", pathBanlist, legacy);
+    if (addrv2.empty()) {
+        if (fs::exists(pathBanlistAddrV2)) fs::remove(pathBanlistAddrV2);
+        return ok;
+    }
+    return SerializeFileDB("banlist_addrv2", pathBanlistAddrV2, addrv2, CLIENT_VERSION | ADDRV2_FORMAT) && ok;
 }
 
 bool CBanDB::Read(banmap_t& banSet)
 {
-    return DeserializeFileDB(pathBanlist, banSet);
+    if (!DeserializeFileDB(pathBanlist, banSet)) return false;
+    if (fs::exists(pathBanlistAddrV2)) {
+        banmap_t addrv2;
+        if (DeserializeFileDB(pathBanlistAddrV2, addrv2, CLIENT_VERSION | ADDRV2_FORMAT)) {
+            banSet.insert(addrv2.begin(), addrv2.end());
+        } else {
+            LogPrintf("Invalid %s, ignoring the bans in it\n", pathBanlistAddrV2.filename().string());
+        }
+    }
+    return true;
 }
 
 CAddrDB::CAddrDB()

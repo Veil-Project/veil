@@ -235,6 +235,8 @@ class CSubNet
 
         std::string ToString() const;
         bool IsValid() const;
+        /** Whether the legacy (pre-BIP155) encoding can represent this subnet. */
+        bool IsAddrV1Compatible() const { return network.IsAddrV1Compatible(); }
 
         friend bool operator==(const CSubNet& a, const CSubNet& b);
         friend bool operator!=(const CSubNet& a, const CSubNet& b) { return !(a == b); }
