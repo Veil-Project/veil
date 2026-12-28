@@ -4,6 +4,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #include <qt/bitcoingui.h>
+#include <qt/walletpermissions.h>
 
 #include <qt/bitcoinunits.h>
 #include <qt/clientmodel.h>
@@ -759,6 +760,8 @@ void BitcoinGUI::optionsClicked()
 
     OptionsDialog dlg(this, enableWallet);
     dlg.setModel(clientModel->getOptionsModel());
+    WalletView* view = walletFrame ? walletFrame->currentWalletView() : nullptr;
+    dlg.setWalletModel(view ? view->getWalletModel() : nullptr);
     dlg.exec();
 }
 #endif
@@ -773,6 +776,14 @@ void BitcoinGUI::aboutClicked()
 
 void BitcoinGUI::showDebugWindow()
 {
+#ifdef ENABLE_WALLET
+    // Its console can run any wallet command: ask for the passphrase if the user chose to (#639).
+    if (!rpcConsole->isVisible()) {
+        WalletView* view = walletFrame ? walletFrame->currentWalletView() : nullptr;
+        if (!WalletPermissions::Authorize(WalletPermissions::Action::DebugWindow, view ? view->getWalletModel() : nullptr, this))
+            return;
+    }
+#endif
     rpcConsole->showNormal();
     rpcConsole->show();
     rpcConsole->raise();

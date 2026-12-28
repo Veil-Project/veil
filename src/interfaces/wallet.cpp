@@ -310,6 +310,7 @@ public:
     bool unlock(const SecureString& wallet_passphrase, bool fUnlockForStakingOnly) override { return m_wallet.Unlock(wallet_passphrase, fUnlockForStakingOnly); }
     bool isLocked() override { return m_wallet.IsLocked(); }
     bool isUnlockedForStakingOnly() override { return m_wallet.IsUnlockedForStakingOnly(); }
+    bool checkPassphrase(const SecureString& wallet_passphrase) override { return m_wallet.CheckWalletPassphrase(wallet_passphrase); }
     bool changeWalletPassphrase(const SecureString& old_wallet_passphrase,
         const SecureString& new_wallet_passphrase) override
     {

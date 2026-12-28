@@ -184,6 +184,8 @@ public:
     bool setWalletEncrypted(bool encrypted, const SecureString &passphrase);
     // Passphrase only needed when unlocking
     bool setWalletLocked(bool locked, bool fUnlockForStakingOnly, const SecureString &passPhrase=SecureString());
+    // Whether this is the wallet's passphrase; doesn't lock or unlock it (#639)
+    bool checkPassphrase(const SecureString &passPhrase) { return m_wallet->checkPassphrase(passPhrase); }
     bool changePassphrase(const SecureString &oldPass, const SecureString &newPass);
 
     // RAI object for unlocking wallet, returned by requestUnlock()

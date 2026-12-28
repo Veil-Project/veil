@@ -1059,6 +1059,8 @@ public:
 
     bool LockWallet();
     bool Unlock(const SecureString& strWalletPassphrase, bool fUnlockForStakingOnly, bool fAnonRescan = true);
+    //! Whether this is the wallet's passphrase. Changes nothing: a locked wallet stays locked (#639).
+    bool CheckWalletPassphrase(const SecureString& strWalletPassphrase) const;
     bool UnlockZerocoinWallet();
     bool UnlockAnonWallet(bool fAnonRescan = true);
     bool ChangeWalletPassphrase(const SecureString& strOldWalletPassphrase, const SecureString& strNewWalletPassphrase);

@@ -177,6 +177,23 @@ bool CCryptoKeyStore::Lock()
     return true;
 }
 
+bool CCryptoKeyStore::CheckMasterKey(const CKeyingMaterial& vMasterKeyIn) const
+{
+    LOCK(cs_KeyStore);
+    if (!fUseCrypto)
+        return false;
+    // One key that decrypts to its public key shows the master key is right, as in Unlock.
+    for (const auto& entry : mapCryptedKeys) {
+        const CPubKey& vchPubKey = entry.second.first;
+        const std::vector<unsigned char>& vchCryptedSecret = entry.second.second;
+        if (vchCryptedSecret.empty())
+            continue;
+        CKey key;
+        return DecryptKey(vMasterKeyIn, vchCryptedSecret, vchPubKey, key);
+    }
+    return false;
+}
+
 bool CCryptoKeyStore::Unlock(const CKeyingMaterial& vMasterKeyIn)
 {
     {
