@@ -37,6 +37,7 @@
 #include <chainparams.h>
 #include <interfaces/handler.h>
 #include <interfaces/node.h>
+#include <qt/wintaskbarprogress.h>
 #include <key_io.h>
 #include <ui_interface.h>
 #include <util/system.h>
@@ -227,6 +228,7 @@ BitcoinGUI::BitcoinGUI(interfaces::Node& node, const PlatformStyle *_platformSty
     progressBarLabel = new QLabel();
     progressBarLabel->setVisible(false);
     progressBar = new GUIUtil::ProgressBar();
+    taskbarProgress.reset(new WinTaskbarProgress(this));
     progressBar->setAlignment(Qt::AlignCenter);
     progressBar->setVisible(false);
 
@@ -1001,6 +1003,7 @@ void BitcoinGUI::setNumBlocks(int count, const QDateTime& blockDate, double nVer
         progressBar->setVisible(false);
         progressBarLabel->setVisible(false);
         veilStatusBar->setSyncStatusVisible(false);
+        taskbarProgress->clear();
     }
     else
     {
@@ -1012,6 +1015,7 @@ void BitcoinGUI::setNumBlocks(int count, const QDateTime& blockDate, double nVer
         progressBar->setMaximum(1000000000);
         progressBar->setValue(nVerificationProgress * 1000000000.0 + 0.5);
         progressBar->setVisible(true);
+        taskbarProgress->setProgress(nVerificationProgress);
 
         tooltip = tr("Catching up...") + QString("<br>") + tooltip;
         if(count != prevBlocks)
