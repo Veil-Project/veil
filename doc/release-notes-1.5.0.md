@@ -8,9 +8,10 @@ Dandelion, or stealth addresses**. Legacy peers, existing wallets, and
 `peers.dat` remain fully compatible.
 
 One defensive correctness fix touches consensus-adjacent code and is called
-out under "Correctness fixes" below: the DGW arithmetic change is argued
-bit-identical on mainnet and testnet, with the reasoning documented in its
-commit message.
+out under "Correctness fixes" below: the DGW arithmetic change applies only to
+the current DarkGravityWave, where it is bit-identical on mainnet and testnet;
+the pre-October-2020 `DGW_old` keeps its original arithmetic, which the early
+mainnet chain depends on.
 
 Security
 --------
@@ -19,10 +20,15 @@ Security
   0.17 RNG is replaced with Bitcoin Core's self-contained ChaCha20 `RNGState`
   plus environment-entropy gathering (`randomenv`). `veild`/`veil-cli`/`veil-tx`
   link without libssl/libcrypto. Zerocoin deterministic minting was used as a
-  regression gate to prove wallet/key randomness is unchanged.
+  regression gate to prove wallet/key randomness is unchanged. OpenSSL is now
+  needed only to build the GUI: `--without-gui` builds configure without it,
+  and the deprecated `--with-zerocoin-bignum=openssl` option is removed (it
+  drew random numbers from OpenSSL's own generator, which is no longer seeded).
 - **P2P DoS hardening:**
   - Per-peer token-bucket rate limiting of incoming address processing
-    (whitelisted peers exempt).
+    (whitelisted peers exempt). `getpeerinfo` reports `addr_processed` and
+    `addr_rate_limited` for each peer, plus `addrv2` (whether it asked for
+    BIP155 addresses).
   - Compact-block index deserialization rejects oversized/overflowing input.
   - A large `inv` now triggers a single `getheaders` instead of one per
     announced block, removing an amplification vector.
@@ -34,9 +40,11 @@ Privacy: Tor v3 / BIP155 (addrv2)
 - **Tor v3 support.** Veil now speaks the BIP155 `addrv2` address format and
   stores/relays 32-byte Tor v3 addresses, creates `ED25519-V3` onion services
   via the Tor controller, and handles v3 `.onion` strings using SHA3-256.
-- **Backward compatible.** Nodes negotiate `sendaddrv2` during the handshake;
-  peers that predate it keep receiving legacy `addr`. The legacy 16-byte wire
-  and `peers.dat` encodings are byte-identical to previous releases.
+- **Backward compatible.** `PROTOCOL_VERSION` is now 70030. Nodes negotiate
+  `sendaddrv2` during the handshake, and send it only to peers at 70030 or
+  later: Veil 1.4.x scores any message before `verack` as misbehaving.
+  Older peers keep receiving legacy `addr`. The legacy 16-byte wire encoding
+  is byte-identical to previous releases.
 - All onion addresses (v2 and v3) share a small fixed set of address groups,
   matching upstream Bitcoin Core: onion keys are free to generate, so giving
   each address its own group would let one attacker occupy arbitrarily many
@@ -70,29 +78,44 @@ Correctness fixes
 - **DGW difficulty average computed at 512-bit width.** The DarkGravityWave
   running average of past targets could wrap 2^256 once a few near-pow-limit
   targets accumulate. Only regtest targets reach that range (difficulty jumped
-  ~3x erratically there); mainnet and testnet targets sit far below it, and
-  the new arithmetic is bit-identical wherever the old one did not wrap, so
-  sync is unaffected. Locked by new `pow_tests` cases.
+  ~3x erratically there); current mainnet and testnet targets sit far below
+  it, and the new arithmetic is bit-identical wherever the old one did not
+  wrap. `DGW_old`, which judges only mainnet blocks from before October 2020,
+  is deliberately unchanged: the first PoW and PoS windows on mainnet sat at
+  the 2^255 limit, so that history was built with the wrapping arithmetic.
+  New `pow_tests` cases lock both, including real mainnet nBits.
 - **Regtest chainparams initialize all version-bits deployments.** The
   `POS_WEIGHT` and `ZC_LIMP` entries were never set on regtest and read
   indeterminate values whenever the deployment set was iterated; both are now
-  always-active with their canonical bits, matching testnet/devnet.
+  always-active with their canonical bits, matching testnet/devnet. On
+  regtest this means Zerocoin limp mode is now active, and regtest also mines
+  blocks on demand with consistency checks on by default.
 
 Notes
 -----
 
 - I2P and CJDNS `addrv2` networks are recognized but not routed; unknown
   network ids are safely ignored.
-- Upgrading nodes that use Tor: an `onion_private_key` file written by an
-  earlier release holds a v2 (RSA1024) key that modern Tor daemons reject.
-  Delete the file from the data directory and restart; a new `ED25519-V3`
-  v3 onion service is created automatically.
-- **Tor v3 peers now persist across restarts.** `peers.dat` moves to format 2
-  (addresses stored in the BIP155 encoding). Old files load unchanged;
-  downgrading to a previous release resets `peers.dat` (the old code cannot
-  read the new format and recreates it, losing no other state).
+- Upgrading nodes that use Tor: the onion service key is now kept in
+  `onion_v3_private_key`. An `onion_private_key` file written by an earlier
+  release holds a v2 (RSA1024) key that modern Tor daemons reject; it is no
+  longer read, so a new `ED25519-V3` v3 onion service is created
+  automatically (with a new `.onion` address). The old file can be deleted.
+- **Tor v3 peers now persist across restarts.** `peers.dat` moves to format 3
+  (addresses stored in the BIP155 encoding; the number matches Bitcoin Core's
+  `V3_BIP155`). Old files load unchanged; downgrading to a previous release
+  resets `peers.dat` (the old code cannot read the new format and recreates
+  it, losing no other state).
+- **Tor v3 bans persist too.** `banlist.dat` keeps the legacy encoding, so
+  earlier releases still read it; bans it cannot represent are stored in
+  `banlist_addrv2.dat`.
+- BIP155 decoding follows upstream on malformed input: a known network id with
+  the wrong address length rejects the message, and IPv4 or Tor v2 addresses
+  embedded in an IPv6 entry are ignored.
 - The RNG event hasher now receives entropy from P2P message and RPC request
   arrival timing (the upstream 0.20 call sites for `RandAddEvent`).
+- The RNG's environment entropy includes `sysctl` and network interface data
+  on the platforms that have them (the upstream configure checks are ported).
 
 Verification status
 -------------------

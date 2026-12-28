@@ -526,7 +526,7 @@ jobs:
         path: ${{ env.ARTIFACT_DIR }}
   attach-installers-to-release:
     name: Attach Installers to Release
-    needs: [build-x86_64-linux, build-win64, build-osx64]
+    needs: [build-x86_64-linux, build-win64, build-osx64, build-macos-arm64-native]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-22.04
     permissions:
@@ -546,6 +546,10 @@ jobs:
         mkdir -p installers
         cp artifacts/installers-win64/*-win64-setup.exe installers
         cp artifacts/installers-osx64/*.dmg installers
+        # The native Apple Silicon build ships its own Veil-Qt dmg, named after
+        # the Intel one so both macOS installers carry the version.
+        OSX64_DMG=$(basename artifacts/installers-osx64/*.dmg)
+        cp artifacts/macosx-arm64-Veil-Qt-dmg/Veil-Core.dmg "installers/${OSX64_DMG%-osx64.dmg}-osx-arm64.dmg"
         cp artifacts/installers-x86_64-linux/*.deb installers
         (cd installers && sha256sum * > SHA256SUMS.txt)
         # A tag can be pushed before its release page exists, so open a draft
@@ -598,7 +602,7 @@ jobs:
       working-directory: ${{ env.SOURCE_ARTIFACT }}
     - name: Run sanitized unit tests
       # Curated set of suites known to pass; excludes suites with pre-existing
-      # stale-vector failures (bloom, sighash, key_io, netbase, ...) and
+      # stale-vector failures (bloom, sighash, key_io, ...) and
       # randomx_tests (its JIT executes generated code that ASan does not
       # instrument). Expand as the remaining suites are fixed.
       run: >
