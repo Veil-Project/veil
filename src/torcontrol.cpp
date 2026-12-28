@@ -718,7 +718,11 @@ void TorController::Reconnect()
 
 fs::path TorController::GetPrivateKeyFile()
 {
-    return GetDataDir() / "onion_private_key";
+    // Tor v3 (ED25519-V3) keys live in their own file. Earlier releases cached
+    // a v2 (RSA1024) key in "onion_private_key"; modern Tor rejects those, so
+    // reusing that file would silently leave an upgraded node with no onion
+    // service. The old file is left untouched and simply no longer read.
+    return GetDataDir() / "onion_v3_private_key";
 }
 
 void TorController::reconnect_cb(evutil_socket_t fd, short what, void *arg)
