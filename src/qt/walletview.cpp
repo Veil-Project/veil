@@ -3,6 +3,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #include <qt/walletview.h>
+#include <qt/walletpermissions.h>
 
 #include <qt/addressbookpage.h>
 #include <qt/askpassphrasedialog.h>
@@ -306,6 +307,8 @@ bool WalletView::encryptWallet(bool status)
 
 void WalletView::backupWallet()
 {
+    if (!WalletPermissions::Authorize(WalletPermissions::Action::BackupWallet, walletModel, this))
+        return;
     QString filename = GUIUtil::getSaveFileName(this,
         tr("Backup Wallet"), QDateTime::currentDateTime().toString("'wallet'-yyyy-MM-dd-hh-mm-ss"),
         tr("Wallet Data (*.dat)"), nullptr);

@@ -119,6 +119,7 @@ BITCOIN_TESTS += \
   test/mnemonic_cleanse_tests.cpp \
   wallet/test/autoconvert_tests.cpp \
   wallet/test/zerocoin_mint_output_tests.cpp \
+  wallet/test/walletpassphrase_tests.cpp \
   wallet/test/psbt_wallet_tests.cpp \
   wallet/test/wallet_tests.cpp \
   wallet/test/wallet_crypto_tests.cpp \

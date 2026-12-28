@@ -137,6 +137,8 @@ protected:
     bool EncryptKeys(CKeyingMaterial& vMasterKeyIn);
 
     bool Unlock(const CKeyingMaterial& vMasterKeyIn);
+    //! Whether vMasterKeyIn decrypts this store's keys, without unlocking anything.
+    bool CheckMasterKey(const CKeyingMaterial& vMasterKeyIn) const;
     CryptedKeyMap mapCryptedKeys GUARDED_BY(cs_KeyStore);
 
 public:

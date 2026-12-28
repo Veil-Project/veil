@@ -3,6 +3,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #include <qt/signverifymessagedialog.h>
+#include <qt/walletpermissions.h>
 #include <qt/forms/ui_signverifymessagedialog.h>
 
 #include <qt/addressbookpage.h>
@@ -109,6 +110,8 @@ void SignVerifyMessageDialog::on_pasteButton_SM_clicked()
 void SignVerifyMessageDialog::on_signMessageButton_SM_clicked()
 {
     if (!model)
+        return;
+    if (!WalletPermissions::Authorize(WalletPermissions::Action::SignMessage, model, this))
         return;
 
     /* Clear old signature to ensure users don't get confused on error with an old signature displayed */

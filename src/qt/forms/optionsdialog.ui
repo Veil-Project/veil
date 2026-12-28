@@ -322,6 +322,65 @@
            </widget>
           </item>
           <item>
+           <widget class="QGroupBox" name="groupBoxPassphrase">
+            <property name="title">
+             <string>Ask for the wallet passphrase, even when the wallet is unlocked, before:</string>
+            </property>
+            <layout class="QVBoxLayout" name="verticalLayout_Passphrase">
+             <item>
+              <widget class="QCheckBox" name="passphraseForSend">
+               <property name="toolTip">
+                <string>Ask for the passphrase each time coins are sent, so no one else can send them while the wallet is unlocked, for example for staking.</string>
+               </property>
+               <property name="text">
+                <string>Sending coins</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QCheckBox" name="passphraseForSignMessage">
+               <property name="toolTip">
+                <string>Ask for the passphrase before a message is signed with one of your addresses.</string>
+               </property>
+               <property name="text">
+                <string>Signing messages</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QCheckBox" name="passphraseForBackupWallet">
+               <property name="toolTip">
+                <string>Ask for the passphrase before a copy of the wallet file is saved.</string>
+               </property>
+               <property name="text">
+                <string>Backing up the wallet</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QCheckBox" name="passphraseForDebugWindow">
+               <property name="toolTip">
+                <string>Ask for the passphrase before the debug window opens. Its console can run any wallet command, such as showing private keys, while the wallet is unlocked.</string>
+               </property>
+               <property name="text">
+                <string>Opening the debug window</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QLabel" name="passphraseNotEncrypted">
+               <property name="text">
+                <string>These need an encrypted wallet. Encrypt the wallet to use them.</string>
+               </property>
+               <property name="wordWrap">
+                <bool>true</bool>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </widget>
+          </item>
+          <item>
            <spacer name="verticalSpacer_Wallet">
             <property name="orientation">
              <enum>Qt::Vertical</enum>
