@@ -215,6 +215,41 @@ class CAddress():
         return "CAddress(nServices=%i ip=%s port=%i)" % (self.nServices,
                                                          self.ip, self.port)
 
+class CAddressV2():
+    """A BIP155 (addrv2) address: time, CompactSize services, network id,
+    raw address bytes and port."""
+    NET_IPV4 = 1
+    NET_IPV6 = 2
+    NET_TORV2 = 3
+    NET_TORV3 = 4
+
+    def __init__(self, net=NET_IPV4, addr=b"\x00" * 4, port=0, time=0, nServices=1):
+        self.time = time
+        self.nServices = nServices
+        self.net = net
+        self.addr = addr
+        self.port = port
+
+    def deserialize(self, f):
+        self.time = struct.unpack("<I", f.read(4))[0]
+        self.nServices = deser_compact_size(f)
+        self.net = struct.unpack("B", f.read(1))[0]
+        self.addr = f.read(deser_compact_size(f))
+        self.port = struct.unpack(">H", f.read(2))[0]
+
+    def serialize(self):
+        r = struct.pack("<I", self.time)
+        r += ser_compact_size(self.nServices)
+        r += struct.pack("B", self.net)
+        r += ser_compact_size(len(self.addr))
+        r += self.addr
+        r += struct.pack(">H", self.port)
+        return r
+
+    def __repr__(self):
+        return "CAddressV2(net=%i addr=%s port=%i)" % (self.net, self.addr.hex(), self.port)
+
+
 class CInv():
     typemap = {
         0: "Error",
@@ -986,6 +1021,22 @@ class msg_addr():
 
     def __repr__(self):
         return "msg_addr(addrs=%s)" % (repr(self.addrs))
+
+
+class msg_addrv2():
+    command = b"addrv2"
+
+    def __init__(self):
+        self.addrs = []
+
+    def deserialize(self, f):
+        self.addrs = deser_vector(f, CAddressV2)
+
+    def serialize(self):
+        return ser_vector(self.addrs)
+
+    def __repr__(self):
+        return "msg_addrv2(addrs=%s)" % (repr(self.addrs))
 
 
 class msg_inv():

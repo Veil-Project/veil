@@ -16,6 +16,8 @@
 #include <chainparams.h>
 #include <util/strencodings.h>
 #include <util/system.h>
+#include <addrdb.h>
+#include <fs.h>
 
 #include <memory>
 
@@ -191,6 +193,14 @@ BOOST_AUTO_TEST_CASE(cnode_simple_test)
     std::unique_ptr<CNode> pnode2(new CNode(id++, NODE_NETWORK, height, hSocket, addr, 1, 1, CAddress(), pszDest, fInboundIn));
     BOOST_CHECK(pnode2->fInbound == true);
     BOOST_CHECK(pnode2->fFeeler == false);
+
+    // The addr rate limiter's refill clock starts at connection time, so a new
+    // peer's first addr message earns no refill for the time before it
+    // connected (a zero start would hand it a full bucket of 1000).
+    const int64_t now_us = GetTimeMicros();
+    BOOST_CHECK(pnode2->m_addr_token_timestamp_us <= now_us);
+    BOOST_CHECK(pnode2->m_addr_token_timestamp_us > now_us - 60 * 1000000LL);
+    BOOST_CHECK_EQUAL(pnode2->m_addr_token_bucket, 1.0);
 }
 
 // Locks the legacy v1 (non-addrv2) address serialization to a fixed 16 raw
@@ -343,6 +353,114 @@ BOOST_AUTO_TEST_CASE(sha3_256_empty)
     SHA3_256().Finalize(MakeSpan(out));
     BOOST_CHECK_EQUAL(HexStr(out, out + sizeof(out)),
         "a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a");
+}
+
+// BIP155 decoding matches upstream on malformed input: a known network id
+// with the wrong length rejects the message, and IPv4 / Tor v2 addresses
+// smuggled into the IPv6 network id (the legacy embedding) decode as invalid.
+BOOST_AUTO_TEST_CASE(bip155_decode_strict)
+{
+    auto decode = [](uint8_t net, const std::vector<uint8_t>& bytes) {
+        CDataStream s(SER_NETWORK, PROTOCOL_VERSION | ADDRV2_FORMAT);
+        ser_writedata8(s, net);
+        WriteCompactSize(s, bytes.size());
+        s.write(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+        CNetAddr addr;
+        s >> addr;
+        return addr;
+    };
+
+    BOOST_CHECK_THROW(decode(BIP155_NET_IPV4, std::vector<uint8_t>(5, 1)), std::ios_base::failure);
+    BOOST_CHECK_THROW(decode(BIP155_NET_IPV6, std::vector<uint8_t>(4, 1)), std::ios_base::failure);
+    BOOST_CHECK_THROW(decode(BIP155_NET_TORV2, std::vector<uint8_t>(16, 1)), std::ios_base::failure);
+    BOOST_CHECK_THROW(decode(BIP155_NET_TORV3, std::vector<uint8_t>(31, 1)), std::ios_base::failure);
+
+    std::vector<uint8_t> mapped_v4 = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 1, 2, 3, 4};
+    BOOST_CHECK(!decode(BIP155_NET_IPV6, mapped_v4).IsValid());
+    std::vector<uint8_t> onioncat = {0xFD, 0x87, 0xD8, 0x7E, 0xEB, 0x43, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+    BOOST_CHECK(!decode(BIP155_NET_IPV6, onioncat).IsValid());
+
+    // Correct lengths still decode.
+    BOOST_CHECK(decode(BIP155_NET_IPV4, {1, 2, 3, 4}).IsIPv4());
+    BOOST_CHECK(decode(BIP155_NET_TORV3, std::vector<uint8_t>(32, 1)).IsTor());
+}
+
+// Bans on Tor v3 addresses survive a write/read of the ban database; the
+// legacy banlist.dat used to flatten them to an empty address. banlist.dat
+// itself keeps only bans the legacy encoding can represent.
+BOOST_AUTO_TEST_CASE(cbandb_torv3_roundtrip)
+{
+    std::vector<uint8_t> v3(32);
+    for (int i = 0; i < 32; ++i) v3[i] = static_cast<uint8_t>(0x40 + i);
+    CDataStream s3(SER_NETWORK, PROTOCOL_VERSION | ADDRV2_FORMAT);
+    ser_writedata8(s3, BIP155_NET_TORV3);
+    WriteCompactSize(s3, v3.size());
+    s3.write(reinterpret_cast<const char*>(v3.data()), v3.size());
+    CNetAddr onion;
+    s3 >> onion;
+    BOOST_REQUIRE(onion.IsTor() && !onion.IsAddrV1Compatible());
+
+    const CSubNet onion_subnet(onion);
+    CSubNet ip_subnet;
+    BOOST_REQUIRE(LookupSubNet("1.2.3.0/24", ip_subnet));
+    CBanEntry entry(1000);
+    entry.nBanUntil = 2000000000;
+
+    banmap_t bans;
+    bans[onion_subnet] = entry;
+    bans[ip_subnet] = entry;
+    // Earlier cases in this suite may have removed the cached data directory.
+    fs::create_directories(GetDataDir());
+    CBanDB db;
+    BOOST_REQUIRE(db.Write(bans));
+    BOOST_CHECK(fs::exists(GetDataDir() / "banlist_addrv2.dat"));
+
+    banmap_t read;
+    BOOST_REQUIRE(db.Read(read));
+    BOOST_CHECK_EQUAL(read.size(), 2U);
+    BOOST_CHECK(read.count(onion_subnet));
+    BOOST_CHECK(read.count(ip_subnet));
+    for (const auto& e : read) {
+        if (!e.first.IsAddrV1Compatible()) BOOST_CHECK(e.first.Match(onion));
+    }
+
+    // Removing the last Tor v3 ban removes the extra file.
+    bans.erase(onion_subnet);
+    BOOST_REQUIRE(db.Write(bans));
+    BOOST_CHECK(!fs::exists(GetDataDir() / "banlist_addrv2.dat"));
+    read.clear();
+    BOOST_REQUIRE(db.Read(read));
+    BOOST_CHECK_EQUAL(read.size(), 1U);
+}
+
+// SHA3-256 beyond the empty string: short input, a multi-block NIST vector and
+// lengths around the 136-byte rate, each also written in uneven pieces.
+BOOST_AUTO_TEST_CASE(sha3_256_vectors)
+{
+    auto check = [](const std::vector<unsigned char>& data, const std::string& expected) {
+        unsigned char out[SHA3_256::OUTPUT_SIZE];
+        SHA3_256().Write(Span<const unsigned char>(data.data(), data.size())).Finalize(MakeSpan(out));
+        BOOST_CHECK_EQUAL(HexStr(out, out + sizeof(out)), expected);
+        for (size_t step : {1, 7, 64, 135}) {
+            SHA3_256 h;
+            for (size_t pos = 0; pos < data.size(); pos += step) {
+                const size_t len = std::min(step, data.size() - pos);
+                h.Write(Span<const unsigned char>(data.data() + pos, len));
+            }
+            h.Finalize(MakeSpan(out));
+            BOOST_CHECK_EQUAL(HexStr(out, out + sizeof(out)), expected);
+        }
+    };
+    auto counting = [](size_t n) {
+        std::vector<unsigned char> v(n);
+        for (size_t i = 0; i < n; ++i) v[i] = static_cast<unsigned char>(i);
+        return v;
+    };
+    check({'a', 'b', 'c'}, "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532");
+    check(std::vector<unsigned char>(200, 0xa3), "79f38adec5c20307a98ef76e8324afbfd46cfd81b22e3973c65fa1bd9de31787");
+    check(counting(135), "fded8fd9d6551c601eeb3b7c6bc5e5cfd8aad1d015b7e9aaa9c9b9475231d5e2");
+    check(counting(136), "cf3ccff92480a29160c2d38317c430e14749bfee1788106957dfe73f8c4930e5");
+    check(counting(137), "ce9d7dc90913ee5d92745019479a5352c6d6279bef18ed07dc0a83ee8084daca");
 }
 
 // Tor v3: a 32-byte pubkey decoded from BIP155 renders to a .onion string (with
