@@ -521,44 +521,54 @@ std::vector<uint8_t> CNetAddr::GetAddrV2Bytes() const
 
 bool CNetAddr::SetFromBIP155(uint8_t bip155_net, const std::vector<uint8_t>& bytes)
 {
+    size_t expected_size = 0;
+    switch (bip155_net) {
+    case BIP155_NET_IPV4:  expected_size = ADDR_IPV4_SIZE;  break;
+    case BIP155_NET_IPV6:  expected_size = ADDR_IPV6_SIZE;  break;
+    case BIP155_NET_TORV2: expected_size = ADDR_TORV2_SIZE; break;
+    case BIP155_NET_TORV3: expected_size = ADDR_TORV3_SIZE; break;
+    default:
+        // Unknown network id (this includes I2P/CJDNS, which are not supported
+        // here): the payload has already been consumed by the caller, so just
+        // mark the address invalid (16 zero bytes -> IsValid() false) so it is
+        // never relayed or connected to.
+        m_addr.assign(ADDR_IPV6_SIZE, 0);
+        return false;
+    }
+    if (bytes.size() != expected_size) {
+        // BIP155: a known network id with the wrong address length makes the
+        // whole message invalid (as in upstream Bitcoin Core).
+        throw std::ios_base::failure(strprintf("BIP155 network %u address with length %u (should be %u)",
+                                               bip155_net, bytes.size(), expected_size));
+    }
+
     switch (bip155_net) {
     case BIP155_NET_IPV4:
-        if (bytes.size() == ADDR_IPV4_SIZE) {
-            m_addr.assign(ADDR_IPV6_SIZE, 0);
-            memcpy(m_addr.data(), pchIPv4, 12);
-            memcpy(m_addr.data() + 12, bytes.data(), ADDR_IPV4_SIZE);
-            return true;
-        }
-        break;
+        m_addr.assign(ADDR_IPV6_SIZE, 0);
+        memcpy(m_addr.data(), pchIPv4, 12);
+        memcpy(m_addr.data() + 12, bytes.data(), ADDR_IPV4_SIZE);
+        return true;
     case BIP155_NET_IPV6:
-        if (bytes.size() == ADDR_IPV6_SIZE) {
-            m_addr.assign(bytes.begin(), bytes.end());
-            return true;
-        }
-        break;
-    case BIP155_NET_TORV2:
-        if (bytes.size() == ADDR_TORV2_SIZE) {
+        m_addr.assign(bytes.begin(), bytes.end());
+        // IPv4 and Tor v2 have their own BIP155 network ids and must not be
+        // embedded in IPv6 the way the legacy encoding does; treat such an
+        // address as invalid, as upstream does. The internal prefix is the
+        // exception: we write internal placeholders that way ourselves.
+        if (memcmp(m_addr.data(), pchIPv4, sizeof(pchIPv4)) == 0 ||
+            memcmp(m_addr.data(), pchOnionCat, sizeof(pchOnionCat)) == 0) {
             m_addr.assign(ADDR_IPV6_SIZE, 0);
-            memcpy(m_addr.data(), pchOnionCat, sizeof(pchOnionCat));
-            memcpy(m_addr.data() + sizeof(pchOnionCat), bytes.data(), ADDR_TORV2_SIZE);
-            return true;
+            return false;
         }
-        break;
-    case BIP155_NET_TORV3:
-        if (bytes.size() == ADDR_TORV3_SIZE) {
-            m_addr.assign(bytes.begin(), bytes.end());
-            return true;
-        }
-        break;
-    default:
-        break;
+        return true;
+    case BIP155_NET_TORV2:
+        m_addr.assign(ADDR_IPV6_SIZE, 0);
+        memcpy(m_addr.data(), pchOnionCat, sizeof(pchOnionCat));
+        memcpy(m_addr.data() + sizeof(pchOnionCat), bytes.data(), ADDR_TORV2_SIZE);
+        return true;
+    default: // BIP155_NET_TORV3
+        m_addr.assign(bytes.begin(), bytes.end());
+        return true;
     }
-    // Unknown network id or a length that does not match the network (this
-    // includes I2P/CJDNS, which are not supported here): the stream position
-    // has already been consumed by the caller, so just mark the address invalid
-    // (16 zero bytes -> IsValid() false) so it is never relayed or connected to.
-    m_addr.assign(ADDR_IPV6_SIZE, 0);
-    return false;
 }
 
 uint64_t CNetAddr::GetHash() const
