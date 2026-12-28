@@ -1624,6 +1624,14 @@ static void CheckForkWarningConditionsOnNewFork(CBlockIndex* pindexNewForkTip)
     CheckForkWarningConditions();
 }
 
+/** "<hash> (height <n>, <type>)", for the log lines that say why a block left or never joined the best chain (#708). */
+static std::string DescribeBlockForLog(const CBlockIndex* pindex)
+{
+    if (!pindex)
+        return "(none)";
+    return strprintf("%s (height %d, %s)", pindex->GetBlockHash().ToString(), pindex->nHeight, pindex->GetType());
+}
+
 void static InvalidChainFound(CBlockIndex* pindexNew)
 {
     if (!pindexBestInvalid || pindexNew->nChainWork > pindexBestInvalid->nChainWork)
@@ -1642,6 +1650,7 @@ void static InvalidChainFound(CBlockIndex* pindexNew)
 
 void CChainState::InvalidBlockFound(CBlockIndex *pindex, const CValidationState &state) {
     if (!state.CorruptionPossible()) {
+        LogPrintf("Orphaned block %s: invalid, %s\n", DescribeBlockForLog(pindex), FormatStateMessage(state));
         pindex->nStatus |= BLOCK_FAILED_VALID;
         m_failed_blocks.insert(pindex);
         setDirtyBlockIndex.insert(pindex);
@@ -3612,6 +3621,19 @@ bool CChainState::ActivateBestChainStep(CValidationState& state, const CChainPar
     const CBlockIndex *pindexOldTip = chainActive.Tip();
     const CBlockIndex *pindexFork = chainActive.FindFork(pindexMostWork);
 
+    // Say which blocks a reorganization orphans, and why: the other chain has more work (#708).
+    if (pindexOldTip && pindexOldTip != pindexFork) {
+        // Equal work happens when blocks marked invalid are reconsidered: the one received first wins.
+        LogPrintf("Reorganizing: %d block(s) after the fork point %s are replaced by a chain ending in %s, "
+                  "which has %s (log2_work %.8g vs %.8g)\n",
+                  pindexOldTip->nHeight - (pindexFork ? pindexFork->nHeight : -1), DescribeBlockForLog(pindexFork),
+                  DescribeBlockForLog(pindexMostWork),
+                  pindexMostWork->nChainWork > pindexOldTip->nChainWork ? "more work" : "the same work and was received first",
+                  log(pindexMostWork->nChainWork.getdouble()) / log(2.0), log(pindexOldTip->nChainWork.getdouble()) / log(2.0));
+        for (const CBlockIndex* p = pindexOldTip; p && p != pindexFork; p = p->pprev)
+            LogPrintf("Orphaned block %s: replaced by the other chain in a reorganization\n", DescribeBlockForLog(p));
+    }
+
     // Disconnect active blocks which are no longer in the best chain.
     bool fBlocksDisconnected = false;
     DisconnectedBlockTransactions disconnectpool;
@@ -5288,6 +5310,40 @@ bool CChainState::AcceptBlock(const std::shared_ptr<const CBlock>& pblock, CVali
     return true;
 }
 
+/**
+ * A block that was stored but didn't become part of the best chain is orphaned from the start,
+ * for instance one that lost a race with another block at the same height. Say why (#708).
+ * Blocks found invalid say so in InvalidBlockFound instead.
+ */
+static void LogIfNotOnBestChain(const uint256& hash)
+{
+    LOCK(cs_main);
+    const CBlockIndex* pindex = LookupBlockIndex(hash);
+    const CBlockIndex* pindexTip = chainActive.Tip();
+    if (!pindex || !pindexTip || chainActive.Contains(pindex) || (pindex->nStatus & BLOCK_FAILED_MASK))
+        return;
+
+    std::string strReason;
+    if (pindex->nChainWork == pindexTip->nChainWork) {
+        // Equal work: the chain whose tip arrived first is kept.
+        strReason = strprintf("its chain has the same work as the tip %s, which arrived first and is kept",
+                              DescribeBlockForLog(pindexTip));
+    } else if (pindex->nChainWork < pindexTip->nChainWork) {
+        const CBlockIndex* pindexFork = chainActive.FindFork(pindex);
+        if (pindex->pprev && !chainActive.Contains(pindex->pprev))
+            strReason = strprintf("it builds on %s, which isn't on the best chain (fork point %s), and that chain has less work than the tip %s",
+                                  DescribeBlockForLog(pindex->pprev), DescribeBlockForLog(pindexFork), DescribeBlockForLog(pindexTip));
+        else
+            strReason = strprintf("its chain has less work than the tip %s (log2_work %.8g vs %.8g); the best chain moved on before it arrived",
+                                  DescribeBlockForLog(pindexTip), log(pindex->nChainWork.getdouble()) / log(2.0),
+                                  log(pindexTip->nChainWork.getdouble()) / log(2.0));
+    } else {
+        // More work but not connected (yet): missing data for an ancestor, or still being connected.
+        return;
+    }
+    LogPrintf("Orphaned block %s: not on the best chain, %s\n", DescribeBlockForLog(pindex), strReason);
+}
+
 bool ProcessNewBlock(const CChainParams& chainparams, const std::shared_ptr<const CBlock> pblock, bool fForceProcessing, bool *fNewBlock, bool fSkipComputation)
 {
     AssertLockNotHeld(cs_main);
@@ -5324,6 +5380,9 @@ bool ProcessNewBlock(const CChainParams& chainparams, const std::shared_ptr<cons
     CValidationState state; // Only used to report errors, not invalidity - ignore it
     if (!g_chainstate.ActivateBestChain(state, chainparams, fStoredNow ? pblock : std::shared_ptr<const CBlock>()))
         return error("%s: ActivateBestChain failed (%s)", __func__, FormatStateMessage(state));
+
+    if (fStoredNow)
+        LogIfNotOnBestChain(pblock->GetHash());
 
     return true;
 }
