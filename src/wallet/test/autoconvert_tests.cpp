@@ -384,7 +384,27 @@ BOOST_AUTO_TEST_CASE(blinded_send_fee_covers_final_size)
     BOOST_CHECK_EQUAL(CountShort(false /* CT */, true /* with change */, 40), 0);
     BOOST_CHECK_EQUAL(CountShort(false /* CT */, false /* no change */, 40), 0);
 
-    // CT -> several RingCT outputs, enough to pick ring members from.
+    // Leave at least two CT outputs of 1,000 VEIL or more: one paid to ourselves and the change.
+    auto SplitCT = [&]() {
+        CTempRecipient r;
+        r.nType = OUTPUT_CT;
+        r.SetAmount(1000 * COIN);
+        r.address = panonwallet->GetStealthChangeAddress();
+        std::vector<CTempRecipient> vecSend{r};
+        CWalletTx wtx(wallet.get(), nullptr);
+        CTransactionRecord rtx;
+        CCoinControl coinControl;
+        CAmount nFee = 0;
+        std::string sError;
+        BOOST_REQUIRE_MESSAGE(panonwallet->AddBlindedInputs(wtx, rtx, vecSend, true, 0, nFee, &coinControl, sError) == 0, sError);
+        Commit(wtx);
+        MineMempool();
+    };
+    // CT -> several RingCT outputs in two blocks, enough to pick ring members from.
+    // A CT -> RingCT send puts its change in RingCT too, so each send needs a CT output
+    // of its own, and the conversion above doesn't always leave two big enough. Make
+    // sure of them with a CT send to ourselves first.
+    SplitCT();
     for (int n = 0; n < 2; n++) {
         std::vector<CTempRecipient> vecSend;
         for (int i = 0; i < 10; i++)
@@ -454,6 +474,25 @@ BOOST_AUTO_TEST_CASE(ringct_send_balance_right_without_rescan)
         wallet->AutoConvertToRingCT();
     }
     MineMempool();
+    // Leave at least two CT outputs of 1,000 VEIL or more: one paid to ourselves and the change.
+    auto SplitCT = [&]() {
+        CTempRecipient r;
+        r.nType = OUTPUT_CT;
+        r.SetAmount(1000 * COIN);
+        r.address = panonwallet->GetStealthChangeAddress();
+        std::vector<CTempRecipient> vecSend{r};
+        CWalletTx wtx(wallet.get(), nullptr);
+        CTransactionRecord rtx;
+        CCoinControl coinControl;
+        CAmount nFee = 0;
+        std::string sError;
+        BOOST_REQUIRE_MESSAGE(panonwallet->AddBlindedInputs(wtx, rtx, vecSend, true, 0, nFee, &coinControl, sError) == 0, sError);
+        Commit(wtx);
+        MineMempool();
+    };
+    // In two blocks, each from a CT output of its own, as in
+    // blinded_send_fee_covers_final_size.
+    SplitCT();
     for (int n = 0; n < 2; n++) {
         std::vector<CTempRecipient> vecSend;
         for (int i = 0; i < 10; i++)
