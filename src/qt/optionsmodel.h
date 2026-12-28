@@ -56,6 +56,7 @@ public:
         DatabaseCache,          // int
         SpendZeroConfChange,    // bool
         Listen,                 // bool
+        ChainBackup,            // bool
         OptionIDRowCount,
         HideOrphans,         // bool
     };

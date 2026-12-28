@@ -100,6 +100,7 @@ BITCOIN_CORE_H = \
   bloom.h \
   blockencodings.h \
   chain.h \
+  chainbackup.h \
   chainparams.h \
   chainparamsbase.h \
   chainparamsseeds.h \
@@ -274,6 +275,7 @@ libbitcoin_server_a_SOURCES = \
   bloom.cpp \
   blockencodings.cpp \
   chain.cpp \
+  chainbackup.cpp \
   checkpoints.cpp \
   consensus/tx_verify.cpp \
   httprpc.cpp \
