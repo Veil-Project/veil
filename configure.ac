@@ -224,8 +224,8 @@ AC_ARG_WITH([system-univalue],
   [system_univalue=no])
 
 AC_ARG_WITH([zerocoin-bignum],
-  [AS_HELP_STRING([--with-zerocoin-bignum=gmp|openssl|auto],
-  [Specify Bignum Implementation. Default is auto])],
+  [AS_HELP_STRING([--with-zerocoin-bignum=gmp|auto],
+  [Specify Bignum Implementation. Default is auto (gmp; openssl is no longer supported)])],
   [req_bignum=$withval],
   [req_bignum=auto])
 
@@ -755,7 +755,13 @@ if test x$TARGET_OS = xdarwin; then
   AX_CHECK_LINK_FLAG([[-Wl,-bind_at_load]], [HARDENED_LDFLAGS="$HARDENED_LDFLAGS -Wl,-bind_at_load"])
 fi
 
-AC_CHECK_HEADERS([endian.h sys/endian.h byteswap.h stdio.h stdlib.h unistd.h strings.h sys/types.h sys/stat.h sys/select.h sys/prctl.h])
+AC_CHECK_HEADERS([endian.h sys/endian.h byteswap.h stdio.h stdlib.h unistd.h strings.h sys/types.h sys/stat.h sys/select.h sys/prctl.h sys/sysctl.h vm/vm_param.h sys/vmmeter.h sys/resources.h])
+
+dnl getifaddrs() is one of the environment entropy sources in randomenv.cpp
+AC_CHECK_DECLS([getifaddrs, freeifaddrs],,,
+    [#include <sys/types.h>
+    #include <ifaddrs.h>]
+)
 
 AC_CHECK_DECLS([strnlen])
 
@@ -853,6 +859,18 @@ AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <unistd.h>
  #include <sys/random.h>]],
  [[ getentropy(nullptr, 32) ]])],
  [ AC_MSG_RESULT(yes); AC_DEFINE(HAVE_GETENTROPY_RAND, 1,[Define this symbol if the BSD getentropy system call is available with sys/random.h]) ],
+ [ AC_MSG_RESULT(no)]
+)
+
+dnl sysctl() feeds hardware and kernel statistics into the RNG (randomenv.cpp)
+AC_MSG_CHECKING(for sysctl)
+AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <sys/types.h>
+  #include <sys/sysctl.h>]],
+ [[ #ifdef __linux__
+    #error "Don't use sysctl on Linux, it's deprecated even when it works"
+    #endif
+    sysctl(nullptr, 2, nullptr, nullptr, nullptr, 0); ]])],
+ [ AC_MSG_RESULT(yes); AC_DEFINE(HAVE_SYSCTL, 1,[Define this symbol if the BSD sysctl() is available]) ],
  [ AC_MSG_RESULT(no)]
 )
 
@@ -1048,8 +1066,10 @@ CPPFLAGS="$TEMP_CPPFLAGS"
 
 fi
 
-  PKG_CHECK_MODULES([SSL], [libssl],, [AC_MSG_ERROR(openssl not found.)])
-  PKG_CHECK_MODULES([CRYPTO], [libcrypto],,[AC_MSG_ERROR(libcrypto not found.)])
+  dnl veild, veil-cli, veil-tx and the tests no longer use OpenSSL; only the
+  dnl GUI does (BIP70 payment requests), so only a GUI build requires it.
+  BITCOIN_QT_CHECK([PKG_CHECK_MODULES([SSL], [libssl],, [BITCOIN_QT_FAIL(openssl not found)])])
+  BITCOIN_QT_CHECK([PKG_CHECK_MODULES([CRYPTO], [libcrypto],, [BITCOIN_QT_FAIL(libcrypto not found)])])
   BITCOIN_QT_CHECK([PKG_CHECK_MODULES([PROTOBUF], [protobuf], [have_protobuf=yes], [BITCOIN_QT_FAIL(libprotobuf not found)])])
 
 dnl libevent check
@@ -1101,12 +1121,14 @@ if test "x$use_zmq" = xyes; then
   dnl protobuf builds with such transitive deps.
 fi
 
-save_CXXFLAGS="${CXXFLAGS}"
-CXXFLAGS="${CXXFLAGS} ${CRYPTO_CFLAGS} ${SSL_CFLAGS}"
-AC_CHECK_DECLS([EVP_MD_CTX_new],,,[AC_INCLUDES_DEFAULT
+if test x$bitcoin_enable_qt != xno; then
+  save_CXXFLAGS="${CXXFLAGS}"
+  CXXFLAGS="${CXXFLAGS} ${CRYPTO_CFLAGS} ${SSL_CFLAGS}"
+  AC_CHECK_DECLS([EVP_MD_CTX_new],,,[AC_INCLUDES_DEFAULT
 #include <openssl/x509_vfy.h>
-])
-CXXFLAGS="${save_CXXFLAGS}"
+  ])
+  CXXFLAGS="${save_CXXFLAGS}"
+fi
 
 dnl univalue check
 
@@ -1195,7 +1217,9 @@ gmp)
   fi
   ;;
 openssl)
-    AC_MSG_WARN([openssl bignum explicitly requested. This is DEPRECATED.])
+  dnl The OpenSSL bignum draws random numbers from OpenSSL's own generator,
+  dnl which the daemon no longer links or seeds.
+  AC_MSG_ERROR([the openssl bignum implementation is no longer supported; use gmp])
   ;;
 *)
   AC_MSG_ERROR([invalid bignum implementation selection])
