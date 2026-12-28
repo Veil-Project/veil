@@ -4,6 +4,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #include <qt/sendcoinsdialog.h>
+#include <qt/walletpermissions.h>
 #include <qt/forms/ui_sendcoinsdialog.h>
 
 #include <qt/addresstablemodel.h>
@@ -500,6 +501,10 @@ void SendCoinsDialog::on_sendButton_clicked()
         openToastDialog(tr("Invalid data") + "\n" + QString::fromStdString(error), this->mainWindow->getGUI());
         return;
     }
+
+    // The passphrase, if the user asked for it before sending even while unlocked (#639).
+    if (!WalletPermissions::Authorize(WalletPermissions::Action::Send, model, this))
+        return;
 
     fNewRecipientAllowed = false;
     WalletModel::UnlockContext ctx(model->requestUnlock());
