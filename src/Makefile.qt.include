@@ -253,6 +253,7 @@ BITCOIN_QT_H = \
   qt/walletmodeltransaction.h \
   qt/walletview.h \
   qt/winshutdownmonitor.h \
+  qt/wintaskbarprogress.h \
   qt/veil/tutorialwidget.h \
   qt/veil/tutorialmnemonicrevealed.h \
   qt/veil/tutorialmnemoniccode.h \
@@ -627,7 +628,8 @@ BITCOIN_QT_BASE_CPP = \
   qt/qvaluecombobox.cpp \
   qt/rpcconsole.cpp \
   qt/trafficgraphwidget.cpp \
-  qt/utilitydialog.cpp
+  qt/utilitydialog.cpp \
+  qt/wintaskbarprogress.cpp
 
 BITCOIN_QT_WINDOWS_CPP = qt/winshutdownmonitor.cpp
 
