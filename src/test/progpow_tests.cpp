@@ -14,6 +14,7 @@
 #include "crypto/ethash/progpow_test_vectors.hpp"
 
 #include <arith_uint256.h>
+#include <chainparams.h>
 #include <uint256.h>
 
 #include <array>
@@ -223,6 +224,92 @@ BOOST_AUTO_TEST_CASE(progpow_search_boundary_matches_validator)
     }
     // With this target a solution is expected within the range.
     BOOST_CHECK(res.solution_found);
+}
+
+// Veil mainnet ProgPow blocks, as an independent check of the hash. Every other
+// vector in this file was produced by this same library, so on its own it can only
+// show the code hasn't changed, not that it's right. These blocks were mined by
+// external GPU miners and accepted by the network: the miner chose the nonce and
+// supplied the mix hash in the header, so this library reproducing that mix hash,
+// and a final hash under the block's target, shows it computes the same ProgPow as
+// the miners do. The blocks cover the original epochs (length ETHASH_EPOCH_LENGTH),
+// the last blocks before the DAG size reduction at height 2,100,000 (#1014), the
+// restart at epoch 0 after it, and later epochs of the new length.
+// Fields: height, epoch, ProgPow header hash (GetProgPowHeaderHash), nNonce64, nBits,
+// the header's mixHash, the block's ProgPow hash. Taken from
+// https://explorer.veil-project.com (getblock fields of the same names).
+struct mainnet_progpow_block
+{
+    int height;
+    int epoch;
+    const char* header_hash_hex;
+    uint64_t nonce;
+    uint32_t bits;
+    const char* mix_hash_hex;
+    const char* final_hash_hex;
+};
+
+static const mainnet_progpow_block mainnet_progpow_blocks[] = {
+        {1500001, 271, "14d2d08874e2c24ef7a6af925cfda0cd8475f48435f601d53e4d53547addcf95", 0x7b8a767cc455ee23ULL, 0x1c0430a5,
+                "819dbe94f6ce88ce6d68e661654ad6afc90eb0dd6a95db09b8b056e6e6483851",
+                "00000000004d480eaafa628a58a193101716886b2e3043fc5eefdf20248b41e5"},
+        {2099001, 379, "6a0e27c83afca94f339b69544405a22c806d75c23fc61c05456e92414f4691c4", 0x2c3a00004f0abd9aULL, 0x1c035760,
+                "a09ab1e3a8266e75358fb401787e407bdfc0a302c7e9699d07c04b75a85966ba",
+                "0000000002558d25f767277cb69fb46498524e5b2877ee1ba578e00e7acd9d6a"},
+        {2099999, 380, "f9940e6f5566e317ae4341e5ef7a35c998bbda1380e67365ed38420a99c6479e", 0xb589c00023dd196bULL, 0x1c03d3c3,
+                "e2b83da893c9f05fbae6cd676a084f3d0169087222c2a30b1c8f843f580ab1dc",
+                "000000000222a4e6c057405d9d6493b2f1144ff917ed9a54d3aed3a8a42bb540"},
+        {2100085, 0, "03482cefb88ace98031bed497c39096ebba57af3b930cb172b40f6ae395b36a2", 0xf1b88e392db7c484ULL, 0x1c06ee73,
+                "134264c6ffac5f196527a8bec47fbcfb13a708ddd8a8e9028c41591a1fa8b99e",
+                "0000000003716f6e2e803f75f9b377b68739bb9bffefe46d359993c7a8aff4a7"},
+        {2500002, 48, "4d361cb5a35d2a215f5be987624c6dc162a1603e0033fc03bbc23dc14bc0eab4", 0x622400028485a978ULL, 0x1c099e63,
+                "ed7649eeea43c92dc2b4600f5fa8b1ec5805ed0bc5d3d8c71786f775d9ed0012",
+                "00000000091aefd79e88eca2b458e4a5989d3ef0919c37ec1a72e69498467025"},
+        {3000000, 110, "152fee5535d27f46f381e17f7a28764e6456a9e66b974062360f87b1fc7aa3b1", 0x5ebe00000949f66bULL, 0x1c0aae91,
+                "bfdbd55cafe8afb74f8d56e202c5914120ff01561fec908ca1ac838e90c717e5",
+                "0000000004d2a44e6b7f12fd2b296162d55e87a6c6c959b446864bbb49ea0c30"},
+        {4000004, 232, "f130601194e4a6e2e4ea4fcc948b2b58159a3fcbd0f92dcb66216352a5deb8b3", 0x94700000090b945eULL, 0x1c24d1af,
+                "edd618cc743e3724faa2627205416db759e138d8e983ae2b0c1d24717581434d",
+                "000000001d188c6df0aa9e931451cf89aded2d5f8eb5060b3977d4b705626ca1"},
+        {4149001, 250, "9743f992e9b4976065013a6b9dbb03b21222066f4844a44a13cc5f7d444dc928", 0x5ca8999ac34fca66ULL, 0x1c2a399e,
+                "6892fa63cf9beb59f0d2101fd8b9f987b730add5fe0a2ea9bf172f6da38898b8",
+                "0000000028bb2502f02e0b30c6c6c3d94ff1603e480f5812405c6813dc724dae"},
+};
+
+BOOST_AUTO_TEST_CASE(progpow_veil_mainnet_blocks)
+{
+    SelectParams(CBaseChainParams::MAIN);
+    BOOST_REQUIRE_EQUAL(Params().HeightProgPowDAGSizeReduction(), 2100000);
+
+    for (const auto& b : mainnet_progpow_blocks) {
+        BOOST_TEST_CONTEXT("mainnet block " << b.height) {
+            // The consensus code's epoch for this height, including the reset to epoch 0
+            // at the DAG size reduction.
+            const int epoch = Params().GetProgPowEpochNumber(b.height);
+            BOOST_CHECK_EQUAL(epoch, b.epoch);
+
+            const auto context = ethash::create_epoch_context(epoch);
+            BOOST_REQUIRE(context);
+
+            const auto header_hash = to_hash256(b.header_hash_hex);
+            const auto result = progpow::hash(*context, b.height, header_hash, b.nonce);
+
+            // The miner's mix hash, from the block header.
+            BOOST_CHECK_EQUAL(to_hex(result.mix_hash), b.mix_hash_hex);
+            BOOST_CHECK_EQUAL(to_hex(result.final_hash), b.final_hash_hex);
+
+            // The block's proof of work holds, as CheckProofOfWork tests it (hash < target).
+            arith_uint256 target;
+            bool negative, overflow;
+            target.SetCompact(b.bits, &negative, &overflow);
+            BOOST_CHECK(!negative && !overflow && target != 0);
+            BOOST_CHECK(UintToArith256(uint256S(to_hex(result.final_hash))) < target);
+
+            // And progpow::verify agrees with the header's mix hash.
+            BOOST_CHECK(progpow::verify(*context, b.height, header_hash, to_hash256(b.mix_hash_hex), b.nonce,
+                                        to_hash256(ArithToUint256(target - 1).GetHex())));
+        }
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()
