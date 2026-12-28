@@ -210,7 +210,14 @@ unsigned int DGW_old(const CBlockIndex* pindexLast, const Consensus::Params& par
         }
 
         arith_uint256 bnTarget = arith_uint256().SetCompact(pindex->nBits);
-        bnPastTargetAvg = DgwTargetAvgStep(bnPastTargetAvg, nCountBlocks, bnTarget);
+        // DGW_old only judges mainnet blocks from before nPowUpdateTimestamp
+        // (October 2020), so its result is fixed by history and must stay
+        // bit-identical to what those blocks were mined against. This keeps
+        // the original 256-bit arithmetic on purpose: mainnet's powLimit is
+        // 2^255, and the first ~30 PoW and PoS blocks sat at that limit, so
+        // this sum (and the timespan multiply below) did wrap when the chain
+        // was built. pow_tests/dgw_old_mainnet_history checks real blocks.
+        bnPastTargetAvg = (bnPastTargetAvg * nCountBlocks + bnTarget) / (nCountBlocks + 1);
 
         if (++nCountBlocks != params.nDgwPastBlocks_old)
             pindex = pindex->pprev;
