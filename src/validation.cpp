@@ -7,6 +7,8 @@
 
 #include <validation.h>
 
+#include <chainbackup.h>
+
 #include <veil/zerocoin/accumulatormap.h>
 #include <veil/ringct/anon.h>
 #include <arith_uint256.h>
@@ -1895,6 +1897,8 @@ static bool UndoReadFromDisk(CBlockUndo& blockundo, const CBlockIndex *pindex)
 /** Abort with a message */
 static bool AbortNode(const std::string& strMessage, const std::string& userMessage="")
 {
+    // Don't let a chain that hit a fatal error replace the last good backup.
+    SetChainBackupAllowed(false);
     SetMiscWarning(strMessage);
     LogPrintf("*** %s\n", strMessage);
     uiInterface.ThreadSafeMessageBox(

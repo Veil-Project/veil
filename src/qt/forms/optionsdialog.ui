@@ -138,6 +138,16 @@
            </widget>
           </item>
           <item>
+           <widget class="QCheckBox" name="chainBackup">
+            <property name="toolTip">
+             <string>When the wallet closes, keep a copy of the block index and chain state (at most once a day). If the blockchain data is later damaged, for example by a crash or power cut, the wallet restores this copy on startup and only catches up from there, instead of rebuilding or downloading the whole blockchain. Block files are shared with the copy, so it needs little extra disk space. Not available with pruning.</string>
+            </property>
+            <property name="text">
+             <string>Back up the &amp;blockchain data automatically</string>
+            </property>
+           </widget>
+          </item>
+          <item>
            <layout class="QHBoxLayout" name="horizontalLayout_2_Main">
             <item>
              <widget class="QLabel" name="databaseCacheLabel">
