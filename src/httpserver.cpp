@@ -215,7 +215,10 @@ static std::string RequestMethodString(HTTPRequest::RequestMethod m)
 static void http_request_cb(struct evhttp_request* req, void* arg)
 {
     // Feed request arrival timing into the RNG event hasher (upstream 0.20).
-    RandAddEvent(GetRand(std::numeric_limits<uint32_t>::max()));
+    // The entropy is in the timestamp AddEvent takes; the value itself only
+    // needs to be cheap, so use the request pointer rather than drawing a
+    // random number (which costs a lock, a hash and a ChaCha20 block).
+    RandAddEvent((uint32_t)(uintptr_t)req);
 
     // Disable reading to work around a libevent bug, fixed in 2.2.0.
     if (event_get_version_number() >= 0x02010600 && event_get_version_number() < 0x02020001) {

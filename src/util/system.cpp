@@ -9,6 +9,7 @@
 #include <random.h>
 #include <serialize.h>
 #include <util/strencodings.h>
+#include <util/threadnames.h>
 
 #include <stdarg.h>
 
@@ -1102,6 +1103,8 @@ void runCommand(const std::string& strCommand)
 
 void RenameThread(const char* name)
 {
+    // Record the name for the lock-order debugging output too.
+    util::ThreadSetInternalName(name);
 #if defined(PR_SET_NAME)
     // Only the first 15 characters are used (16 - NUL terminator)
     ::prctl(PR_SET_NAME, name, 0, 0, 0);

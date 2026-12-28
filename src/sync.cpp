@@ -66,7 +66,9 @@ private:
     bool fTry;
     std::string mutexName;
     std::string sourceFile;
-    const std::string& m_thread_name;
+    // A copy, not a reference: lock-order records outlive the thread that
+    // took the lock, and the thread's name is thread-local storage.
+    std::string m_thread_name;
     int sourceLine;
 };
 
