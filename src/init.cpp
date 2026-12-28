@@ -11,6 +11,8 @@
 
 #include <init.h>
 
+#include <chainbackup.h>
+
 #include <addrman.h>
 #include <amount.h>
 #include <veil/ringct/blind.h>
@@ -333,10 +335,16 @@ void Shutdown()
     // up with our current chain to avoid any strange pruning edge cases and make
     // next startup faster by avoiding rescan.
 
+    int nBackupHeight = -1;
+    std::string strBackupHash;
     {
         LOCK(cs_main);
         if (pcoinsTip != nullptr) {
             FlushStateToDisk();
+            if (chainActive.Tip()) {
+                nBackupHeight = chainActive.Height();
+                strBackupHash = chainActive.Tip()->GetBlockHash().ToString();
+            }
         }
         pcoinsTip.reset();
         pcoinscatcher.reset();
@@ -345,6 +353,8 @@ void Shutdown()
         pzerocoinDB.reset();
         pwatchonlyDB.reset();
     }
+    // With every chain database closed, back them up (#527).
+    MaybeCreateChainBackupAtShutdown(nBackupHeight, strBackupHash);
 
     DeallocateRandomXLightCache();
 #ifdef ENABLE_WALLET
@@ -480,6 +490,10 @@ void SetupServerArgs()
     gArgs.AddArg("-reindex-chainstate", "Rebuild chain state from the currently indexed blocks", false, OptionsCategory::OPTIONS);
     gArgs.AddArg("-reindex-zdb", "Rebuild Zerocoin blockchain database", false, OptionsCategory::OPTIONS);
     gArgs.AddArg("-resync", "Delete blockchain folders and resync from scratch", false, OptionsCategory::OPTIONS);
+    gArgs.AddArg("-chainbackup", strprintf("At shutdown, back up the block index and chain state, so damaged blockchain data can be restored on startup instead of rebuilt (default: %u). Not available with -prune", DEFAULT_CHAINBACKUP), false, OptionsCategory::OPTIONS);
+    gArgs.AddArg("-chainbackupdir=<dir>", "Where to keep the blockchain data backup (default: chainbackup in the data directory)", false, OptionsCategory::OPTIONS);
+    gArgs.AddArg("-chainbackupinterval=<n>", strprintf("Hours between blockchain data backups; one is made at the first shutdown after that (default: %u)", DEFAULT_CHAINBACKUP_INTERVAL_HOURS), false, OptionsCategory::OPTIONS);
+    gArgs.AddArg("-restorechainbackup", "Restore the blockchain data backup on startup, then catch up from there", false, OptionsCategory::OPTIONS);
 #ifndef WIN32
     gArgs.AddArg("-sysperms", "Create new files with system default permissions, instead of umask 077 (only effective with disabled wallet functionality)", false, OptionsCategory::OPTIONS);
 #else
@@ -1590,6 +1604,17 @@ bool AppInitMain()
         }
     }
 
+    if (gArgs.GetBoolArg("-restorechainbackup", false)) {
+        const ChainBackupInfo info = ReadChainBackupInfo();
+        if (!info.fValid)
+            return InitError(strprintf(_("There is no blockchain data backup to restore in %s."), GetChainBackupDir().string()));
+        uiInterface.InitMessage(_("Restoring the blockchain data backup..."));
+        std::string strError;
+        if (!RestoreChainBackup(GetDataDir(), GetBlocksDir(), GetChainBackupDir(), strError))
+            return InitError(strprintf(_("Couldn't restore the blockchain data backup: %s"), strError));
+        LogPrintf("-restorechainbackup: restored the backup of block %d (%s)\n", info.nHeight, info.strBlockHash);
+    }
+
     fReindex = gArgs.GetBoolArg("-reindex", false);
     fReindexChainState = gArgs.GetBoolArg("-reindex-chainstate", false);
     fEnableZeromint = !gArgs.GetBoolArg("-exchangesandservicesmode", false);
@@ -1615,7 +1640,11 @@ bool AppInitMain()
     LogPrintf("* Using %.1fMiB for chain state database\n", nCoinDBCache * (1.0 / 1024 / 1024));
     LogPrintf("* Using %.1fMiB for in-memory UTXO set (plus up to %.1fMiB of unused mempool space)\n", nCoinCacheUsage * (1.0 / 1024 / 1024), nMempoolSizeMax * (1.0 / 1024 / 1024));
 
+    if (gArgs.GetBoolArg("-chainbackup", DEFAULT_CHAINBACKUP) && gArgs.GetArg("-prune", 0) != 0)
+        InitWarning(_("Automatic blockchain data backups (-chainbackup) don't work with pruning, so none will be made."));
+
     bool fLoaded = false;
+    bool fTriedChainBackup = false;
     while (!fLoaded && !ShutdownRequested()) {
         bool fReset = fReindex;
         std::string strLoadError;
@@ -1774,6 +1803,29 @@ bool AppInitMain()
             LogPrintf(" block index %15dms\n", GetTimeMillis() - load_block_index_start_time);
         } while(false);
 
+        if (!fLoaded && !ShutdownRequested() && !fReset && !fTriedChainBackup) {
+            // Damaged blockchain data: if there is a backup, put it back and catch up from there,
+            // which is much quicker than a reindex (#538).
+            fTriedChainBackup = true;
+            const ChainBackupInfo info = ReadChainBackupInfo();
+            if (info.fValid) {
+                LogPrintf("%s. Restoring the blockchain data backup of block %d (%s)\n", strLoadError, info.nHeight, info.strBlockHash);
+                uiInterface.InitMessage(_("Restoring the blockchain data backup..."));
+                UnloadBlockIndex();
+                pcoinsTip.reset();
+                pcoinscatcher.reset();
+                pcoinsdbview.reset();
+                pblocktree.reset();
+                pzerocoinDB.reset();
+                std::string strError;
+                if (RestoreChainBackup(GetDataDir(), GetBlocksDir(), GetChainBackupDir(), strError)) {
+                    InitWarning(strprintf(_("%s. The blockchain data was restored from the automatic backup of block %d and will catch up from there."), strLoadError, info.nHeight));
+                    continue;
+                }
+                LogPrintf("Couldn't restore the blockchain data backup: %s\n", strError);
+            }
+        }
+
         if (!fLoaded && !ShutdownRequested()) {
             // first suggest a reindex
             if (!fReset) {
@@ -1793,6 +1845,10 @@ bool AppInitMain()
             }
         }
     }
+
+    // The chain loaded and verified: a backup may be taken from it at shutdown.
+    if (fLoaded)
+        SetChainBackupAllowed(true);
 
     // As LoadBlockIndex can take several minutes, it's possible the user
     // requested to kill the GUI during the last operation. If so, exit.
