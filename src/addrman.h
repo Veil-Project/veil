@@ -183,6 +183,9 @@ public:
 //! the maximum number of tried addr collisions to store
 #define ADDRMAN_SET_TRIED_COLLISION_SIZE 10
 
+//! peers.dat format that stores addresses in the BIP155 encoding (Bitcoin Core's V3_BIP155).
+static constexpr unsigned char ADDRMAN_FORMAT_BIP155 = 3;
+
 /**
  * Stochastical (IP) address manager
  */
@@ -318,12 +321,14 @@ public:
     {
         LOCK(cs);
 
-        // Format version 2: addresses are serialized in the BIP155 (addrv2)
-        // encoding, so Tor v3 peers persist across restarts. Version 1 files
+        // Format version 3: addresses are serialized in the BIP155 (addrv2)
+        // encoding, so Tor v3 peers persist across restarts. The number is
+        // Bitcoin Core's V3_BIP155; 2 is its V2_ASMAP and is left free so an
+        // asmap backport cannot be confused with this format. Version 1 files
         // written by previous releases still load (see Unserialize); previous
-        // releases reading a version-2 file fail the load and recreate an
+        // releases reading a version-3 file fail the load and recreate an
         // empty peers.dat, which is the standard downgrade behavior.
-        unsigned char nVersion = 2;
+        unsigned char nVersion = ADDRMAN_FORMAT_BIP155;
         OverrideStream<Stream> os(&s, s.GetType(), s.GetVersion() | ADDRV2_FORMAT);
         os << nVersion;
         os << ((unsigned char)32);
@@ -378,12 +383,12 @@ public:
 
         unsigned char nVersion;
         s >> nVersion;
-        if (nVersion > 2) {
+        if (nVersion == 2 || nVersion > ADDRMAN_FORMAT_BIP155) {
             throw std::ios_base::failure(strprintf("Unsupported version of addrman database: %u", nVersion));
         }
-        // Version 2 files carry addresses in the BIP155 (addrv2) encoding;
+        // Version 3 files carry addresses in the BIP155 (addrv2) encoding;
         // versions 0/1 use the legacy fixed 16-byte encoding.
-        OverrideStream<Stream> os(&s, s.GetType(), s.GetVersion() | (nVersion >= 2 ? ADDRV2_FORMAT : 0));
+        OverrideStream<Stream> os(&s, s.GetType(), s.GetVersion() | (nVersion == ADDRMAN_FORMAT_BIP155 ? ADDRV2_FORMAT : 0));
         unsigned char nKeySize;
         os >> nKeySize;
         if (nKeySize != 32) throw std::ios_base::failure("Incorrect keysize in addrman deserialization");

@@ -703,7 +703,7 @@ static CAddress TorV3Address(uint8_t seed)
     return CAddress(CService(addr, 8333), NODE_NETWORK);
 }
 
-// peers.dat format 2: addresses serialize in the BIP155 encoding, so a Tor v3
+// peers.dat format 3: addresses serialize in the BIP155 encoding, so a Tor v3
 // peer survives the dump/load round-trip that used to flatten it to 16 zero
 // bytes.
 BOOST_AUTO_TEST_CASE(addrman_serialization_torv3)
