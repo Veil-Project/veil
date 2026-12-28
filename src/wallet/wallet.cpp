@@ -4205,14 +4205,38 @@ CWallet::AutoConvertResult CWallet::AutoConvertBatch(bool fFromBasecoin)
             std::sort(vCoins.begin(), vCoins.end(), [](const COutput& a, const COutput& b) {
                 return a.tx->tx->vpout[a.i]->GetValue() > b.tx->tx->vpout[b.i]->GetValue();
             });
+            // Convert one address's outputs at a time (#1054): spending outputs of several
+            // basecoin addresses in one transaction would show they belong together. Take
+            // the address whose outputs (up to the input limit) add up to the most.
+            std::map<std::string, std::vector<const COutput*>> mapByAddress;
             for (const COutput& out : vCoins) {
-                if (coinControl.setSelected.size() >= AUTOCONVERT_MAX_INPUTS)
-                    break;
                 if (!out.fSpendable)
                     continue;
-                CAmount nValue = out.tx->tx->vpout[out.i]->GetValue();
-                coinControl.Select(COutPoint(out.tx->GetHash(), out.i), nValue);
-                nTotal += nValue;
+                const CScript* pscript = out.tx->tx->vpout[out.i]->GetPScriptPubKey();
+                CTxDestination dest;
+                const std::string strKey = pscript && ExtractDestination(*pscript, dest) ? EncodeDestination(dest)
+                                                                                         : (pscript ? HexStr(pscript->begin(), pscript->end()) : "");
+                std::vector<const COutput*>& v = mapByAddress[strKey];
+                if (v.size() < AUTOCONVERT_MAX_INPUTS)
+                    v.push_back(&out);  // already largest first
+            }
+            const std::vector<const COutput*>* pBest = nullptr;
+            CAmount nBest = 0;
+            for (const auto& entry : mapByAddress) {
+                CAmount nSum = 0;
+                for (const COutput* pout : entry.second)
+                    nSum += pout->tx->tx->vpout[pout->i]->GetValue();
+                if (nSum > nBest) {
+                    nBest = nSum;
+                    pBest = &entry.second;
+                }
+            }
+            if (pBest) {
+                for (const COutput* pout : *pBest) {
+                    CAmount nValue = pout->tx->tx->vpout[pout->i]->GetValue();
+                    coinControl.Select(COutPoint(pout->tx->GetHash(), pout->i), nValue);
+                    nTotal += nValue;
+                }
             }
         } else {
             std::vector<COutputR> vCoins;

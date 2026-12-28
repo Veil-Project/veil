@@ -122,6 +122,12 @@ void OptionsModel::Init(bool resetSettings)
     if (!m_node.softSetBoolArg("-spendzeroconfchange", settings.value("bSpendZeroConfChange").toBool()))
         addOverriddenOption("-spendzeroconfchange");
 
+    // Convert basecoin and CT to RingCT automatically (#1054); off by default, like -autoconvert.
+    if (!settings.contains("bAutoConvert"))
+        settings.setValue("bAutoConvert", false);
+    if (!m_node.softSetBoolArg("-autoconvert", settings.value("bAutoConvert").toBool()))
+        addOverriddenOption("-autoconvert");
+
     // Orphans
     if (!settings.contains("bHideOrphans"))
         settings.setValue("bHideOrphans", true);
@@ -291,6 +297,8 @@ QVariant OptionsModel::data(const QModelIndex & index, int role) const
 #ifdef ENABLE_WALLET
         case SpendZeroConfChange:
             return settings.value("bSpendZeroConfChange");
+        case AutoConvert:
+            return settings.value("bAutoConvert");
 
         case HideOrphans:{
             return settings.value("bHideOrphans");
@@ -407,6 +415,12 @@ bool OptionsModel::setData(const QModelIndex & index, const QVariant & value, in
         case SpendZeroConfChange:
             if (settings.value("bSpendZeroConfChange") != value) {
                 settings.setValue("bSpendZeroConfChange", value);
+                setRestartRequired(true);
+            }
+            break;
+        case AutoConvert:
+            if (settings.value("bAutoConvert") != value) {
+                settings.setValue("bAutoConvert", value);
                 setRestartRequired(true);
             }
             break;
