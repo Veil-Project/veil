@@ -21,6 +21,7 @@
 #include <sync.h>
 #include <uint256.h>
 #include <threadinterrupt.h>
+#include <util/time.h>
 
 #include <atomic>
 #include <cstdint>
@@ -562,6 +563,11 @@ public:
     CAddress addr;
     // Bind address of our side of the connection
     CAddress addrBind;
+    // Addresses from this peer that were processed / dropped by addr rate limiting
+    uint64_t m_addr_processed = 0;
+    uint64_t m_addr_rate_limited = 0;
+    // Whether the peer asked for BIP155 addrv2 messages
+    bool m_wants_addrv2 = false;
 };
 
 
@@ -694,8 +700,11 @@ public:
     // MAX_ADDR_PROCESSING_TOKEN_BUCKET when we send that peer a getaddr, and
     // otherwise refills at MAX_ADDR_RATE_PER_SECOND up to the same cap (both
     // defined in net_processing.cpp), capping sustained addr processing.
+    // The refill clock starts when the connection is created: starting it at
+    // zero would credit a new peer with the time since the epoch, i.e. a full
+    // bucket, on its first addr message.
     double m_addr_token_bucket{1};
-    int64_t m_addr_token_timestamp_us{0};
+    int64_t m_addr_token_timestamp_us{GetTimeMicros()};
     std::atomic<uint64_t> m_addr_processed{0};
     std::atomic<uint64_t> m_addr_rate_limited{0};
     // Set when the peer sent a `sendaddrv2` message: it understands and prefers
