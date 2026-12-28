@@ -57,6 +57,7 @@ public:
         SpendZeroConfChange,    // bool
         Listen,                 // bool
         ChainBackup,            // bool
+        AutoConvert,            // bool
         OptionIDRowCount,
         HideOrphans,         // bool
     };
