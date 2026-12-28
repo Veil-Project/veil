@@ -82,6 +82,9 @@ public:
     //! Return whether wallet is unlocked for staking only.
     virtual bool isUnlockedForStakingOnly() = 0;
 
+    //! Whether this is the wallet's passphrase, without unlocking or locking it.
+    virtual bool checkPassphrase(const SecureString& wallet_passphrase) = 0;
+
     //! Change wallet passphrase.
     virtual bool changeWalletPassphrase(const SecureString& old_wallet_passphrase,
         const SecureString& new_wallet_passphrase) = 0;

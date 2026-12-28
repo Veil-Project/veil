@@ -589,6 +589,28 @@ bool CWallet::Unlock(const SecureString& strWalletPassphrase, bool fUnlockForSta
     return fSuccess;
 }
 
+bool CWallet::CheckWalletPassphrase(const SecureString& strWalletPassphrase) const
+{
+    if (!IsCrypted())
+        return false;
+    MasterKeyMap masterKeys;
+    {
+        LOCK(cs_wallet);
+        masterKeys = mapMasterKeys;
+    }
+    for (const MasterKeyMap::value_type& pMasterKey : masterKeys) {
+        CCrypter crypter;
+        CKeyingMaterial vMasterKeyCandidate;
+        if (!crypter.SetKeyFromPassphrase(strWalletPassphrase, pMasterKey.second.vchSalt, pMasterKey.second.nDeriveIterations, pMasterKey.second.nDerivationMethod))
+            continue;
+        if (!crypter.Decrypt(pMasterKey.second.vchCryptedKey, vMasterKeyCandidate))
+            continue;
+        if (CheckMasterKey(vMasterKeyCandidate))
+            return true;
+    }
+    return false;
+}
+
 bool CWallet::ChangeWalletPassphrase(const SecureString& strOldWalletPassphrase, const SecureString& strNewWalletPassphrase)
 {
     bool fWasLocked = IsLocked();

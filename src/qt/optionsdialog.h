@@ -9,6 +9,7 @@
 #include <QValidator>
 
 class OptionsModel;
+class WalletModel;
 class QValidatedLineEdit;
 
 QT_BEGIN_NAMESPACE
@@ -42,6 +43,8 @@ public:
 
     void setModel(OptionsModel *model);
     void setMapper();
+    /* The wallet whose passphrase protects the actions chosen on the Wallet tab (#639) */
+    void setWalletModel(WalletModel *walletModel);
 
 private Q_SLOTS:
     /* set OK button state (enabled / disabled) */
@@ -71,6 +74,11 @@ private:
     Ui::OptionsDialog *ui;
     OptionsModel *model;
     QDataWidgetMapper *mapper;
+    WalletModel *walletModel = nullptr;
+
+    /* Load the passphrase checkboxes; save them on OK, asking for the passphrase if any was cleared */
+    void loadPassphraseChoices();
+    bool savePassphraseChoices();
 };
 
 #endif // BITCOIN_QT_OPTIONSDIALOG_H
