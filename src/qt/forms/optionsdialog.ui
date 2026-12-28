@@ -264,7 +264,7 @@
           <item>
            <widget class="QGroupBox" name="groupBox">
             <property name="title">
-             <string>Expert</string>
+             <string/>
             </property>
             <layout class="QVBoxLayout" name="verticalLayout_2">
              <item>
@@ -274,6 +274,16 @@
                </property>
                <property name="text">
                 <string>&amp;Spend unconfirmed change</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QCheckBox" name="autoConvert">
+               <property name="toolTip">
+                <string>Move basecoin and CT (stealth) balances into RingCT automatically once they have 12 confirmations, so everything can be sent to any RingCT wallet. Each conversion is a normal transaction that pays the standard fee, and spends one basecoin address's outputs at a time. The wallet must be fully unlocked, not only for staking.</string>
+               </property>
+               <property name="text">
+                <string>Convert basecoin and CT to RingCT &amp;automatically</string>
                </property>
               </widget>
              </item>

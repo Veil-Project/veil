@@ -74,6 +74,17 @@ static const bool DEFAULT_AUTOCONVERT = false;
 static const CAmount DEFAULT_AUTOCONVERT_THRESHOLD = 10 * COIN;
 //! How often the -autoconvert scheduler task runs (milliseconds)
 static const int64_t AUTOCONVERT_TIMER_INTERVAL_MS = 60 * 1000;
+
+//! What auto-convert last did, for getwalletinfo
+struct AutoConvertStatus {
+    int nConverted = 0;           //!< conversion transactions sent since the wallet was loaded
+    uint256 last_txid;            //!< the last one
+    std::string last_direction;   //!< "basecoin->CT" or "CT->RingCT"
+    int64_t last_time = 0;
+    std::string last_error;       //!< why the last attempt failed, if it did
+    int64_t last_error_time = 0;
+    int64_t next_attempt = 0;     //!< 0 until the first pass after enabling
+};
 //! -txconfirmtarget default
 static const unsigned int DEFAULT_TX_CONFIRM_TARGET = 6;
 //! -walletrbf default
@@ -709,6 +720,12 @@ protected:
     AutoConvertResult AutoConvertBatch(bool fFromBasecoin);
     int64_t m_autoconvert_not_before = 0;
     int m_autoconvert_failures = 0;
+    //! Set by SetAutoConvert to have the scheduler start over (with jitter)
+    std::atomic<bool> m_autoconvert_restart{false};
+    //! What auto-convert last did, for getwalletinfo (#1033)
+    mutable CCriticalSection cs_autoconvert_status;
+    AutoConvertStatus m_autoconvert_status GUARDED_BY(cs_autoconvert_status);
+    void RecordAutoConvert(const std::string& strDirection, const uint256& txid, const std::string& strError);
 
     WalletBatch *encrypted_batch = nullptr;
 
@@ -1088,8 +1105,14 @@ public:
     // ResendWalletTransactionsBefore may only be called if fBroadcastTransactions!
     std::vector<uint256> ResendWalletTransactionsBefore(int64_t nTime, CConnman* connman);
     /** Convert a batch of confirmed basecoin or CT outputs to RingCT. Runs from
-     * a scheduler task when -autoconvert is enabled. */
+     * a scheduler task while auto-convert is on for this wallet. */
     void AutoConvertToRingCT();
+    /** Turn auto-convert on or off for this wallet until it is unloaded (starts
+     * from -autoconvert). */
+    void SetAutoConvert(bool fEnable);
+    bool IsAutoConvertEnabled() const { return m_autoconvert_enabled; }
+    AutoConvertStatus GetAutoConvertStatus() const;
+    std::atomic<bool> m_autoconvert_enabled{false};
     CAmount GetBasecoinBalance(const isminefilter& filter=ISMINE_SPENDABLE, const int min_depth=0) const;
     CAmount GetBalance(const isminefilter& filter=ISMINE_SPENDABLE, const int min_depth=0) const;
     bool GetBalances(BalanceList& bal);

@@ -87,6 +87,8 @@ struct AutoConvertTestingSetup : public TestChain100Setup {
         BOOST_REQUIRE(panonwallet->Initialise(&extMasterAnon));
         wallet->SetAnonWallet(panonwallet);
         wallet->SetBroadcastTransactions(true);
+        // As -autoconvert=1 would at startup.
+        wallet->SetAutoConvert(true);
 
         // Hand the fixture's coinbase key to the wallet and pick up all the
         // mined coinbases.
@@ -258,6 +260,43 @@ BOOST_AUTO_TEST_CASE(autoconvert_mempool_reject_unwinds)
 // MarkInputsAsPendingSpend + SaveRecord (what AddStandardInputs and
 // AddBlindedInputs do at build time) followed by UnwindPendingTransaction
 // must restore the source outputs exactly.
+// #1033: auto-convert can be turned on and off while running (setautoconvert),
+// and records what it did for getwalletinfo.
+BOOST_AUTO_TEST_CASE(autoconvert_toggle_and_status)
+{
+    int64_t nTime = GetTime();
+    auto Pass = [&]() {
+        nTime += 700; // past the largest jittered delay
+        SetMockTime(nTime);
+        wallet->AutoConvertToRingCT();
+    };
+
+    // Off: nothing happens, however long it waits.
+    wallet->SetAutoConvert(false);
+    BOOST_CHECK(!wallet->IsAutoConvertEnabled());
+    for (int i = 0; i < 3; i++)
+        Pass();
+    BOOST_CHECK_EQUAL(mempool.size(), 0U);
+    BOOST_CHECK_EQUAL(wallet->GetAutoConvertStatus().nConverted, 0);
+
+    // On: the first pass only schedules (and reports when), the next converts.
+    wallet->SetAutoConvert(true);
+    BOOST_CHECK(wallet->IsAutoConvertEnabled());
+    Pass();
+    BOOST_CHECK_EQUAL(mempool.size(), 0U);
+    const int64_t nNext = wallet->GetAutoConvertStatus().next_attempt;
+    BOOST_CHECK(nNext > nTime && nNext <= nTime + 600);
+    Pass();
+    BOOST_REQUIRE_EQUAL(mempool.size(), 1U);
+
+    const AutoConvertStatus status = wallet->GetAutoConvertStatus();
+    BOOST_CHECK_EQUAL(status.nConverted, 1);
+    BOOST_CHECK(mempool.exists(status.last_txid));
+    BOOST_CHECK_EQUAL(status.last_direction, "basecoin->CT");
+    BOOST_CHECK_EQUAL(status.last_time, nTime);
+    BOOST_CHECK(status.last_error.empty());
+}
+
 BOOST_AUTO_TEST_CASE(unwind_restores_pending_spend)
 {
     LOCK(wallet->cs_wallet);
@@ -300,6 +339,75 @@ BOOST_AUTO_TEST_CASE(unwind_restores_pending_spend)
         BOOST_CHECK(!(pout->nFlags & ORF_PENDING_SPEND));
         BOOST_CHECK(!pout->IsSpent(true /* fIncludePendingSpend */));
     }
+}
+
+// #1054: one conversion spends the outputs of one basecoin address only, so it
+// doesn't show that the wallet's addresses belong together.
+BOOST_AUTO_TEST_CASE(autoconvert_one_address_per_conversion)
+{
+    RegisterValidationInterface(wallet.get());
+
+    // A second address in the wallet, paid from one of the coinbases (address A).
+    CKey keyB;
+    keyB.MakeNewKey(true);
+    {
+        LOCK(wallet->cs_wallet);
+        BOOST_REQUIRE(wallet->AddKeyPubKey(keyB, keyB.GetPubKey()));
+    }
+    const CScript scriptB = GetScriptForDestination(keyB.GetPubKey().GetID());
+    CMutableTransaction txToB = BuildForeignSpend(m_coinbase_txns[0]);
+    {
+        // Same spend, but paying B. Re-sign for the new output.
+        int nOut = -1;
+        CAmount nValue = 0;
+        BOOST_REQUIRE(FindMinerOutput(m_coinbase_txns[0], nOut, nValue));
+        ((CTxOutStandard*)txToB.vpout[0].get())->scriptPubKey = scriptB;
+        std::vector<unsigned char> vchSig;
+        std::vector<uint8_t> vchAmount(8);
+        memcpy(vchAmount.data(), &nValue, 8);
+        uint256 hash = SignatureHash(coinbaseScript, txToB, 0, SIGHASH_ALL, vchAmount, SigVersion::BASE);
+        BOOST_REQUIRE(coinbaseKey.Sign(hash, vchSig));
+        vchSig.push_back((unsigned char)SIGHASH_ALL);
+        txToB.vin[0].scriptSig = CScript() << vchSig;
+    }
+    CreateAndProcessBlock({txToB}, coinbaseScript);
+    for (int i = 0; i < 13; i++)
+        CreateAndProcessBlock({}, coinbaseScript);
+    SyncWithValidationInterfaceQueue();
+    const COutPoint outB(txToB.GetHash(), 0);
+    {
+        LOCK2(cs_main, wallet->cs_wallet);
+        BOOST_REQUIRE(wallet->mapWallet.count(outB.hash));
+    }
+
+    // Convert: the first call only arms the timer.
+    const int64_t nStart = GetTime();
+    SetMockTime(nStart);
+    wallet->AutoConvertToRingCT();
+    SetMockTime(nStart + 700);
+    wallet->AutoConvertToRingCT();
+
+    std::vector<uint256> vtxid;
+    mempool.queryHashes(vtxid);
+    BOOST_REQUIRE_EQUAL(vtxid.size(), 1U);
+    const CTransactionRef tx = mempool.get(vtxid[0]);
+    BOOST_REQUIRE(tx);
+
+    // Every input pays the same script: B's output and A's coinbases are never spent together.
+    std::set<CScript> setScripts;
+    {
+        LOCK2(cs_main, wallet->cs_wallet);
+        for (const CTxIn& in : tx->vin) {
+            auto it = wallet->mapWallet.find(in.prevout.hash);
+            BOOST_REQUIRE(it != wallet->mapWallet.end());
+            setScripts.insert(*it->second.tx->vpout[in.prevout.n]->GetPScriptPubKey());
+        }
+    }
+    BOOST_CHECK_EQUAL(setScripts.size(), 1U);
+    BOOST_TEST_MESSAGE("conversion inputs: " << tx->vin.size() << ", from " << (*setScripts.begin() == scriptB ? "B" : "A"));
+
+    SyncWithValidationInterfaceQueue();
+    UnregisterValidationInterface(wallet.get());
 }
 
 BOOST_AUTO_TEST_SUITE_END()
