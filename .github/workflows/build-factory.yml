@@ -88,10 +88,10 @@ jobs:
       # 1.5.0 removed OpenSSL from veild/veil-cli/veil-tx (the RNG was its
       # last user). Guard against it creeping back in: ldd catches dynamic
       # linkage, nm on the still-unstripped binaries catches statically
-      # linked-in libssl/libcrypto from depends. veil-qt is the exception, see
-      # the next step.
+      # linked-in libssl/libcrypto from depends; with BIP70 removed the GUI
+      # is checked too.
       run: |
-        for bin in src/veild src/veil-cli src/veil-tx; do
+        for bin in src/veild src/veil-cli src/veil-tx src/qt/veil-qt; do
           if ldd "$bin" | grep -Ei 'libssl|libcrypto'; then
             echo "::error::$bin dynamically links OpenSSL"; exit 1
           fi
@@ -100,15 +100,6 @@ jobs:
           fi
           echo "$bin: no OpenSSL linkage"
         done
-      working-directory: ${{ env.SOURCE_ARTIFACT }}
-    - name: Verify veil-qt can use HTTPS
-      # The snapshot download needs HTTPS, and Qt 5.9 only has it on Linux when
-      # built with OpenSSL. Without it veil-qt still builds and runs, but never
-      # offers a snapshot and never says why, so check for it here.
-      run: |
-        if ! nm --defined-only src/qt/veil-qt | grep -Ew 'SSL_new'; then
-          echo "::error::veil-qt has no TLS support, snapshot downloads would not work"; exit 1
-        fi
       working-directory: ${{ env.SOURCE_ARTIFACT }}
     - name: Prepare Files for Artifact
       run: |
@@ -224,13 +215,6 @@ jobs:
       run: |
         ./configure --disable-jni --prefix=$(realpath depends/x86_64-w64-mingw32)
         make -j$(nproc)
-      working-directory: ${{ env.SOURCE_ARTIFACT }}
-    - name: Verify veil-qt can use HTTPS
-      # Same check as in the Linux job: Qt 5.9 needs OpenSSL for HTTPS here too.
-      run: |
-        if ! x86_64-w64-mingw32-nm --defined-only src/qt/veil-qt.exe | grep -Ew 'SSL_new'; then
-          echo "::error::veil-qt.exe has no TLS support, snapshot downloads would not work"; exit 1
-        fi
       working-directory: ${{ env.SOURCE_ARTIFACT }}
     # Copy rather than move: the installer is built from the binaries in src/,
     # so they have to stay there, and getting them uploaded first means a
