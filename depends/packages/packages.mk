@@ -3,10 +3,10 @@ packages:=boost libevent zeromq gmp
 qt_native_packages =
 qt_packages = qrencode zlib
 
-qt_linux_packages:=qt expat dbus libxcb xcb_proto libXau xproto freetype fontconfig libX11 xextproto libXext xtrans
+qt_linux_packages:=qt openssl expat dbus libxcb xcb_proto libXau xproto freetype fontconfig libX11 xextproto libXext xtrans
 
 qt_darwin_packages=qt
-qt_mingw32_packages=qt
+qt_mingw32_packages=qt openssl
 
 wallet_packages=bdb
 

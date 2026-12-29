@@ -27,11 +27,12 @@ Security
   - A large `inv` now triggers a single `getheaders` instead of one per
     announced block, removing an amplification vector.
 - **UPnP is disabled by default.**
-- **OpenSSL is fully removed.** The BIP70 payment protocol - the GUI's last
-  OpenSSL and protobuf consumer, dead on the network and deleted upstream -
-  is removed; only plain BIP21 `veil:` URIs are handled. No Veil binary links
-  libssl/libcrypto or protobuf any more (enforced by CI on every build), and
-  both leave the depends tree (Qt now builds `-no-openssl`).
+- **BIP70 payment protocol removed.** It was dead on the network and deleted
+  upstream; only plain BIP21 `veil:` URIs are handled. Protobuf leaves the
+  depends tree with it, and Veil's own code no longer uses OpenSSL.
+- **OpenSSL remains only inside the GUI's Qt on Linux and Windows**, where
+  Qt 5.9 needs it to download snapshots over HTTPS. The macOS GUI uses Apple's
+  SecureTransport instead.
 
 Privacy: Tor v3 / BIP155 (addrv2)
 ---------------------------------
@@ -61,9 +62,10 @@ Toolchain & CI
 - New CI gates: a **Linux ASan + UBSan** unit-test job (UBSan is a hard gate,
   `halt_on_error=1`) and a **native macOS arm64** build+test job (the
   project's first automated sanitizer/unit coverage).
-- Every build now **asserts that no binary links OpenSSL** — `veild`,
-  `veil-cli`, `veil-tx`, and (with BIP70 gone) `veil-qt` too — via `ldd`+`nm`
-  on Linux and `otool -L` on native arm64.
+- CI now **asserts that `veild`, `veil-cli` and `veil-tx` do not link
+  OpenSSL** via `ldd`+`nm` on Linux and `otool -L`+`nm` on native arm64, where
+  `veil-qt` is checked too. The Linux and Windows builds check instead that
+  `veil-qt` has the TLS support its snapshot download needs.
 - The upstream **`validation_block_tests` suite is revived** for Veil consensus
   rules (coinbase height/reward schedule, post-PoW-update header formats,
   in-memory zerocoin DB) and runs in CI, alongside newly added `pow_tests` and

@@ -1044,7 +1044,9 @@ fi
 
   dnl OpenSSL and protobuf checks removed: the daemon RNG no longer uses
   dnl OpenSSL and the GUI's only consumer (the BIP70 payment protocol) has
-  dnl been removed, following upstream.
+  dnl been removed, following upstream. The static depends Qt for Linux and
+  dnl Windows still uses OpenSSL for HTTPS and brings the libraries in through
+  dnl Qt5Network.pc.
 
 dnl libevent check
 
