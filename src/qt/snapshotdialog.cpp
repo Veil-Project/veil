@@ -83,6 +83,19 @@ void SnapshotDialog::MaybeOffer(QWidget* parent)
     const fs::path chainDir = GetDataDir(true);
     if (!OfferMakesSense(chainDir)) return;
 
+    if (!SnapshotDownloader::HaveCurl()) {
+        QMessageBox box(QMessageBox::Information, tr("Blockchain snapshot"),
+            tr("Veil can download a verified blockchain snapshot, which saves days of syncing. "
+               "It needs the program \"curl\" for that, and this computer does not have it."),
+            QMessageBox::Ok, parent);
+        box.setInformativeText(
+            tr("Install curl and start the wallet again, or see %1 for how to do it by hand. "
+               "The wallet will sync from the network in the meantime.")
+                .arg(QStringLiteral("<a href=\"%1\">%1</a>").arg("https://github.com/Veil-Project/veil-snapshots")));
+        box.exec();
+        return;
+    }
+
     SnapshotDialog dlg(QString::fromStdString(chain), chainDir, parent);
     if (dlg.prepare()) {
         dlg.exec();

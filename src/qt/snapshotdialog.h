@@ -31,7 +31,8 @@ class SnapshotDialog : public QDialog
 public:
     //! Called from startup. Decides quietly whether an offer makes sense
     //! (chain missing or stale, manifest reachable) and shows the dialog
-    //! only then. Never blocks startup for long without showing UI.
+    //! only then. Never blocks startup for long without showing UI. If curl
+    //! is missing it says so instead, because the user can fix that.
     static void MaybeOffer(QWidget* parent = nullptr);
 
     ~SnapshotDialog();

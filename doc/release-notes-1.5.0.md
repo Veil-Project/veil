@@ -32,6 +32,10 @@ Security
   is removed; only plain BIP21 `veil:` URIs are handled. No Veil binary links
   libssl/libcrypto or protobuf any more (enforced by CI on every build), and
   both leave the depends tree (Qt now builds `-no-openssl`).
+- **Blockchain snapshots download through the system's `curl`**, so the wallet
+  needs no TLS library of its own for HTTPS. Windows 10 (version 1803 and
+  later) and macOS include `curl`, and the Debian package installs it. If it is
+  missing, the wallet says so and syncs from the network.
 
 Privacy: Tor v3 / BIP155 (addrv2)
 ---------------------------------

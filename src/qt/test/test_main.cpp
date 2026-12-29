@@ -11,6 +11,7 @@
 #include <util/system.h>
 #include <qt/test/uritests.h>
 #include <qt/test/compattests.h>
+#include <qt/test/snapshottests.h>
 #include <veil/ringct/blind.h>
 #include <veil/ringct/stealth.h>
 
@@ -87,6 +88,10 @@ int main(int argc, char *argv[])
     }
     CompatTests test4;
     if (QTest::qExec(&test4) != 0) {
+        fInvalid = true;
+    }
+    SnapshotTests test7;
+    if (QTest::qExec(&test7) != 0) {
         fInvalid = true;
     }
 #ifdef ENABLE_WALLET

@@ -166,7 +166,7 @@ jobs:
         Priority: optional
         Maintainer: Veil Project <support@veil-project.com>
         Homepage: https://veil-project.com/
-        Depends: $DEPENDS
+        Depends: $DEPENDS, curl
         Description: Veil privacy focused cryptocurrency wallet
          Veil is a privacy focused cryptocurrency built on RingCT and zerocoin.
          This package installs the Veil-Qt wallet along with the veild daemon

@@ -2,7 +2,9 @@
 
 Code behind the "use a verified snapshot instead of a full sync" offer in the
 GUI. `snapshot_extract.*` unpacks a downloaded snapshot; the download, manifest
-handling and checksum verification live in `src/qt/snapshotdownloader.*`.
+handling and checksum verification live in `src/qt/snapshotdownloader.*`. The
+transfers themselves run through the system's `curl` program, so the wallet does
+not have to bring a TLS library along.
 
 ## Vendored zstd
 
