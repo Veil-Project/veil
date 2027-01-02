@@ -128,11 +128,11 @@ void ::initBalance(){
 
     // Balance
 
-    ui->labelBalance->setText("0.00 VEIL");
+    ui->labelBalance->setText(tr("0.00 VEIL"));
 
-    ui->labelUnspendable->setText("0.00 VEIL");
+    ui->labelUnspendable->setText(tr("0.00 VEIL"));
 
-    ui->labelInmature->setText("0.00 VEIL");
+    ui->labelInmature->setText(tr("0.00 VEIL"));
 
 }
 

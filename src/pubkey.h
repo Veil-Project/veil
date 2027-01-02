@@ -245,9 +245,11 @@ private:
         return 0;
     }
 
-    //! Set this key data to be invalid
+    //! Set this key data to be invalid. All of it is set, not just the first byte:
+    //! all 33 bytes are serialized, so the rest used to be whatever was in memory.
     void Invalidate()
     {
+        memset(vch, 0, sizeof(vch));
         vch[0] = 0xFF;
     }
 

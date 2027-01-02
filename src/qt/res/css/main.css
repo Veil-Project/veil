@@ -179,9 +179,19 @@ QTableView {
     border: none;
     padding: 0em 0em;
 }
-QHeaderView::section {background-color: transparent;}
-QHeaderView {background-color: transparent;}
-QTableCornerButton::section {background-color: transparent;}
+/* A transparent header has nothing painted under it with Qt's Fusion style
+   (the default on Linux), so it came out black with its text unreadable
+   (#744). Give it a colour of its own. */
+QHeaderView::section {
+    background-color: #ffffff;
+    color: #707070;
+    border: none;
+    border-right: 1px solid #e6e6e6;
+    border-bottom: 1px solid #e6e6e6;
+    padding: 4px;
+}
+QHeaderView {background-color: #ffffff;}
+QTableCornerButton::section {background-color: #ffffff; border: none;}
 
 /* Works for both QListView and QListWidget */
 QListView::item {
@@ -509,6 +519,9 @@ QLineEdit[cssClass~="edit-primary"] {
     border-left:0px;
     border-right:0px;
     border-bottom:1px solid #bababa;
+    /* Set, not inherited: with macOS in dark mode the inherited text colour is
+       white, so the send form's address and amount were white on white. */
+    color:#000000;
 }
 
 QLineEdit[cssClass~="edit-primary"]:focus {
@@ -1748,6 +1761,16 @@ QDialog#SendCoinsDialog {
     background-color:white;
 }
 
+
+/* Send tab: custom change address field (#662) */
+QDialog#SendCoinsDialog QLineEdit#lineEditCoinControlChange {
+    color: #000000;
+    background-color: white;
+}
+QDialog#SendCoinsDialog QLabel#labelCoinControlChangeLabel {
+    color: #707070;
+}
+
 /* 
 *  special QFrame and QScrollArea styling 
 *  required to display no-borders and background properly
@@ -2393,6 +2416,7 @@ QWidget#Balance QPushButton#pushButton {
 /** btnBalance */
 QWidget#Balance QPushButton#btnBalance {
     background-color:transparent;
+    border:none;
 }
 
 /** labelBalance */
@@ -2413,6 +2437,7 @@ QWidget#Balance QLabel#label {
 QWidget#Balance QPushButton#btnUnconfirmed {
     background-color:transparent;
     color: #707070;
+    border:none;
 }
 
 /** labelUnconfirmed */
@@ -2425,6 +2450,7 @@ QWidget#Balance QLabel#labelUnconfirmed {
 QWidget#Balance QPushButton#btnImmature {
     background-color:transparent;
     color: #707070;
+    border:none;
 }
 
 /** labelImmature */
@@ -2454,6 +2480,7 @@ QWidget#Balance QLabel#labelReceive {
 /** copyAddress */
 QWidget#Balance QPushButton#copyAddress {
     background-color: transparent;
+    border:none;
 }
 
 /** labelAddress */
@@ -5115,4 +5142,21 @@ QWidget#AddressBookPage QPushButton#exportButton:hover,
 QWidget#AddressBookPage QPushButton#closeButton:hover {
     background-color: #3890c8;
     color: #ffffff;
+}
+
+/* Right-click (context) menus, e.g. the address book's: without a selected-item
+   colour the hovered entry was white text on white (#903). Restores #907's rule,
+   which the dark mode change (#1063) dropped. */
+QMenu::item:selected {
+    color: #000000;
+    background-color: #6f9bf5;
+}
+
+/* Message boxes opened from the Send tab are children of SendCoinsDialog, so the
+   "QDialog#SendCoinsDialog QFrame" rule above painted their text labels white
+   (a QLabel is a QFrame). With macOS in dark mode the text is white too, and
+   "The transaction is now being generated" was a blank white box. Give their
+   text a colour that shows on that white. */
+QDialog#SendCoinsDialog QMessageBox QLabel {
+    color: #000000;
 }

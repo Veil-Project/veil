@@ -7,7 +7,7 @@ SUBDIRS = src
 if ENABLE_MAN
 SUBDIRS += doc/man
 endif
-.PHONY: deploy FORCE
+.PHONY: deploy FORCE osx_rsvg_convert
 
 export PYTHONPATH
 
@@ -111,12 +111,24 @@ osx_volname:
 
 if BUILD_DARWIN
 $(OSX_DMG): $(OSX_APP_BUILT) $(OSX_PACKAGING) $(OSX_BACKGROUND_IMAGE)
-	$(PYTHON) $(OSX_DEPLOY_SCRIPT) $(OSX_APP) -add-qt-tr $(OSX_QT_TRANSLATIONS) -translations-dir=$(QT_TRANSLATION_DIR) -dmg -fancy $(OSX_FANCY_PLIST) -verbose 2 -volname $(OSX_VOLNAME)
+	$(PYTHON) $(OSX_DEPLOY_SCRIPT) $(OSX_APP) -add-qt-tr $(OSX_QT_TRANSLATIONS) -translations-dir=$(QT_TRANSLATION_DIR) -dmg $(OSX_VOLNAME) -fancy $(OSX_FANCY_PLIST) -verbose 2 -volname $(OSX_VOLNAME)
 
-$(OSX_BACKGROUND_IMAGE).png: contrib/macdeploy/$(OSX_BACKGROUND_SVG)
-	sed 's/PACKAGE_NAME/$(PACKAGE_NAME)/' < "$<" | $(RSVG_CONVERT) -f png -d 36 -p 36 -o $@
-$(OSX_BACKGROUND_IMAGE)@2x.png: contrib/macdeploy/$(OSX_BACKGROUND_SVG)
-	sed 's/PACKAGE_NAME/$(PACKAGE_NAME)/' < "$<" | $(RSVG_CONVERT) -f png -d 72 -p 72 -o $@
+# rsvg-convert (Homebrew's librsvg) draws the disk image background. Install
+# it on demand rather than failing halfway through 'make deploy'.
+osx_rsvg_convert:
+	@command -v $(RSVG_CONVERT) >/dev/null 2>&1 || command -v rsvg-convert >/dev/null 2>&1 || { \
+	  if command -v brew >/dev/null 2>&1; then \
+	    echo "rsvg-convert not found; installing librsvg with Homebrew"; \
+	    brew install librsvg; \
+	  else \
+	    echo "rsvg-convert not found. Install librsvg (https://brew.sh, then: brew install librsvg)." >&2; \
+	    exit 1; \
+	  fi; }
+
+$(OSX_BACKGROUND_IMAGE).png: contrib/macdeploy/$(OSX_BACKGROUND_SVG) | osx_rsvg_convert
+	sed 's/PACKAGE_NAME/$(PACKAGE_NAME)/' < "$<" | `command -v $(RSVG_CONVERT) || command -v rsvg-convert` -f png -d 36 -p 36 -o $@
+$(OSX_BACKGROUND_IMAGE)@2x.png: contrib/macdeploy/$(OSX_BACKGROUND_SVG) | osx_rsvg_convert
+	sed 's/PACKAGE_NAME/$(PACKAGE_NAME)/' < "$<" | `command -v $(RSVG_CONVERT) || command -v rsvg-convert` -f png -d 72 -p 72 -o $@
 $(OSX_BACKGROUND_IMAGE): $(OSX_BACKGROUND_IMAGE).png $(OSX_BACKGROUND_IMAGE)@2x.png
 	tiffutil -cathidpicheck $^ -out $@
 

@@ -10,6 +10,11 @@
 #include <qt/test/rpcnestedtests.h>
 #include <util/system.h>
 #include <qt/test/uritests.h>
+#ifdef ENABLE_WALLET
+#include <qt/test/transactionrecordtests.h>
+#include <qt/test/stylesheettests.h>
+#include <qt/test/sendcoinsmessagetests.h>
+#endif
 #include <qt/test/compattests.h>
 
 #ifdef ENABLE_WALLET
@@ -20,6 +25,7 @@
 #endif
 
 #include <QApplication>
+#include <QStyleFactory>
 #include <QObject>
 #include <QTest>
 
@@ -68,6 +74,11 @@ int main(int argc, char *argv[])
     // QApplication:: and QCoreApplication:: in the tests
     QApplication app(argc, argv);
     app.setApplicationName("Veil-Qt-test");
+#if defined(Q_OS_MAC)
+    // The native macOS style crashes painting widgets on the "minimal" platform the
+    // tests run on (AddressBookTests died in libqmacstyle); Fusion paints anywhere.
+    QApplication::setStyle(QStyleFactory::create("Fusion"));
+#endif
 
     SSL_library_init();
 
@@ -99,6 +110,18 @@ int main(int argc, char *argv[])
         }
         AddressBookTests test6;
         if (QTest::qExec(&test6) != 0) {
+            fInvalid = true;
+        }
+        TransactionRecordTests test7;
+        if (QTest::qExec(&test7) != 0) {
+            fInvalid = true;
+        }
+        StyleSheetTests test8;
+        if (QTest::qExec(&test8) != 0) {
+            fInvalid = true;
+        }
+        SendCoinsMessageTests test9;
+        if (QTest::qExec(&test9) != 0) {
             fInvalid = true;
         }
     }

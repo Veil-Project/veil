@@ -23,4 +23,6 @@ brew "qt"
 brew "libevent"
 brew "qrencode"
 brew "gmp"
+# rsvg-convert renders the .dmg background for `make deploy`
+brew "librsvg"
 brew "zmq"

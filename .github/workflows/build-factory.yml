@@ -84,6 +84,37 @@ jobs:
         ./configure --disable-jni --enable-tests --with-comparison-tool=no --prefix=$(realpath depends/x86_64-pc-linux-gnu)
         make -j$(nproc)
       working-directory: ${{ env.SOURCE_ARTIFACT }}
+    - name: Run unit tests
+      # Every suite (#691). This job built them but ran none. If the run
+      # crashes, run it again under gdb so the log shows where.
+      run: |
+        src/test/test_veil --catch_system_errors=no --log_level=test_suite || {
+          status=$?
+          sudo apt install -y gdb > /dev/null
+          gdb -batch -ex run -ex "thread apply all bt 30" --args src/test/test_veil --catch_system_errors=no --log_level=test_suite
+          exit $status
+        }
+      working-directory: ${{ env.SOURCE_ARTIFACT }}
+    - name: Run Qt tests
+      run: src/qt/test/test_veil-qt
+      working-directory: ${{ env.SOURCE_ARTIFACT }}
+    - name: Verify daemon binaries link without OpenSSL
+      # 1.5.0 removed OpenSSL from veild/veil-cli/veil-tx (the RNG was its
+      # last user). Guard against it creeping back in: ldd catches dynamic
+      # linkage, nm on the still-unstripped binaries catches statically
+      # linked-in libssl/libcrypto from depends. veil-qt is intentionally
+      # not checked - the GUI still links OpenSSL via its Qt/BIP70 lineage.
+      run: |
+        for bin in src/veild src/veil-cli src/veil-tx; do
+          if ldd "$bin" | grep -Ei 'libssl|libcrypto'; then
+            echo "::error::$bin dynamically links OpenSSL"; exit 1
+          fi
+          if nm --defined-only "$bin" 2>/dev/null | grep -Ew 'SSL_new|SSL_CTX_new|EVP_EncryptInit_ex|RAND_bytes'; then
+            echo "::error::$bin contains statically linked OpenSSL symbols"; exit 1
+          fi
+          echo "$bin: no OpenSSL linkage"
+        done
+      working-directory: ${{ env.SOURCE_ARTIFACT }}
     - name: Prepare Files for Artifact
       run: |
         mkdir -p $ARTIFACT_DIR
@@ -239,7 +270,7 @@ jobs:
     needs: create-source-distribution
     runs-on: ubuntu-22.04
     env:
-      ARTIFACT_DIR: macosx-binaries
+      ARTIFACT_DIR: macosx-x86_64-binaries
     steps:
     - name: Getting Source
       uses: actions/download-artifact@v7.0.0
@@ -536,3 +567,212 @@ jobs:
         gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
           gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME" --notes "Installers built by CI."
         gh release upload "$GITHUB_REF_NAME" installers/* --clobber
+  test-sanitizers-linux:
+    name: Unit Tests (ASan + UBSan, Linux)
+    needs: create-source-distribution
+    runs-on: ubuntu-22.04
+    env:
+      # Leak detection is off: Berkeley DB and some globals are reclaimed by the
+      # OS at exit rather than freed explicitly. ASan is a hard gate: any real
+      # memory error (use-after-free, OOB, etc.) aborts and fails the job.
+      ASAN_OPTIONS: detect_leaks=0:halt_on_error=1:abort_on_error=1:detect_stack_use_after_return=1
+      # UBSan is a hard gate (halt_on_error=1): the sanitizer-instrumented unit
+      # suite (incl. progpow_tests, which drives the vendored ethash) runs clean
+      # with zero runtime-error diagnostics, so no suppressions file is needed.
+      # If a future change trips UBSan on an intentional vendored-crypto pattern,
+      # add a targeted src/test/sanitizer_ubsan.supp entry rather than relaxing this.
+      UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+    steps:
+    - name: Getting Source
+      uses: actions/download-artifact@v7.0.0
+      with:
+        name: ${{ env.SOURCE_ARTIFACT }}
+        path: ${{ env.SOURCE_ARTIFACT }}
+    - name: Extract Archives
+      run: |
+        tar -xzf depends.tar.gz
+        tar -xzf veil-*.tar.gz --strip-components=1
+      working-directory: ${{ env.SOURCE_ARTIFACT }}
+    - name: Install Required Packages
+      run: |
+        sudo apt update
+        sudo apt install -y python3-zmq
+    - name: Build Dependencies
+      run: make -C depends -j$(nproc)
+      working-directory: ${{ env.SOURCE_ARTIFACT }}
+    - name: Configure with sanitizers
+      run: |
+        ./configure --disable-jni --without-gui --enable-tests --disable-bench \
+          --with-sanitizers=address,undefined --disable-hardening \
+          CXXFLAGS="-O1 -g -fno-omit-frame-pointer" \
+          --prefix=$(realpath depends/x86_64-pc-linux-gnu)
+      working-directory: ${{ env.SOURCE_ARTIFACT }}
+    - name: Build Veil (instrumented)
+      run: make -j$(nproc)
+      working-directory: ${{ env.SOURCE_ARTIFACT }}
+    - name: Run sanitized unit tests
+      # Every suite except randomx_tests (its JIT executes generated code that
+      # ASan does not instrument). This used to be a curated list of 30 suites
+      # that passed at the time; all of them pass now (#691).
+      run: >
+        src/test/test_veil --catch_system_errors=no --log_level=test_suite --run_test='!randomx_tests'
+      working-directory: ${{ env.SOURCE_ARTIFACT }}
+  lint:
+    name: Lint
+    runs-on: ubuntu-22.04
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v5.0.0
+    - name: Every option the code reads is registered
+      # An unregistered option is refused at startup and ignored in veil.conf
+      # (-multitx, -watchonlycache and -watchonlycheckpoints went unusable).
+      run: python3 test/lint/check-doc.py
+  build-macos-arm64-native:
+    name: Native Build + Tests (macOS arm64)
+    runs-on: macos-15
+    env:
+      ARTIFACT_DIR: macosx-arm64-binaries
+      # Quiet Homebrew's non-fatal env hints and the deprecation nags for the
+      # two formulas below (both are intentional and still install).
+      HOMEBREW_NO_ENV_HINTS: 1
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v5.0.0
+    - name: Install Required Packages
+      # Formula notes: Berkeley DB 4.8 is built from source in the next step.
+      # The untrusted aws/tap is pre-installed on the runner image and unrelated
+      # to our formulas; untap it to silence the tap-trust warning.
+      run: |
+        brew untap aws/tap 2>/dev/null || true
+        # librsvg (rsvg-convert) is needed by `make deploy` to render the
+        # .dmg background image; it is not preinstalled on the macOS runner.
+        brew install autoconf automake libtool pkgconf boost gmp libevent zeromq miniupnpc qt@5 protobuf librsvg qrencode
+    - name: Build Berkeley DB 4.8
+      # The wallet uses the BDB 4.8 on-disk format (a newer BDB would change
+      # wallet.dat), and Homebrew has dropped its berkeley-db@4 formula, so
+      # build it from Oracle's hash-checked source into ./db4.
+      run: MAKEFLAGS=-j3 ./contrib/install_db4.sh "$PWD"
+    - name: Stage static Homebrew libraries
+      # The published binaries have to run on a Mac without Homebrew, like the
+      # x86_64 ones built through depends. ld64 searches -L dirs in order and, within a
+      # dir, prefers a .dylib, so a dir holding only the .a archives, put first
+      # in LDFLAGS, makes these libraries link statically. Each boost archive
+      # is linked under both its plain and -mt name because the naming differs
+      # between Boost releases. Qt, protobuf and qrencode stay dynamic: only
+      # veil-qt uses them, and macdeployqtplus bundles them into Veil-Qt.app.
+      run: |
+        mkdir -p static-libs
+        boost_lib() {
+          for src in "$(brew --prefix boost)/lib/libboost_$1.a" "$(brew --prefix boost)/lib/libboost_$1-mt.a"; do
+            if [ -f "$src" ]; then
+              ln -sf "$src" "static-libs/libboost_$1.a"
+              ln -sf "$src" "static-libs/libboost_$1-mt.a"
+              return 0
+            fi
+          done
+          return 1
+        }
+        for lib in filesystem thread chrono atomic; do
+          boost_lib $lib || { echo "::error::no static libboost_$lib"; exit 1; }
+        done
+        # libboost_system has been header only since Boost 1.69 and is gone in recent releases
+        boost_lib system || true
+        for a in "$(brew --prefix gmp)/lib/libgmp.a" \
+                 "$(brew --prefix libevent)/lib/libevent.a" \
+                 "$(brew --prefix libevent)/lib/libevent_pthreads.a" \
+                 "$(brew --prefix zeromq)/lib/libzmq.a" \
+                 "$(brew --prefix libsodium)/lib/libsodium.a" \
+                 "$(brew --prefix miniupnpc)/lib/libminiupnpc.a"; do
+          [ -f "$a" ] || { echo "::error::missing $a"; exit 1; }
+          ln -sf "$a" static-libs/
+        done
+        ls -l static-libs
+    - name: Autogen
+      run: ./autogen.sh
+    - name: Configure
+      # qt@5 is keg-only, so it needs an
+      # explicit pkgconfig path and --with-qt-bindir for moc/uic/rcc/lrelease.
+      # --with-qrencode is explicit (not auto) so configure hard-fails if
+      # libqrencode goes missing instead of silently shipping a QR-less GUI.
+      # static-libs comes first in LDFLAGS (see the step above). A static
+      # libzmq needs libsodium and a static boost_filesystem needs
+      # boost_atomic, which their dylibs used to pull in, so LIBS names them.
+      run: >
+        ./configure --with-gui=yes --with-qrencode --disable-bench
+        BDB_LIBS="-L$PWD/db4/lib -ldb_cxx-4.8"
+        BDB_CFLAGS="-I$PWD/db4/include"
+        CPPFLAGS="-I$(brew --prefix gmp)/include -DBOOST_NO_CXX98_FUNCTION_BASE"
+        LDFLAGS="-L$PWD/static-libs -L$(brew --prefix gmp)/lib"
+        LIBS="-lsodium -lboost_atomic"
+        PKG_CONFIG_PATH="$(brew --prefix openssl@3)/lib/pkgconfig:$(brew --prefix libevent)/lib/pkgconfig:$(brew --prefix zeromq)/lib/pkgconfig:$(brew --prefix qt@5)/lib/pkgconfig"
+        --with-qt-bindir="$(brew --prefix qt@5)/bin"
+        --with-boost="$(brew --prefix boost)"
+    - name: Build
+      run: make -j$(sysctl -n hw.ncpu)
+    - name: Run unit tests
+      # Every suite (#691; this was a curated list of 30). Native arm64 build,
+      # which is not otherwise exercised (build-osx64 is cross-compiled from
+      # Linux and runs no tests).
+      run: src/test/test_veil --catch_system_errors=no --log_level=test_suite
+    - name: Run Qt tests
+      run: src/qt/test/test_veil-qt
+    - name: Verify daemon binaries need only macOS libraries and no OpenSSL
+      # otool -L must list nothing outside /usr/lib and /System, or the binary
+      # will not start on a Mac without Homebrew. Libraries are now linked in
+      # statically, so OpenSSL is also checked with nm on the still unstripped
+      # binaries, as the Linux job does. veil-qt is intentionally not checked
+      # here. It needs Qt and only ships inside Veil-Qt.app, checked below.
+      run: |
+        for bin in src/veild src/veil-cli src/veil-tx; do
+          extra=$(otool -L "$bin" | tail -n +2 | awk '{print $1}' | grep -vE '^(/usr/lib/|/System/Library/)' || true)
+          if [ -n "$extra" ]; then
+            echo "::error::$bin needs libraries macOS does not ship: $extra"; exit 1
+          fi
+          if nm -gU "$bin" | grep -Ew '_(SSL_new|SSL_CTX_new|EVP_EncryptInit_ex|RAND_bytes)'; then
+            echo "::error::$bin contains statically linked OpenSSL symbols"; exit 1
+          fi
+          echo "$bin: macOS libraries only, no OpenSSL"
+        done
+    - name: Prepare Files for Artifact
+      # veil-qt is left out: it needs Qt and the other GUI libraries from
+      # Homebrew, so on its own it only starts on a Mac that has them. The
+      # GUI ships as Veil-Qt.app in the .dmg below, with those bundled.
+      run: |
+        mkdir -p $ARTIFACT_DIR
+        strip src/veil-cli src/veil-tx src/veild
+        mv src/veil-cli src/veil-tx src/veild $ARTIFACT_DIR
+    - name: Upload Artifact
+      uses: actions/upload-artifact@v6.0.0
+      with:
+        name: ${{ env.ARTIFACT_DIR }}
+        path: ${{ env.ARTIFACT_DIR }}
+    - name: Build Veil-Qt.app and .dmg
+      # Native build machine is darwin, so `make deploy` takes the BUILD_DARWIN
+      # path in Makefile.am and calls contrib/macdeploy/macdeployqtplus directly
+      # with hdiutil (no cross-compile toolchain env vars needed). Output is
+      # Veil-Core.dmg (from PACKAGE_NAME "Veil Core" in configure.ac), containing
+      # Veil-Qt.app.
+      run: make deploy
+    - name: Verify Veil-Qt.app needs only macOS libraries
+      # Every Mach-O file in the bundle has to load its libraries from macOS or
+      # from inside the bundle, and the ad hoc signature has to still hold after
+      # macdeployqtplus rewrote the library paths, or the app will not start.
+      # A dylib's own install name is skipped: macdeployqtplus leaves it pointing
+      # at Homebrew on the Qt plugins, and dyld does not use it to load them.
+      run: |
+        bad=0
+        while IFS= read -r f; do
+          file -b "$f" | grep -q '^Mach-O' || continue
+          self=$(otool -D "$f" | tail -n +2)
+          if otool -L "$f" | tail -n +2 | awk '{print $1}' | grep -vxF "$self" | grep -E '^/(opt|usr/local)/'; then
+            echo "::error::$f loads libraries from outside the bundle"; bad=1
+          fi
+        done < <(find dist/Veil-Qt.app -type f)
+        codesign --verify --deep --strict dist/Veil-Qt.app
+        exit $bad
+    - name: Upload Veil-Qt.dmg
+      uses: actions/upload-artifact@v6.0.0
+      with:
+        name: macosx-arm64-Veil-Qt-dmg
+        path: Veil-Core.dmg

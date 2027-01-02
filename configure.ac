@@ -1,9 +1,9 @@
 dnl require autoconf 2.60 (AS_ECHO/AS_ECHO_N)
 AC_PREREQ([2.60])
 define(_CLIENT_VERSION_MAJOR, 1)
-define(_CLIENT_VERSION_MINOR, 4)
-define(_CLIENT_VERSION_REVISION, 5)
-define(_CLIENT_VERSION_BUILD, 99)
+define(_CLIENT_VERSION_MINOR, 5)
+define(_CLIENT_VERSION_REVISION, 0)
+define(_CLIENT_VERSION_BUILD, 0)
 define(_CLIENT_VERSION_IS_RELEASE, false)
 define(_COPYRIGHT_YEAR, 2026)
 define(_COPYRIGHT_HOLDERS,[The %s developers])
@@ -318,6 +318,10 @@ if test x$use_sanitizers != x; then
 fi
 
 ERROR_CXXFLAGS=
+dnl Always an error: a function that returns a value but can reach its end without
+dnl one is undefined behaviour, and it crashed the x86 Linux unit tests
+dnl (libzerocoin_tests) while only warning everywhere else.
+AX_CHECK_COMPILE_FLAG([-Werror=return-type],[ERROR_CXXFLAGS="$ERROR_CXXFLAGS -Werror=return-type"],,[[$CXXFLAG_WERROR]])
 if test "x$enable_werror" = "xyes"; then
   if test "x$CXXFLAG_WERROR" = "x"; then
     AC_MSG_ERROR("enable-werror set but -Werror is not usable")
@@ -500,6 +504,8 @@ case $host in
   *darwin*)
      TARGET_OS=darwin
      case $host in
+       arm64-*) ARM_64=yes ;;
+       aarch64-*) ARM_64=yes ;;
        x86_64-*) X86_64=yes ;;
      esac
      LEVELDB_TARGET_FLAGS="-DOS_MACOSX"
@@ -518,6 +524,9 @@ case $host in
 
        AC_PATH_PROGS([RSVG_CONVERT], [rsvg-convert rsvg],rsvg-convert)
        AC_CHECK_PROG([BREW],brew, brew)
+       if ! command -v "$RSVG_CONVERT" >/dev/null 2>&1; then
+         AC_MSG_WARN([rsvg-convert not found. 'make deploy' needs it for the .dmg and will try 'brew install librsvg'.])
+       fi
        if test x$BREW = xbrew; then
          dnl These Homebrew packages may be keg-only, meaning that they won't be found
          dnl in expected paths because they may conflict with system files. Ask
@@ -920,7 +929,23 @@ AX_BOOST_BASE([MINIMUM_REQUIRED_BOOST])
 if test x$want_boost = xno; then
     AC_MSG_ERROR([[only libbitcoinconsensus can be built without boost]])
 fi
-AX_BOOST_SYSTEM
+dnl Boost.System is header-only since 1.69, and 1.89 stopped shipping the stub
+dnl libboost_system, so AX_BOOST_SYSTEM would fail on current Boost. Only look
+dnl for the library on Boost versions that still need it.
+TEMP_CPPFLAGS="$CPPFLAGS"
+CPPFLAGS="$CPPFLAGS $BOOST_CPPFLAGS"
+AC_MSG_CHECKING([whether Boost.System is header-only])
+AC_PREPROC_IFELSE([AC_LANG_PROGRAM([[
+  #include <boost/version.hpp>
+  #if BOOST_VERSION < 106900
+  #error needs libboost_system
+  #endif
+]])], [boost_system_header_only=yes], [boost_system_header_only=no])
+AC_MSG_RESULT([$boost_system_header_only])
+CPPFLAGS="$TEMP_CPPFLAGS"
+if test x$boost_system_header_only = xno; then
+  AX_BOOST_SYSTEM
+fi
 AX_BOOST_FILESYSTEM
 AX_BOOST_THREAD
 AX_BOOST_CHRONO
@@ -1075,7 +1100,12 @@ if test "x$use_zmq" = xyes; then
       ZMQ_CFLAGS="$ZMQ_CFLAGS -DZMQ_STATIC"
     ;;
   esac
-  BITCOIN_QT_CHECK(AC_CHECK_LIB([protobuf] ,[main],[PROTOBUF_LIBS=-lprotobuf], BITCOIN_QT_FAIL(libprotobuf not found)))
+  dnl PROTOBUF_LIBS/PROTOBUF_CFLAGS are already set correctly by the
+  dnl PKG_CHECK_MODULES([PROTOBUF], [protobuf], ...) check above, including any
+  dnl transitive link deps a given protobuf build needs (e.g. abseil on newer
+  dnl protobuf releases). A bare `-lprotobuf` re-check here (unrelated to ZMQ)
+  dnl used to clobber that with a weaker check that fails to link against
+  dnl protobuf builds with such transitive deps.
 fi
 
 save_CXXFLAGS="${CXXFLAGS}"

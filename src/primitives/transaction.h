@@ -379,7 +379,11 @@ public:
     CTxOutStandard() : CTxOutBase(OUTPUT_STANDARD) {};
     CTxOutStandard(const CAmount& nValueIn, CScript scriptPubKeyIn);
 
-    CAmount nValue;
+    // Initialised: a default-constructed output used to carry whatever was in
+    // memory, so its serialization (and a transaction's hash) wasn't
+    // deterministic. coinselector_tests' bnb_search_test failed on x86 Linux
+    // because of it.
+    CAmount nValue{0};
     CScript scriptPubKey;
 
     template<typename Stream>
@@ -441,7 +445,7 @@ class CTxOutCT : public CTxOutBase
 {
 public:
     CTxOutCT() : CTxOutBase(OUTPUT_CT) {};
-    secp256k1_pedersen_commitment commitment;
+    secp256k1_pedersen_commitment commitment{}; // zeroed, not left as whatever was in memory
     std::vector<uint8_t> vData; // first 33 bytes is always ephemeral pubkey, can contain token for stealth prefix matching
     CScript scriptPubKey;
     std::vector<uint8_t> vRangeproof;
@@ -509,7 +513,7 @@ public:
     CTxOutRingCT() : CTxOutBase(OUTPUT_RINGCT) {};
     CCmpPubKey pk;
     std::vector<uint8_t> vData; // first 33 bytes is always ephemeral pubkey, can contain token for stealth prefix matching
-    secp256k1_pedersen_commitment commitment;
+    secp256k1_pedersen_commitment commitment{}; // zeroed, not left as whatever was in memory
     std::vector<uint8_t> vRangeproof;
 
 

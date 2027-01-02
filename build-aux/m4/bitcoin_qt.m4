@@ -221,6 +221,12 @@ AC_DEFUN([BITCOIN_QT_CONFIGURE],[
       bitcoin_enable_qt_test=no
     fi
     bitcoin_enable_qt_dbus=no
+    dnl macOS has no D-Bus session bus, and veil-qt uses the native notification
+    dnl centre there. Trying the bus only prints "Dynamic session lookup
+    dnl supported but failed" at startup (#968), so don't use it unless asked.
+    if test "x$use_dbus" = xauto && test "x$TARGET_OS" = xdarwin; then
+      use_dbus=no
+    fi
     if test "x$use_dbus" != xno && test "x$have_qt_dbus" = xyes; then
       bitcoin_enable_qt_dbus=yes
     fi

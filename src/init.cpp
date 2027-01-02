@@ -11,6 +11,8 @@
 
 #include <init.h>
 
+#include <chainbackup.h>
+
 #include <addrman.h>
 #include <amount.h>
 #include <veil/ringct/blind.h>
@@ -76,7 +78,7 @@
 #include <boost/filesystem.hpp>
 #include <boost/interprocess/sync/file_lock.hpp>
 #include <boost/thread.hpp>
-#include <openssl/crypto.h>
+#include <random.h>
 
 #if ENABLE_ZMQ
 #include <zmq/zmqnotificationinterface.h>
@@ -333,10 +335,16 @@ void Shutdown()
     // up with our current chain to avoid any strange pruning edge cases and make
     // next startup faster by avoiding rescan.
 
+    int nBackupHeight = -1;
+    std::string strBackupHash;
     {
         LOCK(cs_main);
         if (pcoinsTip != nullptr) {
             FlushStateToDisk();
+            if (chainActive.Tip()) {
+                nBackupHeight = chainActive.Height();
+                strBackupHash = chainActive.Tip()->GetBlockHash().ToString();
+            }
         }
         pcoinsTip.reset();
         pcoinscatcher.reset();
@@ -345,6 +353,8 @@ void Shutdown()
         pzerocoinDB.reset();
         pwatchonlyDB.reset();
     }
+    // With every chain database closed, back them up (#527).
+    MaybeCreateChainBackupAtShutdown(nBackupHeight, strBackupHash);
 
     DeallocateRandomXLightCache();
 #ifdef ENABLE_WALLET
@@ -392,7 +402,7 @@ static void HandleSIGTERM(int)
 
 static void HandleSIGHUP(int)
 {
-    g_logger->m_reopen_file = true;
+    LogInstance().m_reopen_file = true;
 }
 #else
 static BOOL WINAPI consoleCtrlHandler(DWORD dwCtrlType)
@@ -480,6 +490,10 @@ void SetupServerArgs()
     gArgs.AddArg("-reindex-chainstate", "Rebuild chain state from the currently indexed blocks", false, OptionsCategory::OPTIONS);
     gArgs.AddArg("-reindex-zdb", "Rebuild Zerocoin blockchain database", false, OptionsCategory::OPTIONS);
     gArgs.AddArg("-resync", "Delete blockchain folders and resync from scratch", false, OptionsCategory::OPTIONS);
+    gArgs.AddArg("-chainbackup", strprintf("At shutdown, back up the block index and chain state, so damaged blockchain data can be restored on startup instead of rebuilt (default: %u). Not available with -prune", DEFAULT_CHAINBACKUP), false, OptionsCategory::OPTIONS);
+    gArgs.AddArg("-chainbackupdir=<dir>", "Where to keep the blockchain data backup (default: chainbackup in the data directory)", false, OptionsCategory::OPTIONS);
+    gArgs.AddArg("-chainbackupinterval=<n>", strprintf("Hours between blockchain data backups; one is made at the first shutdown after that (default: %u)", DEFAULT_CHAINBACKUP_INTERVAL_HOURS), false, OptionsCategory::OPTIONS);
+    gArgs.AddArg("-restorechainbackup", "Restore the blockchain data backup on startup, then catch up from there", false, OptionsCategory::OPTIONS);
 #ifndef WIN32
     gArgs.AddArg("-sysperms", "Create new files with system default permissions, instead of umask 077 (only effective with disabled wallet functionality)", false, OptionsCategory::OPTIONS);
 #else
@@ -940,17 +954,17 @@ static std::string ResolveErrMsg(const char * const optname, const std::string& 
  */
 void InitLogging()
 {
-    g_logger->m_print_to_file = !gArgs.IsArgNegated("-debuglogfile");
-    g_logger->m_file_path = AbsPathForConfigVal(gArgs.GetArg("-debuglogfile", DEFAULT_DEBUGLOGFILE));
+    LogInstance().m_print_to_file = !gArgs.IsArgNegated("-debuglogfile");
+    LogInstance().m_file_path = AbsPathForConfigVal(gArgs.GetArg("-debuglogfile", DEFAULT_DEBUGLOGFILE));
 
     // Add newlines to the logfile to distinguish this execution from the last
     // one; called before console logging is set up, so this is only sent to
     // debug.log.
     LogPrintf("\n\n\n\n\n");
 
-    g_logger->m_print_to_console = gArgs.GetBoolArg("-printtoconsole", false);
-    g_logger->m_log_timestamps = gArgs.GetBoolArg("-logtimestamps", DEFAULT_LOGTIMESTAMPS);
-    g_logger->m_log_time_micros = gArgs.GetBoolArg("-logtimemicros", DEFAULT_LOGTIMEMICROS);
+    LogInstance().m_print_to_console = gArgs.GetBoolArg("-printtoconsole", false);
+    LogInstance().m_log_timestamps = gArgs.GetBoolArg("-logtimestamps", DEFAULT_LOGTIMESTAMPS);
+    LogInstance().m_log_time_micros = gArgs.GetBoolArg("-logtimemicros", DEFAULT_LOGTIMEMICROS);
 
     fLogIPs = gArgs.GetBoolArg("-logips", DEFAULT_LOGIPS);
 
@@ -1082,7 +1096,7 @@ bool AppInitParameterInteraction()
         if (std::none_of(categories.begin(), categories.end(),
             [](std::string cat){return cat == "0" || cat == "none";})) {
             for (const auto& cat : categories) {
-                if (!g_logger->EnableCategory(cat)) {
+                if (!LogInstance().EnableCategory(cat)) {
                     InitWarning(strprintf(_("Unsupported logging category %s=%s."), "-debug", cat));
                 }
             }
@@ -1091,7 +1105,7 @@ bool AppInitParameterInteraction()
 
     // Now remove the logging categories which were explicitly excluded
     for (const std::string& cat : gArgs.GetArgs("-debugexclude")) {
-        if (!g_logger->DisableCategory(cat)) {
+        if (!LogInstance().DisableCategory(cat)) {
             InitWarning(strprintf(_("Unsupported logging category %s=%s."), "-debugexclude", cat));
         }
     }
@@ -1353,19 +1367,19 @@ bool AppInitMain()
 #ifndef WIN32
     CreatePidFile(GetPidFile(), getpid());
 #endif
-    if (g_logger->m_print_to_file) {
-        if (gArgs.GetBoolArg("-shrinkdebugfile", g_logger->DefaultShrinkDebugFile())) {
+    if (LogInstance().m_print_to_file) {
+        if (gArgs.GetBoolArg("-shrinkdebugfile", LogInstance().DefaultShrinkDebugFile())) {
             // Do this first since it both loads a bunch of debug.log into memory,
             // and because this needs to happen before any other debug.log printing
-            g_logger->ShrinkDebugFile();
+            LogInstance().ShrinkDebugFile();
         }
-        if (!g_logger->OpenDebugLog()) {
+        if (!LogInstance().OpenDebugLog()) {
             return InitError(strprintf("Could not open debug log file %s",
-                                       g_logger->m_file_path.string()));
+                                       LogInstance().m_file_path.string()));
         }
     }
 
-    if (!g_logger->m_log_timestamps)
+    if (!LogInstance().m_log_timestamps)
         LogPrintf("Startup time: %s\n", FormatISO8601DateTime(GetTime()));
     LogPrintf("Default data directory %s\n", GetDefaultDataDir().string());
     LogPrintf("Using data directory %s\n", GetDataDir().string());
@@ -1393,6 +1407,9 @@ bool AppInitMain()
     // Start the lightweight task scheduler thread
     CScheduler::Function serviceLoop = std::bind(&CScheduler::serviceQueue, &scheduler);
     threadGroup.create_thread(std::bind(&TraceThread<CScheduler::Function>, "scheduler", serviceLoop));
+
+    // Gather some entropy once per minute (upstream 0.20: RandAddPeriodic)
+    scheduler.scheduleEvery([]{ RandAddPeriodic(); }, 60000);
 
     GetMainSignals().RegisterBackgroundSignalScheduler(scheduler);
     GetMainSignals().RegisterWithMempoolSignals(mempool);
@@ -1590,6 +1607,17 @@ bool AppInitMain()
         }
     }
 
+    if (gArgs.GetBoolArg("-restorechainbackup", false)) {
+        const ChainBackupInfo info = ReadChainBackupInfo();
+        if (!info.fValid)
+            return InitError(strprintf(_("There is no blockchain data backup to restore in %s."), GetChainBackupDir().string()));
+        uiInterface.InitMessage(_("Restoring the blockchain data backup..."));
+        std::string strError;
+        if (!RestoreChainBackup(GetDataDir(), GetBlocksDir(), GetChainBackupDir(), strError))
+            return InitError(strprintf(_("Couldn't restore the blockchain data backup: %s"), strError));
+        LogPrintf("-restorechainbackup: restored the backup of block %d (%s)\n", info.nHeight, info.strBlockHash);
+    }
+
     fReindex = gArgs.GetBoolArg("-reindex", false);
     fReindexChainState = gArgs.GetBoolArg("-reindex-chainstate", false);
     fEnableZeromint = !gArgs.GetBoolArg("-exchangesandservicesmode", false);
@@ -1615,7 +1643,11 @@ bool AppInitMain()
     LogPrintf("* Using %.1fMiB for chain state database\n", nCoinDBCache * (1.0 / 1024 / 1024));
     LogPrintf("* Using %.1fMiB for in-memory UTXO set (plus up to %.1fMiB of unused mempool space)\n", nCoinCacheUsage * (1.0 / 1024 / 1024), nMempoolSizeMax * (1.0 / 1024 / 1024));
 
+    if (gArgs.GetBoolArg("-chainbackup", DEFAULT_CHAINBACKUP) && gArgs.GetArg("-prune", 0) != 0)
+        InitWarning(_("Automatic blockchain data backups (-chainbackup) don't work with pruning, so none will be made."));
+
     bool fLoaded = false;
+    bool fTriedChainBackup = false;
     while (!fLoaded && !ShutdownRequested()) {
         bool fReset = fReindex;
         std::string strLoadError;
@@ -1774,6 +1806,29 @@ bool AppInitMain()
             LogPrintf(" block index %15dms\n", GetTimeMillis() - load_block_index_start_time);
         } while(false);
 
+        if (!fLoaded && !ShutdownRequested() && !fReset && !fTriedChainBackup) {
+            // Damaged blockchain data: if there is a backup, put it back and catch up from there,
+            // which is much quicker than a reindex (#538).
+            fTriedChainBackup = true;
+            const ChainBackupInfo info = ReadChainBackupInfo();
+            if (info.fValid) {
+                LogPrintf("%s. Restoring the blockchain data backup of block %d (%s)\n", strLoadError, info.nHeight, info.strBlockHash);
+                uiInterface.InitMessage(_("Restoring the blockchain data backup..."));
+                UnloadBlockIndex();
+                pcoinsTip.reset();
+                pcoinscatcher.reset();
+                pcoinsdbview.reset();
+                pblocktree.reset();
+                pzerocoinDB.reset();
+                std::string strError;
+                if (RestoreChainBackup(GetDataDir(), GetBlocksDir(), GetChainBackupDir(), strError)) {
+                    InitWarning(strprintf(_("%s. The blockchain data was restored from the automatic backup of block %d and will catch up from there."), strLoadError, info.nHeight));
+                    continue;
+                }
+                LogPrintf("Couldn't restore the blockchain data backup: %s\n", strError);
+            }
+        }
+
         if (!fLoaded && !ShutdownRequested()) {
             // first suggest a reindex
             if (!fReset) {
@@ -1793,6 +1848,10 @@ bool AppInitMain()
             }
         }
     }
+
+    // The chain loaded and verified: a backup may be taken from it at shutdown.
+    if (fLoaded)
+        SetChainBackupAllowed(true);
 
     // As LoadBlockIndex can take several minutes, it's possible the user
     // requested to kill the GUI during the last operation. If so, exit.

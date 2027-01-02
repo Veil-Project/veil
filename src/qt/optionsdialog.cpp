@@ -12,6 +12,10 @@
 #include <qt/bitcoinunits.h>
 #include <qt/guiutil.h>
 #include <qt/optionsmodel.h>
+#ifdef ENABLE_WALLET
+#include <qt/walletmodel.h>
+#include <qt/walletpermissions.h>
+#endif
 
 #include <interfaces/node.h>
 #include <validation.h> // for DEFAULT_SCRIPTCHECK_THREADS and MAX_SCRIPTCHECK_THREADS
@@ -199,12 +203,14 @@ void OptionsDialog::setModel(OptionsModel *_model)
 
     /* Main */
     connect(ui->prune, SIGNAL(clicked(bool)), this, SLOT(showRestartWarning()));
+    connect(ui->chainBackup, SIGNAL(clicked(bool)), this, SLOT(showRestartWarning()));
     connect(ui->prune, SIGNAL(clicked(bool)), this, SLOT(togglePruneWarning(bool)));
     connect(ui->pruneSize, SIGNAL(valueChanged(int)), this, SLOT(showRestartWarning()));
     connect(ui->databaseCache, SIGNAL(valueChanged(int)), this, SLOT(showRestartWarning()));
     connect(ui->threadsScriptVerif, SIGNAL(valueChanged(int)), this, SLOT(showRestartWarning()));
     /* Wallet */
     connect(ui->spendZeroConfChange, SIGNAL(clicked(bool)), this, SLOT(showRestartWarning()));
+    connect(ui->autoConvert, SIGNAL(clicked(bool)), this, SLOT(showRestartWarning()));
     connect(ui->applyDarkMode, SIGNAL(clicked(bool)), this, SLOT(showRestartWarning()));
     /* Network */
     connect(ui->allowIncoming, SIGNAL(clicked(bool)), this, SLOT(showRestartWarning()));
@@ -222,10 +228,12 @@ void OptionsDialog::setMapper()
     mapper->addMapping(ui->threadsScriptVerif, OptionsModel::ThreadsScriptVerif);
     mapper->addMapping(ui->databaseCache, OptionsModel::DatabaseCache);
     mapper->addMapping(ui->prune, OptionsModel::Prune);
+    mapper->addMapping(ui->chainBackup, OptionsModel::ChainBackup);
     mapper->addMapping(ui->pruneSize, OptionsModel::PruneSize);
 
     /* Wallet */
     mapper->addMapping(ui->spendZeroConfChange, OptionsModel::SpendZeroConfChange);
+    mapper->addMapping(ui->autoConvert, OptionsModel::AutoConvert);
 
     /* Network */
     mapper->addMapping(ui->mapPortUpnp, OptionsModel::MapPortUPnP);
@@ -269,6 +277,15 @@ void OptionsDialog::on_resetButton_clicked()
         if(btnRetVal == QMessageBox::Cancel)
             return;
 
+#ifdef ENABLE_WALLET
+        /* Resetting also clears the actions that ask for the passphrase (#639) */
+        bool fAnyRequired = false;
+        for (WalletPermissions::Action action : WalletPermissions::ALL_ACTIONS)
+            fAnyRequired |= WalletPermissions::IsRequired(action);
+        if (fAnyRequired && walletModel && !WalletPermissions::AskPassphrase(walletModel, this, tr("reset the options")))
+            return;
+#endif
+
         /* reset all options and close GUI */
         model->Reset();
         QApplication::quit();
@@ -287,8 +304,61 @@ void OptionsDialog::on_openBitcoinConfButton_clicked()
         QMessageBox::critical(this, tr("Error"), tr("The configuration file could not be opened."));
 }
 
+void OptionsDialog::setWalletModel(WalletModel *_walletModel)
+{
+    walletModel = _walletModel;
+    loadPassphraseChoices();
+}
+
+#ifdef ENABLE_WALLET
+static QCheckBox* PassphraseCheckBox(Ui::OptionsDialog* ui, WalletPermissions::Action action)
+{
+    switch (action) {
+    case WalletPermissions::Action::Send: return ui->passphraseForSend;
+    case WalletPermissions::Action::SignMessage: return ui->passphraseForSignMessage;
+    case WalletPermissions::Action::BackupWallet: return ui->passphraseForBackupWallet;
+    case WalletPermissions::Action::DebugWindow: return ui->passphraseForDebugWindow;
+    }
+    return nullptr;
+}
+
+void OptionsDialog::loadPassphraseChoices()
+{
+    const bool fEncrypted = walletModel && walletModel->getEncryptionStatus() != WalletModel::Unencrypted;
+    for (WalletPermissions::Action action : WalletPermissions::ALL_ACTIONS) {
+        QCheckBox* box = PassphraseCheckBox(ui, action);
+        box->setChecked(WalletPermissions::IsRequired(action));
+        box->setEnabled(fEncrypted);
+    }
+    ui->passphraseNotEncrypted->setVisible(!fEncrypted);
+}
+
+bool OptionsDialog::savePassphraseChoices()
+{
+    if (!walletModel)
+        return true;
+    bool fCleared = false;
+    for (WalletPermissions::Action action : WalletPermissions::ALL_ACTIONS)
+        fCleared |= WalletPermissions::IsRequired(action) && !PassphraseCheckBox(ui, action)->isChecked();
+    // Taking a protection away needs the passphrase; adding one doesn't.
+    if (fCleared && !WalletPermissions::AskPassphrase(walletModel, this, tr("stop asking for it before some actions")))
+        return false;
+    for (WalletPermissions::Action action : WalletPermissions::ALL_ACTIONS)
+        WalletPermissions::SetRequired(action, PassphraseCheckBox(ui, action)->isChecked());
+    return true;
+}
+
+#else
+void OptionsDialog::loadPassphraseChoices() {}
+bool OptionsDialog::savePassphraseChoices() { return true; }
+#endif
+
 void OptionsDialog::on_okButton_clicked()
 {
+    if (!savePassphraseChoices()) {
+        loadPassphraseChoices();
+        return;
+    }
     mapper->submit();
     accept();
     updateDefaultProxyNets();

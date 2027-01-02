@@ -48,12 +48,25 @@ QList<TransactionRecord> TransactionRecord::decomposeTransaction(const interface
         OutputTypes outputType = OutputTypes::OUTPUT_NULL;
         OutputTypes inputType = rtx.GetInputType();
         CTxDestination address = CNoDestination();
+        // Which output's address to show: one that has an address, preferring an
+        // output the wallet owns. It used to be simply the last non-change output,
+        // so a received RingCT record whose last entry was an output the wallet
+        // doesn't own (and has no address for) showed "anonymous" instead of the
+        // receiving address's label, at random from one payment to the next (#988).
+        int nAddressRank = 0; // 0: none yet, 1: an output's address, 2: an address of an output we own
         for (unsigned int i = 0; i < rtx.vout.size(); ++i) {
             const auto &r = rtx.vout[i];
             if (!fZerocoinMint && r.IsChange())
                 continue;
 
-            address = wtx.txout_address.at(i);
+            const CTxDestination &dest = wtx.txout_address.at(i);
+            if (!boost::get<CNoDestination>(&dest)) {
+                const int nRank = (r.nFlags & ORF_OWNED) ? 2 : 1;
+                if (nRank >= nAddressRank) {
+                    address = dest;
+                    nAddressRank = nRank;
+                }
+            }
 
             nFlags |= r.nFlags;
 

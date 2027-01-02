@@ -19,16 +19,16 @@ Then install [Homebrew](https://brew.sh).
 
 ## Dependencies
 ```shell
-    brew install automake libtool boost miniupnpc openssl pkg-config protobuf python qt@5 libevent qrencode gmp
+    brew install automake libtool boost miniupnpc openssl pkg-config protobuf python qt@5 libevent qrencode gmp librsvg
 ```
+
+`librsvg` provides `rsvg-convert`, which `make deploy` uses to draw the disk
+image's background. If it's missing when you run `make deploy`, the build
+installs it with Homebrew, or stops and says how to install it.
 
 If you run into issues, check [Homebrew's troubleshooting page](https://docs.brew.sh/Troubleshooting).
 See [dependencies.md](dependencies.md) for a complete overview.
 
-If you want to build the disk image with `make deploy` (.dmg / optional), you need RSVG:
-```shell
-brew install librsvg
-```
 
 
 #### Berkeley DB

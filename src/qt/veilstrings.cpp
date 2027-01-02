@@ -11,6 +11,7 @@
 static const char UNUSED *veil_strings[] = {
 QT_TRANSLATE_NOOP("veil-core", "Veil Core"),
 QT_TRANSLATE_NOOP("veil-core", "The %s developers"),
+QT_TRANSLATE_NOOP("veil-core", " (transaction %u of %u)"),
 QT_TRANSLATE_NOOP("veil-core", ""
 "-maxtxfee is set very high! Fees this large could be paid on a single "
 "transaction."),
@@ -43,8 +44,11 @@ QT_TRANSLATE_NOOP("veil-core", ""
 "in your wallet were already spent, such as if you used a copy of wallet.dat "
 "and coins were spent in the copy but not marked as spent here."),
 QT_TRANSLATE_NOOP("veil-core", ""
-"Fee estimation failed. Fallbackfee is disabled. Wait a few blocks or enable -"
-"fallbackfee."),
+"Failed to restore stealth addresses. Run restoreaddresses then "
+"rescanringctwallet from the console."),
+QT_TRANSLATE_NOOP("veil-core", ""
+"Fee estimation failed. Fallbackfee is disabled. Wait a few blocks or enable "
+"-fallbackfee."),
 QT_TRANSLATE_NOOP("veil-core", ""
 "Group outputs by address, selecting all or none, instead of selecting on a "
 "per-output basis. Privacy is improved as an address is only used once "
@@ -63,8 +67,8 @@ QT_TRANSLATE_NOOP("veil-core", ""
 QT_TRANSLATE_NOOP("veil-core", ""
 "Prune configured below the minimum of %d MiB.  Please use a higher number."),
 QT_TRANSLATE_NOOP("veil-core", ""
-"Prune: last wallet synchronisation goes beyond pruned data. You need to -"
-"reindex (download the whole blockchain again in case of pruned node)"),
+"Prune: last wallet synchronisation goes beyond pruned data. You need to "
+"-reindex (download the whole blockchain again in case of pruned node)"),
 QT_TRANSLATE_NOOP("veil-core", ""
 "Rescans are not possible in pruned mode. You will need to use -reindex which "
 "will download the whole blockchain again."),
@@ -91,8 +95,8 @@ QT_TRANSLATE_NOOP("veil-core", ""
 "Total length of network version string (%i) exceeds maximum length (%i). "
 "Reduce the number or size of uacomments."),
 QT_TRANSLATE_NOOP("veil-core", ""
-"Unable to replay blocks. You will need to rebuild the database using -"
-"reindex-chainstate."),
+"Unable to replay blocks. You will need to rebuild the database using "
+"-reindex-chainstate."),
 QT_TRANSLATE_NOOP("veil-core", ""
 "Unable to rewind the database to a pre-fork state. You will need to "
 "redownload the blockchain"),
@@ -124,8 +128,8 @@ QT_TRANSLATE_NOOP("veil-core", "%d of last 100 blocks have unexpected version"),
 QT_TRANSLATE_NOOP("veil-core", "%s corrupt, salvage failed"),
 QT_TRANSLATE_NOOP("veil-core", "%s is set very high!"),
 QT_TRANSLATE_NOOP("veil-core", "-maxmempool must be at least %d MB"),
-QT_TRANSLATE_NOOP("veil-core", "Anon output not found in db, %d"),
-QT_TRANSLATE_NOOP("veil-core", "Anon pubkey not found in db, %s"),
+QT_TRANSLATE_NOOP("veil-core", "Auto spend zerocoin started"),
+QT_TRANSLATE_NOOP("veil-core", "Auto spend zerocoin stopped"),
 QT_TRANSLATE_NOOP("veil-core", "Cannot downgrade wallet"),
 QT_TRANSLATE_NOOP("veil-core", "Cannot resolve -%s address: '%s'"),
 QT_TRANSLATE_NOOP("veil-core", "Cannot write to data directory '%s'; check permissions."),
@@ -135,7 +139,6 @@ QT_TRANSLATE_NOOP("veil-core", "Copyright (C) %i-%i "),
 QT_TRANSLATE_NOOP("veil-core", "Corrupted block database detected"),
 QT_TRANSLATE_NOOP("veil-core", "Do you want to rebuild the block database now?"),
 QT_TRANSLATE_NOOP("veil-core", "Done loading"),
-QT_TRANSLATE_NOOP("veil-core", "Duplicate index found, %d"),
 QT_TRANSLATE_NOOP("veil-core", "Error creating %s: You can't create non-HD wallets with this version."),
 QT_TRANSLATE_NOOP("veil-core", "Error initializing block database"),
 QT_TRANSLATE_NOOP("veil-core", "Error initializing wallet database environment %s!"),
@@ -160,13 +163,14 @@ QT_TRANSLATE_NOOP("veil-core", "Error: Wallet locked, unable to create transacti
 QT_TRANSLATE_NOOP("veil-core", "Failed to listen on any port. Use -listen=0 if you want this."),
 QT_TRANSLATE_NOOP("veil-core", "Failed to rescan the wallet during initialization"),
 QT_TRANSLATE_NOOP("veil-core", "Failed to wipe zerocoinDB"),
-QT_TRANSLATE_NOOP("veil-core", "Hit nMaxTries limit, %d, %d"),
+QT_TRANSLATE_NOOP("veil-core", "Ignoring Prune Mode: Incompatible with -txindex."),
 QT_TRANSLATE_NOOP("veil-core", "Importing..."),
 QT_TRANSLATE_NOOP("veil-core", "Incorrect or no genesis block found. Wrong datadir for network?"),
 QT_TRANSLATE_NOOP("veil-core", "Information"),
 QT_TRANSLATE_NOOP("veil-core", "Initialization sanity check failed. %s is shutting down."),
 QT_TRANSLATE_NOOP("veil-core", "Insufficient funds"),
 QT_TRANSLATE_NOOP("veil-core", "Insufficient funds."),
+QT_TRANSLATE_NOOP("veil-core", "Invalid -miningaddress: '%s' not owned by wallet"),
 QT_TRANSLATE_NOOP("veil-core", "Invalid -onion address or hostname: '%s'"),
 QT_TRANSLATE_NOOP("veil-core", "Invalid -proxy address or hostname: '%s'"),
 QT_TRANSLATE_NOOP("veil-core", "Invalid amount for -%s=<amount>: '%s'"),
@@ -175,6 +179,7 @@ QT_TRANSLATE_NOOP("veil-core", "Invalid amount for -fallbackfee=<amount>: '%s'")
 QT_TRANSLATE_NOOP("veil-core", "Invalid amount for -paytxfee=<amount>: '%s' (must be at least %s)"),
 QT_TRANSLATE_NOOP("veil-core", "Invalid amount"),
 QT_TRANSLATE_NOOP("veil-core", "Invalid netmask specified in -whitelist: '%s'"),
+QT_TRANSLATE_NOOP("veil-core", "Invalid stealth address with -autospendaddress: '%s'"),
 QT_TRANSLATE_NOOP("veil-core", "Keypool ran out, please call keypoolrefill first"),
 QT_TRANSLATE_NOOP("veil-core", "Loading P2P addresses..."),
 QT_TRANSLATE_NOOP("veil-core", "Loading banlist..."),
@@ -182,24 +187,18 @@ QT_TRANSLATE_NOOP("veil-core", "Loading block index..."),
 QT_TRANSLATE_NOOP("veil-core", "Loading wallet..."),
 QT_TRANSLATE_NOOP("veil-core", "Need to specify a port with -whitebind: '%s'"),
 QT_TRANSLATE_NOOP("veil-core", "NewStealthKeyFromAccount failed."),
-QT_TRANSLATE_NOOP("veil-core", "Not anon output %s %d"),
-QT_TRANSLATE_NOOP("veil-core", "Not enough anon outputs exist, last: %d, required: %d"),
-QT_TRANSLATE_NOOP("veil-core", "Not enough anon outputs exist, min: %d lastpick: %d, required: %d"),
 QT_TRANSLATE_NOOP("veil-core", "Not enough file descriptors available."),
-QT_TRANSLATE_NOOP("veil-core", "Num inputs per signature out of range"),
 QT_TRANSLATE_NOOP("veil-core", "Preparing for resync..."),
 QT_TRANSLATE_NOOP("veil-core", "Prune cannot be configured with a negative value."),
-QT_TRANSLATE_NOOP("veil-core", "Prune mode is incompatible with -txindex."),
 QT_TRANSLATE_NOOP("veil-core", "Pruning blockstore..."),
-QT_TRANSLATE_NOOP("veil-core", "ReadStoredTx failed for %s"),
 QT_TRANSLATE_NOOP("veil-core", "Reducing -maxconnections from %d to %d, because of system limitations."),
 QT_TRANSLATE_NOOP("veil-core", "Reindexing zerocoin database..."),
 QT_TRANSLATE_NOOP("veil-core", "Reindexing zerocoin failed"),
 QT_TRANSLATE_NOOP("veil-core", "Replaying blocks..."),
 QT_TRANSLATE_NOOP("veil-core", "Rescanning..."),
+QT_TRANSLATE_NOOP("veil-core", "Restoring stealth addresses..."),
 QT_TRANSLATE_NOOP("veil-core", "Rewinding blocks..."),
-QT_TRANSLATE_NOOP("veil-core", "Ring size out of range [%d, %d]"),
-QT_TRANSLATE_NOOP("veil-core", "Ring size out of range"),
+QT_TRANSLATE_NOOP("veil-core", "Searching..."),
 QT_TRANSLATE_NOOP("veil-core", "Signing transaction failed"),
 QT_TRANSLATE_NOOP("veil-core", "Specified -walletdir \"%s\" does not exist"),
 QT_TRANSLATE_NOOP("veil-core", "Specified -walletdir \"%s\" is a relative path"),
@@ -208,6 +207,7 @@ QT_TRANSLATE_NOOP("veil-core", "Specified blocks directory \"%s\" does not exist
 QT_TRANSLATE_NOOP("veil-core", "Spend Valid"),
 QT_TRANSLATE_NOOP("veil-core", "Starting network threads..."),
 QT_TRANSLATE_NOOP("veil-core", "The coin spend has been used"),
+QT_TRANSLATE_NOOP("veil-core", "The network would not accept the zerocoin spend"),
 QT_TRANSLATE_NOOP("veil-core", "The new spend coin transaction did not verify"),
 QT_TRANSLATE_NOOP("veil-core", "The selected mint coin is an invalid coin"),
 QT_TRANSLATE_NOOP("veil-core", "The source code is available from %s."),

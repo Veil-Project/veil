@@ -19,4 +19,12 @@ UniValue RPCConvertNamedValues(const std::string& strMethod, const std::vector<s
  */
 UniValue ParseNonRFCJSONValue(const std::string& strVal);
 
+/** One entry of the table of arguments the RPC client converts from JSON (for tests). */
+struct RPCConvertParamInfo {
+    std::string method;
+    int idx;
+    std::string name;
+};
+std::vector<RPCConvertParamInfo> GetRPCConvertParams();
+
 #endif // BITCOIN_RPC_CLIENT_H

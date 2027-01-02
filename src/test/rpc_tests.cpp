@@ -3,6 +3,9 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #include <rpc/server.h>
+#include <chainparams.h>
+#include <validation.h>
+#include <consensus/merkle.h>
 #include <rpc/client.h>
 
 #include <core_io.h>
@@ -61,10 +64,14 @@ BOOST_AUTO_TEST_CASE(rpc_rawparams)
     BOOST_CHECK_THROW(CallRPC("decoderawtransaction"), std::runtime_error);
     BOOST_CHECK_THROW(CallRPC("decoderawtransaction null"), std::runtime_error);
     BOOST_CHECK_THROW(CallRPC("decoderawtransaction DEADBEEF"), std::runtime_error);
-    std::string rawtx = "0100000001a15d57094aa7a21a28cb20b59aab8fc7d1149a3bdbcddba9c622e4f5f6a99ece010000006c493046022100f93bb0e7d8db7bd46e40132d1f8242026e045f03a0efe71bbb8e3f475e970d790221009337cd7f1f929f00cc6ff01f03729b069a7c21b59b1736ddfee5db5946c5da8c0121033b9b137ee87d5a812d6f506efdd37f0affa7ffc310711c06c7f3e097c9447c52ffffffff0100e1f505000000001976a9140389035a9225b3839e2bbf32d826a1e222031fd888ac00000000";
+    // Veil-format raw transaction (regenerated via createrawtransaction): one input,
+    // one standard P2PKH output. Veil transactions serialize as version 2 and use the
+    // vpout output model, so the Bitcoin-format fixture that used to be here could not
+    // be decoded. size/version/locktime below reflect this transaction as decoded.
+    std::string rawtx = "0200000000000001ce9ea9f6f5e422c6a9dbcddb3b9a14d1c78fab9ab520cb281aa2a74a09575da10100000000ffffffff010100e1f505000000001976a914ff197b14e502ab41f3bc8ccb48c4abac9eab35bc88ac";
     BOOST_CHECK_NO_THROW(r = CallRPC(std::string("decoderawtransaction ")+rawtx));
-    BOOST_CHECK_EQUAL(find_value(r.get_obj(), "size").get_int(), 193);
-    BOOST_CHECK_EQUAL(find_value(r.get_obj(), "version").get_int(), 1);
+    BOOST_CHECK_EQUAL(find_value(r.get_obj(), "size").get_int(), 85);
+    BOOST_CHECK_EQUAL(find_value(r.get_obj(), "version").get_int(), 2);
     BOOST_CHECK_EQUAL(find_value(r.get_obj(), "locktime").get_int(), 0);
     BOOST_CHECK_THROW(CallRPC(std::string("decoderawtransaction ")+rawtx+" extra"), std::runtime_error);
     BOOST_CHECK_NO_THROW(r = CallRPC(std::string("decoderawtransaction ")+rawtx+" false"));
@@ -315,6 +322,30 @@ BOOST_AUTO_TEST_CASE(rpc_ban)
     BOOST_CHECK_EQUAL(adr.get_str(), "2001:4d48:ac57:400:cacf:e9ff:fe1d:9c63/128");
 }
 
+// #695: blocks from before the PoW update don't carry their merkle root in the
+// header (it is committed to through hashVeilData and stored in the body), so
+// their block index holds zero, and getblockheader showed that zero.
+BOOST_FIXTURE_TEST_CASE(rpc_merkleroot_for_blocks_without_one_in_the_header, TestChain100Setup)
+{
+    CBlockIndex index;
+    CBlock block;
+    const CBlockIndex* tip;
+    {
+        LOCK(cs_main);
+        tip = chainActive.Tip();
+        const CBlockIndex* pindex = chainActive[5];
+        BOOST_REQUIRE(pindex);
+        BOOST_REQUIRE(ReadBlockFromDisk(block, pindex, Params().GetConsensus()));
+        // As an old header leaves it.
+        index = *pindex;
+        index.hashMerkleRoot.SetNull();
+    }
+    const uint256 root = BlockMerkleRoot(block);
+    BOOST_REQUIRE(!root.IsNull());
+
+    BOOST_CHECK_EQUAL(find_value(blockheaderToJSON(tip, &index), "merkleroot").get_str(), root.GetHex());
+}
+
 BOOST_AUTO_TEST_CASE(rpc_convert_values_generatetoaddress)
 {
     UniValue result;
@@ -414,6 +445,27 @@ BOOST_AUTO_TEST_CASE(rpc_getblockstats_calculate_percentiles_by_weight)
     for (int64_t i = 0; i < NUM_GETBLOCKSTATS_PERCENTILES; i++) {
         BOOST_CHECK_EQUAL(result4[i], 1);
     }
+}
+
+// #1041: include_watchonly typed on the command line arrives as a boolean.
+BOOST_AUTO_TEST_CASE(rpc_convert_values_exporttransactions)
+{
+    UniValue result;
+    BOOST_CHECK_NO_THROW(result = RPCConvertValues("exporttransactions", {"*", "f.csv", "2020-01-01", "2020-12-31", "", "true"}));
+    BOOST_CHECK(result[5].isBool());
+    BOOST_CHECK(result[5].get_bool());
+    BOOST_CHECK(result[2].isStr());
+}
+
+// #725: useDandelion is sendtoaddress' 9th argument (index 8). The conversion
+// table had index 9, so "true" typed on the command line arrived as a string and
+// sendtoaddress failed with "JSON value is not a boolean".
+BOOST_AUTO_TEST_CASE(rpc_convert_values_sendtoaddress_dandelion)
+{
+    UniValue result;
+    BOOST_CHECK_NO_THROW(result = RPCConvertValues("sendtoaddress", {"addr", "1", "", "", "false", "false", "6", "UNSET", "true"}));
+    BOOST_CHECK(result[8].isBool());
+    BOOST_CHECK(result[8].get_bool());
 }
 
 BOOST_AUTO_TEST_SUITE_END()

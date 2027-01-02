@@ -23,64 +23,65 @@
 
 extern UniValue read_json(const std::string& jsondata);
 
-// Old script.cpp SignatureHash function
+// Independent reference implementation of Veil's legacy (SigVersion::BASE)
+// SignatureHash, used to cross-check the production SignatureHash. It builds the
+// signing preimage field-by-field (matching the documented legacy algorithm and
+// Veil's vpout output model) rather than calling the production serializer, so a
+// regression in production SignatureHash is still caught. Note the Veil-specific
+// details: real outputs serialize as CTxOutBase (type byte + fields) via
+// `*vpout[i]`, while SIGHASH_SINGLE's non-signed outputs serialize as a default
+// Bitcoin-style CTxOut(), exactly as CTransactionSignatureSerializer does.
 uint256 static SignatureHashOld(CScript scriptCode, const CTransaction& txTo, unsigned int nIn, int nHashType)
 {
     static const uint256 one(uint256S("0000000000000000000000000000000000000000000000000000000000000001"));
     if (nIn >= txTo.vin.size())
-    {
         return one;
-    }
-    CMutableTransaction txTmp(txTo);
+
+    const bool fAnyoneCanPay = !!(nHashType & SIGHASH_ANYONECANPAY);
+    const bool fHashSingle = (nHashType & 0x1f) == SIGHASH_SINGLE;
+    const bool fHashNone = (nHashType & 0x1f) == SIGHASH_NONE;
+
+    if (fHashSingle && nIn >= txTo.vpout.size())
+        return one;
 
     // In case concatenating two scripts ends up with two codeseparators,
     // or an extra one at the end, this prevents all those possible incompatibilities.
     FindAndDelete(scriptCode, CScript(OP_CODESEPARATOR));
 
-    // Blank out other inputs' signatures
-    for (unsigned int i = 0; i < txTmp.vin.size(); i++)
-        txTmp.vin[i].scriptSig = CScript();
-    txTmp.vin[nIn].scriptSig = scriptCode;
-
-    // Blank out some of the outputs
-    if ((nHashType & 0x1f) == SIGHASH_NONE)
-    {
-        // Wildcard payee
-        txTmp.vpout.clear();
-
-        // Let the others update at will
-        for (unsigned int i = 0; i < txTmp.vin.size(); i++)
-            if (i != nIn)
-                txTmp.vin[i].nSequence = 0;
-    }
-    else if ((nHashType & 0x1f) == SIGHASH_SINGLE)
-    {
-        // Only lock-in the txout payee at same index as txin
-        unsigned int nOut = nIn;
-        if (nOut >= txTmp.vpout.size())
-        {
-            return one;
-        }
-        txTmp.vpout.resize(nOut+1);
-        for (unsigned int i = 0; i < nOut; i++)
-            txTmp.vpout[i]->SetNull();
-
-        // Let the others update at will
-        for (unsigned int i = 0; i < txTmp.vin.size(); i++)
-            if (i != nIn)
-                txTmp.vin[i].nSequence = 0;
-    }
-
-    // Blank out other inputs completely, not recommended for open transactions
-    if (nHashType & SIGHASH_ANYONECANPAY)
-    {
-        txTmp.vin[0] = txTmp.vin[nIn];
-        txTmp.vin.resize(1);
-    }
-
-    // Serialize and hash
     CHashWriter ss(SER_GETHASH, SERIALIZE_TRANSACTION_NO_WITNESS);
-    ss << txTmp << nHashType;
+
+    // nVersion
+    ss << txTo.nVersion;
+
+    // vin
+    unsigned int nInputs = fAnyoneCanPay ? 1 : txTo.vin.size();
+    WriteCompactSize(ss, nInputs);
+    for (unsigned int i = 0; i < nInputs; i++) {
+        unsigned int nInput = fAnyoneCanPay ? nIn : i;
+        ss << txTo.vin[nInput].prevout;
+        if (nInput != nIn)
+            ss << CScript();            // blank out other inputs' signatures
+        else
+            ss << scriptCode;           // code-separators already removed above
+        if (nInput != nIn && (fHashSingle || fHashNone))
+            ss << (int)0;               // let the others update at will
+        else
+            ss << txTo.vin[nInput].nSequence;
+    }
+
+    // vpout
+    unsigned int nOutputs = fHashNone ? 0 : (fHashSingle ? nIn + 1 : txTo.vpout.size());
+    WriteCompactSize(ss, nOutputs);
+    for (unsigned int i = 0; i < nOutputs; i++) {
+        if (fHashSingle && i != nIn)
+            ss << CTxOut();             // not locked in: default (Bitcoin-style) output
+        else
+            ss << *txTo.vpout[i].get();
+    }
+
+    // nLockTime and sighash type
+    ss << txTo.nLockTime;
+    ss << nHashType;
     return ss.GetHash();
 }
 
@@ -111,8 +112,9 @@ void static RandomTransaction(CMutableTransaction &tx, bool fSingle) {
         tx.vpout.push_back(MAKE_OUTPUT<CTxOutStandard>());
         auto &pout = tx.vpout.back();
         pout->SetValue(InsecureRandRange(100000000));
-        CScript scriptPubKey = *pout->GetPScriptPubKey();
+        CScript scriptPubKey;
         RandomScript(scriptPubKey);
+        pout->SetScriptPubKey(scriptPubKey);
     }
 }
 

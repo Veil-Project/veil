@@ -7,6 +7,7 @@
 
 #include <string>
 #include <memory>
+#include <stdint.h>
 
 class CRPCTable;
 class CWallet;
@@ -32,5 +33,7 @@ bool EnsureWalletIsAvailable(CWallet *, bool avoidException);
 
 UniValue getaddressinfo(const JSONRPCRequest& request);
 UniValue signrawtransactionwithwallet(const JSONRPCRequest& request);
+/** Read walletpassphrase's unlockforstakingonly and timeout arguments (#768). */
+bool ParseWalletPassphraseArgs(const UniValue& params, bool& fUnlockForStakingOnly, int64_t& nSleepTime, std::string& strError);
 bool FillPSBT(const CWallet* pwallet, PartiallySignedTransaction& psbtx, const CTransaction* txConst, int sighash_type = 1, bool sign = true, bool bip32derivs = false);
 #endif //BITCOIN_WALLET_RPCWALLET_H

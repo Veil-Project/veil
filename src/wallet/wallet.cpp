@@ -589,6 +589,28 @@ bool CWallet::Unlock(const SecureString& strWalletPassphrase, bool fUnlockForSta
     return fSuccess;
 }
 
+bool CWallet::CheckWalletPassphrase(const SecureString& strWalletPassphrase) const
+{
+    if (!IsCrypted())
+        return false;
+    MasterKeyMap masterKeys;
+    {
+        LOCK(cs_wallet);
+        masterKeys = mapMasterKeys;
+    }
+    for (const MasterKeyMap::value_type& pMasterKey : masterKeys) {
+        CCrypter crypter;
+        CKeyingMaterial vMasterKeyCandidate;
+        if (!crypter.SetKeyFromPassphrase(strWalletPassphrase, pMasterKey.second.vchSalt, pMasterKey.second.nDeriveIterations, pMasterKey.second.nDerivationMethod))
+            continue;
+        if (!crypter.Decrypt(pMasterKey.second.vchCryptedKey, vMasterKeyCandidate))
+            continue;
+        if (CheckMasterKey(vMasterKeyCandidate))
+            return true;
+    }
+    return false;
+}
+
 bool CWallet::ChangeWalletPassphrase(const SecureString& strOldWalletPassphrase, const SecureString& strNewWalletPassphrase)
 {
     bool fWasLocked = IsLocked();
@@ -1004,6 +1026,15 @@ bool CWallet::MarkReplaced(const uint256& originalHash, const uint256& newHash)
     return success;
 }
 
+// A transaction first seen in a block mined this long before it reached the wallet
+// (found by a rescan, or by a resync from an older block) is dated by its block.
+static const int64_t SMART_TIME_OLD_BLOCK_AGE = 2 * 60 * 60;
+
+static bool IsOldBlockForSmartTime(const CBlockIndex* pindex, int64_t nTimeReceived)
+{
+    return pindex->GetBlockTime() + SMART_TIME_OLD_BLOCK_AGE < nTimeReceived;
+}
+
 bool CWallet::AddToWallet(const CWalletTx& wtxIn, bool fFlushOnClose)
 {
     LOCK(cs_wallet);
@@ -1073,6 +1104,16 @@ bool CWallet::AddToWallet(const CWalletTx& wtxIn, bool fFlushOnClose)
         if (wtxIn.mapValue.count("anon") != wtx.mapValue.count("anon")) {
             wtx.mapValue["anon"] = "";
             fUpdated = true;
+        }
+        // Repair a date given by an earlier rescan before #1074 was fixed: a
+        // transaction dated well after its block was given the time of a newer
+        // wallet entry. A rescan (or any block update) now dates it by its block.
+        if (!wtx.hashUnset()) {
+            const CBlockIndex* pindex = LookupBlockIndex(wtx.hashBlock);
+            if (pindex && (int64_t)wtx.nTimeSmart > pindex->GetBlockTime() + SMART_TIME_OLD_BLOCK_AGE) {
+                wtx.nTimeSmart = pindex->GetBlockTime();
+                fUpdated = true;
+            }
         }
     }
 
@@ -2021,6 +2062,11 @@ void CWalletTx::GetAmounts(std::list<COutputEntry>& listReceived,
             const AnonWallet* pwalletAnon = pwallet->GetAnonWallet_const();
             COutputRecord record;
             if (pwalletAnon->GetOutputRecord(COutPoint(hashTx, i), record)) {
+                // Change of our own CT or RingCT send is neither sent nor
+                // received, like basecoin change below; it was listed as a
+                // receive (#760).
+                if (record.IsChange())
+                    continue;
                 CTxDestination dest;
                 record.GetDestination(dest);
                 COutputEntry output = {dest, record.GetAmount(), (int)i};
@@ -2065,6 +2111,17 @@ void CWalletTx::GetAmounts(std::list<COutputEntry>& listReceived,
             listReceived.push_back(output);
     }
 
+    // A CT or RingCT send has no basecoin debit, so the fee came out as 0. The
+    // anon wallet's record keeps the fee of a transaction we created (it stays
+    // 0 for one we only received) (#760).
+    if (nFee == 0) {
+        const AnonWallet* pwalletAnon = pwallet->GetAnonWallet_const();
+        if (pwalletAnon) {
+            auto mi = pwalletAnon->mapRecords.find(hashTx);
+            if (mi != pwalletAnon->mapRecords.end())
+                nFee = mi->second.nFee;
+        }
+    }
 }
 
 /**
@@ -4108,8 +4165,41 @@ static const int AUTOCONVERT_JITTER = 9 * 60;
 static const int64_t AUTOCONVERT_BACKOFF_BASE = 5 * 60;
 static const int64_t AUTOCONVERT_BACKOFF_MAX = 6 * 60 * 60;
 
+void CWallet::SetAutoConvert(bool fEnable)
+{
+    if (fEnable && !m_autoconvert_enabled)
+        m_autoconvert_restart = true; // start with the usual jittered delay
+    m_autoconvert_enabled = fEnable;
+}
+
+AutoConvertStatus CWallet::GetAutoConvertStatus() const
+{
+    LOCK(cs_autoconvert_status);
+    return m_autoconvert_status;
+}
+
+void CWallet::RecordAutoConvert(const std::string& strDirection, const uint256& txid, const std::string& strError)
+{
+    LOCK(cs_autoconvert_status);
+    if (strError.empty()) {
+        m_autoconvert_status.nConverted++;
+        m_autoconvert_status.last_txid = txid;
+        m_autoconvert_status.last_direction = strDirection;
+        m_autoconvert_status.last_time = GetTime();
+    } else {
+        m_autoconvert_status.last_error = strDirection + ": " + strError;
+        m_autoconvert_status.last_error_time = GetTime();
+    }
+}
+
 void CWallet::AutoConvertToRingCT()
 {
+    if (!m_autoconvert_enabled)
+        return;
+    if (m_autoconvert_restart.exchange(false)) {
+        m_autoconvert_not_before = 0;
+        m_autoconvert_failures = 0;
+    }
     if (!pAnonWalletMain || !fBroadcastTransactions)
         return;
     if (IsInitialBlockDownload() || !HeadersAndBlocksSynced())
@@ -4122,6 +4212,8 @@ void CWallet::AutoConvertToRingCT()
     if (m_autoconvert_not_before == 0) {
         // First pass after startup: schedule with jitter instead of converting immediately
         m_autoconvert_not_before = nNow + AUTOCONVERT_MIN_DELAY + GetRandInt(AUTOCONVERT_JITTER);
+        LOCK(cs_autoconvert_status);
+        m_autoconvert_status.next_attempt = m_autoconvert_not_before;
         return;
     }
     if (nNow < m_autoconvert_not_before)
@@ -4149,6 +4241,9 @@ void CWallet::AutoConvertToRingCT()
                       m_autoconvert_failures, (int)(m_autoconvert_not_before - nNow));
             break;
     }
+    LOCK(cs_autoconvert_status);
+    m_autoconvert_status.next_attempt = m_autoconvert_not_before;
+
 }
 
 CWallet::AutoConvertResult CWallet::AutoConvertBatch(bool fFromBasecoin)
@@ -4167,14 +4262,38 @@ CWallet::AutoConvertResult CWallet::AutoConvertBatch(bool fFromBasecoin)
             std::sort(vCoins.begin(), vCoins.end(), [](const COutput& a, const COutput& b) {
                 return a.tx->tx->vpout[a.i]->GetValue() > b.tx->tx->vpout[b.i]->GetValue();
             });
+            // Convert one address's outputs at a time (#1054): spending outputs of several
+            // basecoin addresses in one transaction would show they belong together. Take
+            // the address whose outputs (up to the input limit) add up to the most.
+            std::map<std::string, std::vector<const COutput*>> mapByAddress;
             for (const COutput& out : vCoins) {
-                if (coinControl.setSelected.size() >= AUTOCONVERT_MAX_INPUTS)
-                    break;
                 if (!out.fSpendable)
                     continue;
-                CAmount nValue = out.tx->tx->vpout[out.i]->GetValue();
-                coinControl.Select(COutPoint(out.tx->GetHash(), out.i), nValue);
-                nTotal += nValue;
+                const CScript* pscript = out.tx->tx->vpout[out.i]->GetPScriptPubKey();
+                CTxDestination dest;
+                const std::string strKey = pscript && ExtractDestination(*pscript, dest) ? EncodeDestination(dest)
+                                                                                         : (pscript ? HexStr(pscript->begin(), pscript->end()) : "");
+                std::vector<const COutput*>& v = mapByAddress[strKey];
+                if (v.size() < AUTOCONVERT_MAX_INPUTS)
+                    v.push_back(&out);  // already largest first
+            }
+            const std::vector<const COutput*>* pBest = nullptr;
+            CAmount nBest = 0;
+            for (const auto& entry : mapByAddress) {
+                CAmount nSum = 0;
+                for (const COutput* pout : entry.second)
+                    nSum += pout->tx->tx->vpout[pout->i]->GetValue();
+                if (nSum > nBest) {
+                    nBest = nSum;
+                    pBest = &entry.second;
+                }
+            }
+            if (pBest) {
+                for (const COutput* pout : *pBest) {
+                    CAmount nValue = pout->tx->tx->vpout[pout->i]->GetValue();
+                    coinControl.Select(COutPoint(pout->tx->GetHash(), pout->i), nValue);
+                    nTotal += nValue;
+                }
             }
         } else {
             std::vector<COutputR> vCoins;
@@ -4231,6 +4350,7 @@ CWallet::AutoConvertResult CWallet::AutoConvertBatch(bool fFromBasecoin)
         if (wtx.tx)
             pAnonWalletMain->UnwindPendingTransaction(wtx.tx->GetHash());
         LogPrintf("%s: %s conversion failed: %s\n", __func__, fFromBasecoin ? "basecoin->CT" : "CT->RingCT", sError);
+        RecordAutoConvert(fFromBasecoin ? "basecoin->CT" : "CT->RingCT", uint256(), sError.empty() ? "conversion failed" : sError);
         return AutoConvertResult::FAILED;
     }
 
@@ -4246,6 +4366,7 @@ CWallet::AutoConvertResult CWallet::AutoConvertBatch(bool fFromBasecoin)
             pAnonWalletMain->UnwindPendingTransaction(txid);
             LogPrintf("%s: %s conversion rejected by mempool: %s\n", __func__, fFromBasecoin ? "basecoin->CT" : "CT->RingCT",
                       FormatStateMessage(state));
+            RecordAutoConvert(fFromBasecoin ? "basecoin->CT" : "CT->RingCT", txid, "rejected by mempool: " + FormatStateMessage(state));
             return AutoConvertResult::FAILED;
         }
     }
@@ -4258,11 +4379,13 @@ CWallet::AutoConvertResult CWallet::AutoConvertBatch(bool fFromBasecoin)
         pAnonWalletMain->UnwindPendingTransaction(txid);
         LogPrintf("%s: %s conversion commit failed: %s\n", __func__, fFromBasecoin ? "basecoin->CT" : "CT->RingCT",
                   FormatStateMessage(state));
+        RecordAutoConvert(fFromBasecoin ? "basecoin->CT" : "CT->RingCT", txid, "commit failed: " + FormatStateMessage(state));
         return AutoConvertResult::FAILED;
     }
 
     LogPrintf("%s: %s: converted %d output(s) in tx %s, fee %s\n", __func__,
               fFromBasecoin ? "basecoin->CT" : "CT->RingCT", (int)coinControl.setSelected.size(), txid.ToString(), FormatMoney(nFeeRet));
+    RecordAutoConvert(fFromBasecoin ? "basecoin->CT" : "CT->RingCT", txid, "");
     return AutoConvertResult::CONVERTED;
 }
 
@@ -4363,9 +4486,16 @@ bool CWallet::SetAddressBook(const CTxDestination& address, const std::string& s
             mapAddressBook[address].purpose = strPurpose;
     }
     NotifyAddressBookChanged(this, address, strName, ::IsMine(*this, address) != ISMINE_NO, strPurpose, (fUpdated ? CT_UPDATED : CT_NEW));
-    if (!strPurpose.empty() && !WalletBatch(*database).WritePurpose(EncodeDestination(address, bench32), strPurpose))
+    // The record is keyed by the encoded address, and LoadWallet decodes that key
+    // to find the address again. The bech32 form of a key or script ID (a mining
+    // address, for one) has no witness version, so it doesn't decode back: a label
+    // saved under it was lost on restart (#941). Use it only if it round-trips.
+    std::string strAddress = EncodeDestination(address, bench32);
+    if (DecodeDestination(strAddress) != address)
+        strAddress = EncodeDestination(address);
+    if (!strPurpose.empty() && !WalletBatch(*database).WritePurpose(strAddress, strPurpose))
         return false;
-    return WalletBatch(*database).WriteName(EncodeDestination(address,bench32), strName);
+    return WalletBatch(*database).WriteName(strAddress, strName);
 }
 
 bool CWallet::SetAddressBook(const CTxDestination& address, const std::string& strName, const std::string& strPurpose)
@@ -5043,6 +5173,13 @@ unsigned int CWallet::ComputeTimeSmart(const CWalletTx& wtx) const
     unsigned int nTimeSmart = wtx.nTimeReceived;
     if (!wtx.hashUnset()) {
         if (const CBlockIndex* pindex = LookupBlockIndex(wtx.hashBlock)) {
+            // The rest of this keeps the wallet's order for transactions it sees
+            // live: never before an entry it already has. For an old block that
+            // gave a rescanned transaction the time of the wallet's newest entry,
+            // often the day of the rescan, instead of its own date (#1074).
+            if (IsOldBlockForSmartTime(pindex, wtx.nTimeReceived)) {
+                return pindex->GetBlockTime();
+            }
             int64_t latestNow = wtx.nTimeReceived;
             int64_t latestEntry = 0;
 
@@ -5564,6 +5701,7 @@ std::shared_ptr<CWallet> CWallet::CreateWalletFromFile(const std::string& name, 
         walletInstance->m_min_fee = CFeeRate(n);
     }
 
+    walletInstance->m_autoconvert_enabled = gArgs.GetBoolArg("-autoconvert", DEFAULT_AUTOCONVERT);
     if (gArgs.IsArgSet("-autoconvertthreshold")) {
         CAmount n = 0;
         if (!ParseMoney(gArgs.GetArg("-autoconvertthreshold", ""), n) || 0 == n) {
@@ -6238,6 +6376,14 @@ bool CWallet::SpendZerocoin(CAmount nValue, int nSecurityLevel, CZerocoinSpendRe
     return true;
 }
 
+std::string ZerocoinSpendRejectedMessage(const CValidationState& state, size_t nBatch, size_t nBatches)
+{
+    std::string strMessage = _("The network would not accept the zerocoin spend");
+    if (nBatches > 1)
+        strMessage += strprintf(_(" (transaction %u of %u)"), nBatch, nBatches);
+    return strMessage + ": " + FormatStateMessage(state);
+}
+
 bool CWallet::PrepareZerocoinSpend(CAmount nValue, int nSecurityLevel, CZerocoinSpendReceipt& receipt,
                             std::vector<CZerocoinMint>& vMintsSelected, bool fMintChange, bool fMinimizeChange,
                             std::vector<CommitData>& vCommitData, libzerocoin::CoinDenomination denomFilter, CTxDestination* addressTo)
@@ -6281,8 +6427,12 @@ bool CWallet::PrepareZerocoinSpend(CAmount nValue, int nSecurityLevel, CZerocoin
         LOCK(cs_main);
         if (!AcceptToMemoryPool(mempool, state, wtxCurrent.tx, nullptr /* pfMissingInputs */, nullptr /* plTxnReplaced */,
                                 false /* bypass_limits */, maxTxFee, true)) {
-            // failed mempool validation for one of the transactions so no partial transaction is being committed
-            return error("%s : %s", __func__, "Failed to get accepted to memory pool");
+            // failed mempool validation for one of the transactions so no partial transaction is being committed.
+            // Say why: the receipt still said "Transaction Created", which the GUI
+            // and RPC then showed as the failure (#731).
+            const size_t nBatches = (vMintsSelected.size() + nMaxSpends - 1) / nMaxSpends;
+            receipt.SetStatus(ZerocoinSpendRejectedMessage(state, start / nMaxSpends + 1, nBatches), ZTRX_CREATE);
+            return error("%s : %s", __func__, receipt.GetStatusMessage());
         }
 
         vCommitData.emplace_back(std::make_tuple(wtxCurrent, vCurNewMints, vBatchMints));
@@ -6491,20 +6641,39 @@ bool CWallet::CreateZOutPut(libzerocoin::CoinDenomination denomination, CTxOut& 
     if (zwalletMain->HasEmptySeed())
         return error("%s: Zerocoin seed is not loaded!", __func__);
 
-    zwalletMain->GenerateDeterministicZerocoin(denomination, coin, dMint);
+    // About 1 in 200 pubcoins serializes to 127 bytes. Its mint script then
+    // encodes the length in one byte fewer, and TxOutToPublicCoin, which every
+    // node uses to read a mint (CheckZerocoinMint), takes the value from a fixed
+    // offset and misreads it, so the mint, or the coinstake carrying it, is
+    // always rejected. Skip such a count and use the next one. Restoring from
+    // the seed looks ahead of the last used count, so the gap is harmless.
+    static const int MAX_MINT_SCRIPT_ATTEMPTS = 10;
+    for (int nAttempt = 0; nAttempt < MAX_MINT_SCRIPT_ATTEMPTS; nAttempt++) {
+        try {
+            zwalletMain->GenerateDeterministicZerocoin(denomination, coin, dMint);
+        } catch (const std::runtime_error& e) {
+            return error("%s: %s", __func__, e.what());
+        }
 
-    libzerocoin::PublicCoin pubCoin = coin.getPublicCoin();
+        libzerocoin::PublicCoin pubCoin = coin.getPublicCoin();
 
-    // Validate
-    if(!pubCoin.validate())
-        return error("%s: newly created pubcoin is not valid", __func__);
+        // Validate
+        if(!pubCoin.validate())
+            return error("%s: newly created pubcoin is not valid", __func__);
 
-    zwalletMain->UpdateCount();
+        zwalletMain->UpdateCount();
 
-    CScript scriptSerializedCoin = CScript() << OP_ZEROCOINMINT << pubCoin.getValue().getvch().size() << pubCoin.getValue().getvch();
-    outMint = CTxOut(libzerocoin::ZerocoinDenominationToAmount(denomination), scriptSerializedCoin);
+        CScript scriptSerializedCoin = CScript() << OP_ZEROCOINMINT << pubCoin.getValue().getvch().size() << pubCoin.getValue().getvch();
+        outMint = CTxOut(libzerocoin::ZerocoinDenominationToAmount(denomination), scriptSerializedCoin);
 
-    return true;
+        libzerocoin::PublicCoin pubCoinParsed(zerocoinParams);
+        if (TxOutToPublicCoin(outMint, pubCoinParsed) && pubCoinParsed.getValue() == pubCoin.getValue())
+            return true;
+
+        LogPrintf("%s: mint script for count %d would not read back; using the next count\n", __func__, dMint.GetCount());
+    }
+
+    return error("%s: no mint script that reads back in %d attempts", __func__, MAX_MINT_SCRIPT_ATTEMPTS);
 }
 
 bool CWallet::CreateZerocoinMintTransaction(const CAmount nValue, CMutableTransaction& txNew,

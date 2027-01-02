@@ -99,6 +99,19 @@ QPushButton[cssClass~="btn-secundary-blue"]:pressed {
 }
 
 
+/* Table headers: main.css gives them a light colour (#744); match the
+   dialogs below that already set one. */
+QHeaderView::section {
+    background-color: #0d124d;
+    color: #bababa;
+    border: none;
+    border-right: 1px solid #1a2060;
+    border-bottom: 1px solid #1a2060;
+    padding: 4px;
+}
+QHeaderView {background-color: #0d124d;}
+QTableCornerButton::section {background-color: #0d124d; border: none;}
+
 QCheckBox[cssClass~="btn-check"]{
     color:#bababa;
     font-size:14px;
@@ -106,6 +119,18 @@ QCheckBox[cssClass~="btn-check"]{
 
 QCheckBox[cssClass~="btn-check"]:checked{
     color:#105aef;
+}
+
+/* The native unchecked box is drawn black on the black background, so the
+   unticked state was invisible. The ticked state keeps the native look. */
+QCheckBox[cssClass~="btn-check"]::indicator:unchecked{
+    width:12px;
+    height:12px;
+    border:1px solid #bababa;
+    border-radius:3px;
+    background-color:transparent;
+    /* match the native box's spacing, so the label doesn't shift when ticked */
+    margin-right:4px;
 }
 
 QRadioButton[cssClass~="btn-radio"]{
@@ -246,6 +271,12 @@ QMenuBar::item:pressed {
   color: #E0E1E3;
   margin-bottom: 0px;
   padding-bottom: 0px;
+}
+
+/* Context menus: the dark theme's own selected-item colours (#903). */
+QMenu::item:selected {
+  color: #E0E1E3;
+  background-color: #0d124d;
 }
 
 
@@ -1343,6 +1374,19 @@ QDialog#SendCoinsDialog {
     padding:0px;
     margin:0px;
     background-color:#000000;
+}
+
+
+/* Send tab: custom change address field (#662) */
+QDialog#SendCoinsDialog QLineEdit#lineEditCoinControlChange {
+    color: #bababa;
+    background-color: transparent;
+}
+QDialog#SendCoinsDialog QLineEdit#lineEditCoinControlChange:disabled {
+    color: #5c5c5c;
+}
+QDialog#SendCoinsDialog QLabel#labelCoinControlChangeLabel {
+    color: #bababa;
 }
 
 /* 

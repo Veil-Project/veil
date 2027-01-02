@@ -11,15 +11,15 @@ SettingsChangePassword::SettingsChangePassword(QWidget *parent) :
     ui->btnEsc->setProperty("cssClass" , "btn-text-primary-inactive");
 
     connect(ui->btnEsc,SIGNAL(clicked()),this, SLOT(onEscapeClicked()));
-    ui->editCurrent->setPlaceholderText("Enter current password ");
+    ui->editCurrent->setPlaceholderText(tr("Enter current password "));
     ui->editCurrent->setAttribute(Qt::WA_MacShowFocusRect, 0);
     ui->editCurrent->setProperty("cssClass" , "edit-primary");
 
-    ui->editNew->setPlaceholderText("Enter new password ");
+    ui->editNew->setPlaceholderText(tr("Enter new password "));
     ui->editNew->setAttribute(Qt::WA_MacShowFocusRect, 0);
     ui->editNew->setProperty("cssClass" , "edit-primary");
 
-    ui->editConfirm->setPlaceholderText("Confirm password");
+    ui->editConfirm->setPlaceholderText(tr("Confirm password"));
     ui->editConfirm->setAttribute(Qt::WA_MacShowFocusRect, 0);
     ui->editConfirm->setProperty("cssClass" , "edit-primary");
 }

@@ -29,7 +29,7 @@ SettingsMinting::SettingsMinting(QWidget *parent, WalletView *mainWindow, Wallet
 
     ui->btnEsc->setProperty("cssClass" , "btn-text-primary-inactive");
 
-    ui->editAmount->setPlaceholderText("Enter amount here (multiple of 10)");
+    ui->editAmount->setPlaceholderText(tr("Enter amount here (multiple of 10)"));
     ui->editAmount->setAttribute(Qt::WA_MacShowFocusRect, 0);
     ui->editAmount->setProperty("cssClass" , "edit-primary");
 
@@ -151,7 +151,7 @@ void SettingsMinting::mintzerocoins()
     // check if wallet is unlocked..
     interfaces::Wallet& wallet = walletModel->wallet();
     if (wallet.isLocked() || wallet.isUnlockedForStakingOnly()) {
-        openToastDialog("Wallet Is Locked.", this);
+        openToastDialog(tr("Wallet Is Locked."), this);
         return;
     }
 
@@ -182,14 +182,14 @@ void SettingsMinting::mintzerocoins()
     }
 
     if (inputtype == OUTPUT_NULL) {
-        openToastDialog("Insufficient Balance", this);
+        openToastDialog(tr("Insufficient Balance"), this);
         return;
     }
 
     strError = wallet.mintZerocoin(nAmount, vDMints, inputtype, nullptr);
 
     if(strError.empty()){
-        openToastDialog("Mint completed", this);
+        openToastDialog(tr("Mint completed"), this);
     } else{
         openToastDialog(QString::fromStdString(strError), this);
     }

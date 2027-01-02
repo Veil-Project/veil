@@ -23,7 +23,7 @@
 void WalletInit::AddWalletOptions() const
 {
     gArgs.AddArg("-addresstype", strprintf("What type of addresses to use (\"legacy\", \"p2sh-segwit\", or \"bech32\", default: \"%s\")", FormatOutputType(DEFAULT_ADDRESS_TYPE)), false, OptionsCategory::WALLET);
-    gArgs.AddArg("-autoconvert", strprintf("Automatically convert confirmed basecoin and CT balances in all loaded wallets to RingCT (default: %u). Each conversion is a normal transaction that pays the standard fee. Requires the wallet to be fully unlocked", DEFAULT_AUTOCONVERT), false, OptionsCategory::WALLET);
+    gArgs.AddArg("-autoconvert", strprintf("Automatically convert confirmed basecoin and CT balances in all loaded wallets to RingCT (default: %u). Each conversion is a normal transaction that pays the standard fee, and spends the basecoin of one address only, so addresses are not linked. Requires the wallet to be fully unlocked. setautoconvert turns it on or off while running; getwalletinfo shows its progress", DEFAULT_AUTOCONVERT), false, OptionsCategory::WALLET);
     gArgs.AddArg("-autoconvertthreshold=<amt>", strprintf("Minimum amount of eligible outputs required before an automatic conversion transaction is created (default: %s)", FormatMoney(DEFAULT_AUTOCONVERT_THRESHOLD)), false, OptionsCategory::WALLET);
     gArgs.AddArg("-avoidpartialspends", strprintf(_("Group outputs by address, selecting all or none, instead of selecting on a per-output basis. Privacy is improved as an address is only used once (unless someone sends to it after spending from it), but may result in slightly higher fees as suboptimal coin selection may result due to the added limitation (default: %u)"), DEFAULT_AVOIDPARTIALSPENDS), false, OptionsCategory::WALLET);
     gArgs.AddArg("-backupzerocoin", "Enable automatic backups of zerocoin", false, OptionsCategory::WALLET);
@@ -41,7 +41,10 @@ void WalletInit::AddWalletOptions() const
                                                             CURRENCY_UNIT, FormatMoney(DEFAULT_TRANSACTION_MINFEE)), false, OptionsCategory::WALLET);
     // default denom
     gArgs.AddArg("-nautomintdenom=<n>", strprintf("Set preferred automint denomination (default: %d)", DEFAULT_AUTOMINT_DENOM), false, OptionsCategory::WALLET);
-    gArgs.AddArg("-automintoff", strprintf("Disable automint (default: %u)", false), false, OptionsCategory::WALLET);
+    gArgs.AddArg("-watchonlycache", "Watch-only (light wallet) server: cache each scanned block's RingCT transactions in the watch-only database (default: 0)", false, OptionsCategory::WALLET);
+    gArgs.AddArg("-watchonlycheckpoints", "Watch-only (light wallet) server: verify the watch-only scan checkpoints at startup and recover from a crash (default: 1)", false, OptionsCategory::WALLET);
+    gArgs.AddArg("-multitx", "Let CT and RingCT sends (sendstealthto*, sendringctto*) split into several transactions of at most 32 inputs each when they need too many inputs for one, unless the call sets its own maximum (default: 0)", false, OptionsCategory::WALLET);
+    gArgs.AddArg("-automintoff", strprintf("Disable zerocoin automint (default: %u)", true), false, OptionsCategory::WALLET);
 
     gArgs.AddArg("-paytxfee=<amt>", strprintf("Fee (in %s/kB) to add to transactions you send (default: %s)",
                                                             CURRENCY_UNIT, FormatMoney(CFeeRate{DEFAULT_PAY_TX_FEE}.GetFeePerK())), false, OptionsCategory::WALLET);
@@ -250,13 +253,13 @@ void WalletInit::Start(CScheduler& scheduler) const
     // Run a thread to flush wallet periodically
     scheduler.scheduleEvery(MaybeCompactWalletDB, 500);
 
-    if (gArgs.GetBoolArg("-autoconvert", DEFAULT_AUTOCONVERT)) {
-        scheduler.scheduleEvery([]() {
-            for (const std::shared_ptr<CWallet>& pwallet : GetWallets()) {
-                pwallet->AutoConvertToRingCT();
-            }
-        }, AUTOCONVERT_TIMER_INTERVAL_MS);
-    }
+    // Always scheduled: setautoconvert can turn it on for a wallet while running.
+    // A wallet with it off returns straight away.
+    scheduler.scheduleEvery([]() {
+        for (const std::shared_ptr<CWallet>& pwallet : GetWallets()) {
+            pwallet->AutoConvertToRingCT();
+        }
+    }, AUTOCONVERT_TIMER_INTERVAL_MS);
 }
 
 void WalletInit::Flush() const

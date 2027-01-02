@@ -10,6 +10,7 @@
 #include <qt/paymentrequestplus.h>
 
 #include <util/system.h>
+#include <util/time.h>
 
 #include <stdexcept>
 
@@ -89,7 +90,10 @@ bool PaymentRequestPlus::getMerchant(X509_STORE* certStore, QString& merchant) c
     }
 
     std::vector<X509*> certs;
-    const QDateTime currentTime = QDateTime::currentDateTime();
+    // Check dates against the node's clock (GetTime()), which is the real time except
+    // in tests, so that tests can check certificates at a time when they are valid.
+    const int64_t nNow = GetTime();
+    const QDateTime currentTime = QDateTime::fromMSecsSinceEpoch(nNow * 1000);
     for (int i = 0; i < certChain.certificate_size(); i++) {
         QByteArray certData(certChain.certificate(i).data(), certChain.certificate(i).size());
         QSslCertificate qCert(certData, QSsl::Der);
@@ -136,6 +140,8 @@ bool PaymentRequestPlus::getMerchant(X509_STORE* certStore, QString& merchant) c
             int error = X509_STORE_CTX_get_error(store_ctx);
             throw SSLVerifyError(X509_verify_cert_error_string(error));
         }
+        // The same clock for OpenSSL's own validity checks.
+        X509_STORE_CTX_set_time(store_ctx, 0, (time_t)nNow);
 
         // Now do the verification!
         int result = X509_verify_cert(store_ctx);
@@ -149,7 +155,9 @@ bool PaymentRequestPlus::getMerchant(X509_STORE* certStore, QString& merchant) c
                qDebug() << "PaymentRequestPlus::getMerchant: Allowing self signed root certificate, because -allowselfsignedrootcertificates is true.";
             }
         }
-        X509_NAME *certname = X509_get_subject_name(signing_cert);
+        // OpenSSL 4.0 returns a const X509_NAME here; 1.0 and 1.1 (depends) do not,
+        // and their X509_NAME_get_text_by_NID takes a non-const pointer. Only read from it.
+        X509_NAME *certname = const_cast<X509_NAME*>(X509_get_subject_name(signing_cert));
 
         // Valid cert; check signature:
         payments::PaymentRequest rcopy(paymentRequest); // Copy

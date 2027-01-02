@@ -107,8 +107,14 @@ WalletTx MakeWalletTx(CWallet& wallet, const CWalletTx& wtx)
         if (txout->GetScriptPubKey(scriptPubKey)) {
             CTxDestination dest;
             bool fSuccess = ExtractDestination(scriptPubKey, dest);
-            if (fSuccess)
-                result.txout_address.emplace_back(dest);
+            // txout_address has one entry per vpout, unless the transaction has an
+            // anon wallet record: then it has one per record output, filled in
+            // below, and callers index it by rtx.vout. Adding vpout addresses
+            // here as well put them in front of the record's, so the GUI showed
+            // the wrong output's address (#665). An output without an address
+            // still takes its place, so later ones don't shift.
+            if (!result.has_rtx)
+                result.txout_address.emplace_back(fSuccess ? dest : CTxDestination(CNoDestination()));
             result.txout_address_is_mine.emplace_back(fSuccess ? IsMine(wallet, dest) : ISMINE_NO);
 
             //Check if this is a stealth destination, if so include stealth address
@@ -310,6 +316,7 @@ public:
     bool unlock(const SecureString& wallet_passphrase, bool fUnlockForStakingOnly) override { return m_wallet.Unlock(wallet_passphrase, fUnlockForStakingOnly); }
     bool isLocked() override { return m_wallet.IsLocked(); }
     bool isUnlockedForStakingOnly() override { return m_wallet.IsUnlockedForStakingOnly(); }
+    bool checkPassphrase(const SecureString& wallet_passphrase) override { return m_wallet.CheckWalletPassphrase(wallet_passphrase); }
     bool changeWalletPassphrase(const SecureString& old_wallet_passphrase,
         const SecureString& new_wallet_passphrase) override
     {
@@ -337,6 +344,12 @@ public:
         return false;
     }
     bool isSpendable(const CTxDestination& dest) override { return IsMine(m_wallet, dest) & ISMINE_SPENDABLE; }
+    bool isOwnStealthAddress(const CTxDestination& dest) override
+    {
+        if (dest.type() != typeid(CStealthAddress) || !m_wallet.GetAnonWallet())
+            return false;
+        return m_wallet.GetAnonWallet()->HaveAddress(dest) == ISMINE_SPENDABLE;
+    }
 
     std::string mintZerocoin(CAmount nValue, std::vector<CDeterministicMint>& vDMints, OutputTypes inputtype,
             const CCoinControl* coinControl) override

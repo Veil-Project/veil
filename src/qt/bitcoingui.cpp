@@ -4,6 +4,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #include <qt/bitcoingui.h>
+#include <qt/walletpermissions.h>
 
 #include <qt/bitcoinunits.h>
 #include <qt/clientmodel.h>
@@ -37,6 +38,7 @@
 #include <chainparams.h>
 #include <interfaces/handler.h>
 #include <interfaces/node.h>
+#include <qt/wintaskbarprogress.h>
 #include <key_io.h>
 #include <ui_interface.h>
 #include <util/system.h>
@@ -227,6 +229,7 @@ BitcoinGUI::BitcoinGUI(interfaces::Node& node, const PlatformStyle *_platformSty
     progressBarLabel = new QLabel();
     progressBarLabel->setVisible(false);
     progressBar = new GUIUtil::ProgressBar();
+    taskbarProgress.reset(new WinTaskbarProgress(this));
     progressBar->setAlignment(Qt::AlignCenter);
     progressBar->setVisible(false);
 
@@ -759,6 +762,8 @@ void BitcoinGUI::optionsClicked()
 
     OptionsDialog dlg(this, enableWallet);
     dlg.setModel(clientModel->getOptionsModel());
+    WalletView* view = walletFrame ? walletFrame->currentWalletView() : nullptr;
+    dlg.setWalletModel(view ? view->getWalletModel() : nullptr);
     dlg.exec();
 }
 #endif
@@ -773,6 +778,14 @@ void BitcoinGUI::aboutClicked()
 
 void BitcoinGUI::showDebugWindow()
 {
+#ifdef ENABLE_WALLET
+    // Its console can run any wallet command: ask for the passphrase if the user chose to (#639).
+    if (!rpcConsole->isVisible()) {
+        WalletView* view = walletFrame ? walletFrame->currentWalletView() : nullptr;
+        if (!WalletPermissions::Authorize(WalletPermissions::Action::DebugWindow, view ? view->getWalletModel() : nullptr, this))
+            return;
+    }
+#endif
     rpcConsole->showNormal();
     rpcConsole->show();
     rpcConsole->raise();
@@ -1001,6 +1014,7 @@ void BitcoinGUI::setNumBlocks(int count, const QDateTime& blockDate, double nVer
         progressBar->setVisible(false);
         progressBarLabel->setVisible(false);
         veilStatusBar->setSyncStatusVisible(false);
+        taskbarProgress->clear();
     }
     else
     {
@@ -1012,6 +1026,7 @@ void BitcoinGUI::setNumBlocks(int count, const QDateTime& blockDate, double nVer
         progressBar->setMaximum(1000000000);
         progressBar->setValue(nVerificationProgress * 1000000000.0 + 0.5);
         progressBar->setVisible(true);
+        taskbarProgress->setProgress(nVerificationProgress);
 
         tooltip = tr("Catching up...") + QString("<br>") + tooltip;
         if(count != prevBlocks)

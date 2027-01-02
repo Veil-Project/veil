@@ -43,7 +43,7 @@ AddressReceive::AddressReceive(QWidget *parent, WalletModel* _walletModel, bool 
 
     // Description
 
-    ui->editDescription->setPlaceholderText("Description (optional)");
+    ui->editDescription->setPlaceholderText(tr("Description (optional)"));
     ui->editDescription->setAttribute(Qt::WA_MacShowFocusRect, 0);
     ui->editDescription->setProperty("cssClass" , "edit-primary");
 
@@ -56,6 +56,14 @@ AddressReceive::AddressReceive(QWidget *parent, WalletModel* _walletModel, bool 
 }
 
 void AddressReceive::onBtnSaveClicked(){
+    // No address was generated (e.g. the wallet wasn't fully unlocked): don't save
+    // an empty address book entry. It showed up as a blank address in My Addresses
+    // and replaced the overview's receiving address with "..." (#998).
+    if (!IsValidDestination(dest)) {
+        openToastDialog(QString::fromUtf8("Address generation failed, please unlock the wallet and try again"), this);
+        reject();
+        return;
+    }
     std::string label = ui->editDescription->text().toUtf8().constData();
     interfaces::Wallet& wallet = walletModel->wallet();
     if(isMiner){
@@ -70,8 +78,8 @@ void AddressReceive::onBtnSaveClicked(){
 void AddressReceive::onBtnCopyAddressClicked() {
     if(!qAddress.isEmpty()) {
         GUIUtil::setClipboard(qAddress);
-        openToastDialog("Address copied", this);
-    }else openToastDialog("Wallet Encrypted, please unlock it first", this);
+        openToastDialog(tr("Address copied"), this);
+    }else openToastDialog(tr("Wallet Encrypted, please unlock it first"), this);
 }
 
 void AddressReceive::generateNewAddress(bool isMinerAddress){
@@ -102,13 +110,15 @@ void AddressReceive::generateNewAddress(bool isMinerAddress){
                 openToastDialog(QString::fromUtf8("Address generation failed"), this);
                 return;
             }
-        }else {
-            wallet.learnRelatedScripts(newKey, OutputType::LEGACY);
-            dest = newKey.GetID();
-            wallet.setAddressBook(dest, "", "receive_miner");
-            bool fBech32 = false;
-            strAddress = EncodeDestination(dest, fBech32);
         }
+        // Whether or not the key pool needed an unlock first. This used to be in an
+        // else branch, so after an unlock the new key was never used and the
+        // address stayed empty (#998).
+        wallet.learnRelatedScripts(newKey, OutputType::LEGACY);
+        dest = newKey.GetID();
+        wallet.setAddressBook(dest, "", "receive_miner");
+        bool fBech32 = false;
+        strAddress = EncodeDestination(dest, fBech32);
     }
     qAddress =  QString::fromStdString(strAddress);
 
@@ -123,7 +133,7 @@ void AddressReceive::generateNewAddress(bool isMinerAddress){
     info.address = qAddress;
 
     QString uri = GUIUtil::formatBitcoinURI(info);
-    ui->imgQR->setText("No address");
+    ui->imgQR->setText(tr("No address"));
 #ifdef USE_QRCODE
     ui->imgQR->setText("");
     if(!uri.isEmpty())

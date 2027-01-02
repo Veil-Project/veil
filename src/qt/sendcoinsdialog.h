@@ -9,6 +9,7 @@
 
 #include <QDialog>
 #include <QMessageBox>
+#include <QPointer>
 #include <QString>
 #include <QTimer>
 #include <qt/walletview.h>
@@ -49,6 +50,12 @@ class SendCoinsDialog : public QDialog
     Q_OBJECT
 
 public:
+    /** The message and flags shown for a SendCoinsReturn; an empty message
+     *  means nothing is shown. msgArg fills in the fee for
+     *  AmountWithFeeExceedsBalance, maxFee the limit for AbsurdFee. */
+    static QPair<QString, CClientUIInterface::MessageBoxFlags> sendCoinsReturnMessage(
+        const WalletModel::SendCoinsReturn& sendCoinsReturn, const QString& msgArg, const QString& maxFee);
+
     explicit SendCoinsDialog(const PlatformStyle *platformStyle, QWidget *parent = 0, WalletView* main = 0);
     ~SendCoinsDialog();
 
@@ -98,6 +105,8 @@ private:
     const PlatformStyle *platformStyle;
     std::unique_ptr<PrepareTxData> m_prepareData;
     QTimer* m_timerStatus;
+    // "The transaction is now being generated" notice, closed when preparing ends.
+    QPointer<QMessageBox> m_generatingBox;
     int m_statusAnimationState;
 
     // Process WalletModel::SendCoinsReturn and generate a pair consisting

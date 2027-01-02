@@ -4,6 +4,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #include <qt/sendcoinsdialog.h>
+#include <qt/walletpermissions.h>
 #include <qt/forms/ui_sendcoinsdialog.h>
 
 #include <qt/addresstablemodel.h>
@@ -77,6 +78,9 @@ SendCoinsDialog::SendCoinsDialog(const PlatformStyle *_platformStyle, QWidget *p
     setStyleSheet(GUIUtil::loadStyleSheet());
 
     ui->title->setProperty("cssClass" , "title");
+    // Custom change address (#662): styled like the rest of the send form
+    ui->checkBoxCoinControlChange->setProperty("cssClass" , "btn-check");
+    ui->lineEditCoinControlChange->setProperty("cssClass" , "edit-primary");
 
     if (!_platformStyle->getImagesOnButtons()) {
         ui->addButton->setIcon(QIcon());
@@ -88,7 +92,6 @@ SendCoinsDialog::SendCoinsDialog(const PlatformStyle *_platformStyle, QWidget *p
         ui->sendButton->setIcon(_platformStyle->SingleColorIcon(":/icons/send"));
     }
 
-    //GUIUtil::setupAddressWidget(ui->lineEditCoinControlChange, this);
 
     addEntry();
 
@@ -98,8 +101,8 @@ SendCoinsDialog::SendCoinsDialog(const PlatformStyle *_platformStyle, QWidget *p
 
     // Coin Control
     connect(ui->pushButtonCoinControl, SIGNAL(clicked()), this, SLOT(coinControlButtonClicked()));
-//    connect(ui->checkBoxCoinControlChange, SIGNAL(stateChanged(int)), this, SLOT(coinControlChangeChecked(int)));
-//    connect(ui->lineEditCoinControlChange, SIGNAL(textEdited(const QString &)), this, SLOT(coinControlChangeEdited(const QString &)));
+    connect(ui->checkBoxCoinControlChange, SIGNAL(stateChanged(int)), this, SLOT(coinControlChangeChecked(int)));
+    connect(ui->lineEditCoinControlChange, SIGNAL(textEdited(const QString &)), this, SLOT(coinControlChangeEdited(const QString &)));
 
     //Dandelion
     //connect(ui->optionDandelion, SIGNAL(clicked(bool)), this, SLOT(toggleDandelion(bool)));
@@ -304,6 +307,8 @@ void SendCoinsDialog::PrepareTransaction()
 
 void SendCoinsDialog::PrepareTransactionFinished()
 {
+    if (m_generatingBox)
+        m_generatingBox->close();
     SetTransactionLabelState(TxPrepState::WAITING_USER);
 
     // process prepareStatus and on error generate message shown to user
@@ -433,11 +438,24 @@ void SendCoinsDialog::PrepareTransactionFinished()
     }
 
     // now send the prepared transaction
+    // A Dandelion transaction goes into its stem phase before it is committed, so it
+    // is never announced to every peer first (#725). A zerocoin spend's
+    // transactions are made while committing, so it is still added afterwards.
+    const bool fDandelionBeforeCommit = fDandelion && m_prepareData->spendType != ZCSPEND;
+    const uint256 hashPreparedTx = m_prepareData->tx->getWtx()->get().GetHash();
+    if (fDandelionBeforeCommit) {
+        LOCK(veil::dandelion.cs);
+        veil::dandelion.Add(hashPreparedTx, GetAdjustedTime() + veil::dandelion.nDefaultStemTime, veil::dandelion.nDefaultNodeID);
+    }
     WalletModel::SendCoinsReturn sendStatus;
     if (m_prepareData->spendType == ZCSPEND)
         sendStatus = model->sendZerocoins(m_prepareData->receipt, m_prepareData->vCommitData, nComputeTimeFinish - m_prepareData->nComputeTimeStart);
     if (sendStatus.status == WalletModel::OK)
         sendStatus = model->sendCoins(*m_prepareData->tx, m_prepareData->spendType == ZCSPEND);
+    if (fDandelionBeforeCommit && sendStatus.status != WalletModel::OK) {
+        LOCK(veil::dandelion.cs);
+        veil::dandelion.MarkSent(hashPreparedTx); // forget it
+    }
     // process sendStatus and on error generate message shown to user
     processSendCoinsReturn(sendStatus);
 
@@ -447,7 +465,7 @@ void SendCoinsDialog::PrepareTransactionFinished()
         CoinControlDialog::coinControl()->UnSelectAll();
         coinControlUpdateLabels();
         uint256 hashCurrentTx = m_prepareData->tx->getWtx()->get().GetHash();
-        if (fDandelion) {
+        if (fDandelion && !fDandelionBeforeCommit) {
             LOCK(veil::dandelion.cs);
             veil::dandelion.Add(hashCurrentTx, GetAdjustedTime() + veil::dandelion.nDefaultStemTime, veil::dandelion.nDefaultNodeID);
         }
@@ -480,9 +498,13 @@ void SendCoinsDialog::on_sendButton_clicked()
     }
 
     if (!valid) {
-        openToastDialog(QString::fromStdString("Invalid data\n" + error), this->mainWindow->getGUI());
+        openToastDialog(tr("Invalid data") + "\n" + QString::fromStdString(error), this->mainWindow->getGUI());
         return;
     }
+
+    // The passphrase, if the user asked for it before sending even while unlocked (#639).
+    if (!WalletPermissions::Authorize(WalletPermissions::Action::Send, model, this))
+        return;
 
     fNewRecipientAllowed = false;
     WalletModel::UnlockContext ctx(model->requestUnlock());
@@ -508,17 +530,25 @@ void SendCoinsDialog::on_sendButton_clicked()
 
     //Show a message box that says transaction is being generated
     SetTransactionLabelState(TxPrepState::GENERATING);
-    QMessageBox::information(this, tr("Transaction Is Being Generated"),
+    // Not modal, and closed when preparing ends: a failure is reported in a
+    // toast that hides after a few seconds, and while this box waited for OK
+    // the toast came and went behind it, so the send seemed to fail silently.
+    if (m_generatingBox)
+        m_generatingBox->close();
+    m_generatingBox = new QMessageBox(QMessageBox::Information, tr("Transaction Is Being Generated"),
             tr("The transaction is now being generated. A confirmation window will pop up when the transaction is ready to be sent."),
-            QMessageBox::Ok);
+            QMessageBox::Ok, this);
+    m_generatingBox->setAttribute(Qt::WA_DeleteOnClose);
+    m_generatingBox->open();
 }
 
 void SendCoinsDialog::clear()
 {
     // Clear coin control settings
     CoinControlDialog::coinControl()->UnSelectAll();
-    //ui->checkBoxCoinControlChange->setChecked(false);
-    //ui->lineEditCoinControlChange->clear();
+    ui->checkBoxCoinControlChange->setChecked(false);
+    ui->lineEditCoinControlChange->clear();
+    CoinControlDialog::coinControl()->destChange = CNoDestination();
     coinControlUpdateLabels();
 
     // Remove entries until only one left
@@ -667,7 +697,8 @@ void SendCoinsDialog::updateDisplayUnit()
     updateSmartFeeLabel();
 }
 
-void SendCoinsDialog::processSendCoinsReturn(const WalletModel::SendCoinsReturn &sendCoinsReturn, const QString &msgArg)
+QPair<QString, CClientUIInterface::MessageBoxFlags> SendCoinsDialog::sendCoinsReturnMessage(
+    const WalletModel::SendCoinsReturn& sendCoinsReturn, const QString& msgArg, const QString& maxFee)
 {
     QPair<QString, CClientUIInterface::MessageBoxFlags> msgParams;
     // Default to a warning message, override if error message is needed
@@ -688,7 +719,7 @@ void SendCoinsDialog::processSendCoinsReturn(const WalletModel::SendCoinsReturn 
         msgParams.first = tr("The amount exceeds your balance.");
         break;
     case WalletModel::AmountExceedsBalance_NoBasecoinBalanceAccepted:
-        msgParams.first = tr("The amount exceeds your zerocoin balance, only zerocoins accepted on stealth addresses");
+        msgParams.first = tr("The amount exceeds your private balance (zerocoin, RingCT and CT). Basecoin isn't used for a send to a stealth address.");
         break;
     case WalletModel::AmountWithFeeExceedsBalance:
         msgParams.first = tr("The total exceeds your balance when the %1 transaction fee is included.").arg(msgArg);
@@ -705,21 +736,39 @@ void SendCoinsDialog::processSendCoinsReturn(const WalletModel::SendCoinsReturn 
         msgParams.second = CClientUIInterface::MSG_ERROR;
         break;
     case WalletModel::AbsurdFee:
-        msgParams.first = tr("A fee higher than %1 is considered an absurdly high fee.").arg(BitcoinUnits::formatWithUnit(model->getOptionsModel()->getDisplayUnit(), model->node().getMaxTxFee()));
+        msgParams.first = tr("A fee higher than %1 is considered an absurdly high fee.").arg(maxFee);
         break;
     case WalletModel::PaymentRequestExpired:
         msgParams.first = tr("Payment request expired.");
         msgParams.second = CClientUIInterface::MSG_ERROR;
         break;
     case WalletModel::ZerocoinSpendFail:
-        msgParams.first = tr("Zerocoinspend transaction failed. ") + msgParams.first;
+        // The reason was dropped here, so every zerocoin spend failure, and the
+        // #662 and #667 refusals, showed only this first sentence.
+        msgParams.first = tr("Zerocoinspend transaction failed. ") + sendCoinsReturn.reasonCommitFailed;
+        // A warning is a toast that hides after 3.5 seconds and clips long
+        // text; these explain what to do, so show them in a box.
+        msgParams.second = CClientUIInterface::MSG_ERROR;
+        break;
+    case WalletModel::RingCTNeedsMoreNetworkOutputs:
+        msgParams.first = sendCoinsReturn.reasonCommitFailed;
+        msgParams.second = CClientUIInterface::MSG_ERROR;
         break;
     // included to prevent a compiler warning.
     case WalletModel::OK:
     default:
-        return;
+        msgParams.first.clear();
+        break;
     }
+    return msgParams;
+}
 
+void SendCoinsDialog::processSendCoinsReturn(const WalletModel::SendCoinsReturn &sendCoinsReturn, const QString &msgArg)
+{
+    const QString maxFee = BitcoinUnits::formatWithUnit(model->getOptionsModel()->getDisplayUnit(), model->node().getMaxTxFee());
+    const auto msgParams = sendCoinsReturnMessage(sendCoinsReturn, msgArg, maxFee);
+    if (msgParams.first.isEmpty())
+        return;
     Q_EMIT message(tr("Send Coins"), msgParams.first, msgParams.second);
 }
 
@@ -903,72 +952,49 @@ void SendCoinsDialog::coinControlButtonClicked()
     coinControlUpdateLabels();
 }
 
-// Coin Control: checkbox custom change address
+// Coin Control: checkbox custom change address (#662)
 void SendCoinsDialog::coinControlChangeChecked(int state)
 {
-    if (state == Qt::Unchecked)
-    {
+    if (state == Qt::Unchecked) {
         CoinControlDialog::coinControl()->destChange = CNoDestination();
-        //ui->labelCoinControlChangeLabel->clear();
+        ui->labelCoinControlChangeLabel->clear();
+    } else {
+        // re-validate an already entered address
+        coinControlChangeEdited(ui->lineEditCoinControlChange->text());
     }
-    //else
-        // use this to re-validate an already entered address
-       // coinControlChangeEdited(ui->lineEditCoinControlChange->text());
-
-    //ui->lineEditCoinControlChange->setEnabled((state == Qt::Checked));
+    ui->lineEditCoinControlChange->setEnabled(state == Qt::Checked);
 }
 
-// Coin Control: custom change address changed
+// Coin Control: custom change address changed (#662)
+//
+// Change from a basecoin, CT or RingCT send is a blinded (CT or RingCT) output, so
+// it can only go to a stealth address. It must also be one of this wallet's: the
+// wallet records change as its own, so change sent to someone else's address would
+// show in this wallet's balance without being spendable. A basecoin address would
+// link the private change to a public address.
 void SendCoinsDialog::coinControlChangeEdited(const QString& text)
 {
-    if (model && model->getAddressTableModel())
-    {
-        // Default to no change address until verified
-        CoinControlDialog::coinControl()->destChange = CNoDestination();
-        //ui->labelCoinControlChangeLabel->setStyleSheet("QLabel{color:red;}");
+    if (!model)
+        return;
 
-        const CTxDestination dest = DecodeDestination(text.toStdString());
+    // Default to no change address until verified
+    CoinControlDialog::coinControl()->destChange = CNoDestination();
+    ui->labelCoinControlChangeLabel->setStyleSheet("QLabel{color:red;}");
 
-        if (text.isEmpty()) // Nothing entered
-        {
-            //ui->labelCoinControlChangeLabel->setText("");
-        }
-        else if (!IsValidDestination(dest)) // Invalid address
-        {
-            //ui->labelCoinControlChangeLabel->setText(tr("Warning: Invalid Veil address"));
-        }
-        else // Valid address
-        {
-            if (!model->wallet().isSpendable(dest)) {
-                //ui->labelCoinControlChangeLabel->setText(tr("Warning: Unknown change address"));
-
-                // confirmation dialog
-                QMessageBox::StandardButton btnRetVal = QMessageBox::question(this, tr("Confirm custom change address"), tr("The address you selected for change is not part of this wallet. Any or all funds in your wallet may be sent to this address. Are you sure?"),
-                    QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel);
-
-                if(btnRetVal == QMessageBox::Yes)
-                    CoinControlDialog::coinControl()->destChange = dest;
-                else
-                {
-                    //ui->lineEditCoinControlChange->setText("");
-                    //ui->labelCoinControlChangeLabel->setStyleSheet("QLabel{color:black;}");
-                    //ui->labelCoinControlChangeLabel->setText("");
-                }
-            }
-            else // Known change address
-            {
-                //ui->labelCoinControlChangeLabel->setStyleSheet("QLabel{color:black;}");
-
-                // Query label
-                QString associatedLabel = model->getAddressTableModel()->labelForAddress(text);
-                //if (!associatedLabel.isEmpty())
-                //    ui->labelCoinControlChangeLabel->setText(associatedLabel);
-                //else
-                //    ui->labelCoinControlChangeLabel->setText(tr("(no label)"));
-
-                CoinControlDialog::coinControl()->destChange = dest;
-            }
-        }
+    const CTxDestination dest = DecodeDestination(text.toStdString());
+    if (text.isEmpty()) {
+        ui->labelCoinControlChangeLabel->setText("");
+    } else if (!IsValidDestination(dest)) {
+        ui->labelCoinControlChangeLabel->setText(tr("Invalid Veil address"));
+    } else if (dest.type() != typeid(CStealthAddress)) {
+        ui->labelCoinControlChangeLabel->setText(tr("Change must go to a stealth address"));
+    } else if (!model->wallet().isOwnStealthAddress(dest)) {
+        ui->labelCoinControlChangeLabel->setText(tr("Not one of this wallet's stealth addresses"));
+    } else {
+        ui->labelCoinControlChangeLabel->setStyleSheet("");
+        QString associatedLabel = model->getAddressTableModel() ? model->getAddressTableModel()->labelForAddress(text) : QString();
+        ui->labelCoinControlChangeLabel->setText(associatedLabel.isEmpty() ? tr("(no label)") : associatedLabel);
+        CoinControlDialog::coinControl()->destChange = dest;
     }
 }
 

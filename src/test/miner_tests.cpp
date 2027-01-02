@@ -593,6 +593,25 @@ BOOST_AUTO_TEST_CASE(CreateNewBlock_skips_already_confirmed)
     BOOST_CHECK(!mempool.exists(txid));         // and removed from the mempool
 }
 
+// About 1 in 200 new pubcoins serializes to 127 bytes rather than 128 or 129. A
+// mint script then encodes that length in one byte fewer, and TxOutToPublicCoin,
+// which reads the value from a fixed offset, misreads it ("PublicCoin::validate
+// value is not prime"), so the transaction is refused for that reason first and
+// the tests below failed now and then. Use a pubcoin whose mint script parses back.
+static libzerocoin::PublicCoin NewMintScriptParsablePubcoin()
+{
+    while (true) {
+        libzerocoin::PrivateCoin priv(Params().Zerocoin_Params(), libzerocoin::CoinDenomination::ZQ_TEN, true);
+        const libzerocoin::PublicCoin pub = priv.getPublicCoin();
+        const CScript script = CScript() << OP_ZEROCOINMINT << pub.getValue().getvch().size() << pub.getValue().getvch();
+        libzerocoin::PublicCoin parsed(Params().Zerocoin_Params());
+        if (TxOutToPublicCoin(CTxOut(libzerocoin::ZerocoinDenominationToAmount(pub.getDenomination()), script), parsed) &&
+            parsed.getValue() == pub.getValue()) {
+            return pub;
+        }
+    }
+}
+
 // The zerocoin sibling of the case above: the mempool transaction itself never
 // confirmed, but its pubcoin was already accumulated by a DIFFERENT transaction, the
 // state deterministic mints produce when two wallets derive from one seed. The dedup
@@ -609,12 +628,13 @@ BOOST_FIXTURE_TEST_CASE(CreateNewBlock_sweeps_mint_accumulated_in_tip, TestChain
     CScript scriptPubKey = CScript() << OP_TRUE;
     TestMemPoolEntryHelper entry;
 
-    // TestingSetup does not create a zerocoin db; use an in-memory one.
+    // TestingSetup does not create a zerocoin db; use an in-memory one, and put back
+    // whatever was there when done, so later tests don't inherit a null one (#1087).
+    auto prevZerocoinDB = std::move(pzerocoinDB);
     pzerocoinDB.reset(new CZerocoinDB(1 << 23, true /* fMemory */));
 
     // A real pubcoin, recorded as accumulated by the coinbase of the TIP block.
-    libzerocoin::PrivateCoin priv(Params().Zerocoin_Params(), libzerocoin::CoinDenomination::ZQ_TEN, true);
-    const libzerocoin::PublicCoin pub = priv.getPublicCoin();
+    const libzerocoin::PublicCoin pub = NewMintScriptParsablePubcoin();
     const uint256 txidAccumulated = m_coinbase_txns.back()->GetHash();
     {
         std::map<libzerocoin::PublicCoin, uint256> mintInfo;
@@ -677,7 +697,45 @@ BOOST_FIXTURE_TEST_CASE(CreateNewBlock_sweeps_mint_accumulated_in_tip, TestChain
     }
     BOOST_CHECK(!mempool.exists(txidZombie));
 
-    pzerocoinDB.reset();
+    pzerocoinDB = std::move(prevZerocoinDB);
+}
+
+// The mempool half of the case above (#1087): the test before it injects the
+// duplicate mint with addUnchecked, so it never reaches AcceptToMemoryPool's own
+// check. A mint whose pubcoin the tip block accumulated must be refused there too.
+// That check used the tip as its reference index and missed it.
+BOOST_FIXTURE_TEST_CASE(AcceptToMemoryPool_rejects_mint_accumulated_in_tip, TestChain100Setup)
+{
+    auto prevZerocoinDB = std::move(pzerocoinDB);
+    pzerocoinDB.reset(new CZerocoinDB(1 << 23, true /* fMemory */));
+
+    const libzerocoin::PublicCoin pub = NewMintScriptParsablePubcoin();
+    {
+        std::map<libzerocoin::PublicCoin, uint256> mintInfo;
+        mintInfo.emplace(pub, m_coinbase_txns.back()->GetHash());
+        BOOST_CHECK(pzerocoinDB->WriteCoinMintBatch(mintInfo));
+    }
+
+    CMutableTransaction tx;
+    tx.vin.resize(1);
+    tx.vin[0].prevout = COutPoint(uint256S("0000000000000000000000000000000000000000000000000000000000000003"), 0);
+    tx.vin[0].scriptSig = CScript() << OP_11;
+    CScript scriptMint = CScript() << OP_ZEROCOINMINT << pub.getValue().getvch().size() << pub.getValue().getvch();
+    tx.vpout.resize(1);
+    tx.vpout[0] = CTxOut(libzerocoin::ZerocoinDenominationToAmount(pub.getDenomination()), scriptMint).GetSharedPtr();
+
+    CValidationState state;
+    {
+        LOCK(cs_main);
+        CTxOut in(libzerocoin::ZerocoinDenominationToAmount(pub.getDenomination()) + 100000, CScript() << OP_11 << OP_EQUAL);
+        pcoinsTip->AddCoin(tx.vin[0].prevout, Coin(std::move(in), 1, false), false);
+        BOOST_CHECK(!AcceptToMemoryPool(mempool, state, MakeTransactionRef(tx), nullptr /* pfMissingInputs */,
+                                        nullptr /* plTxnReplaced */, true /* bypass_limits */, 0 /* nAbsurdFee */));
+    }
+    BOOST_CHECK_EQUAL(state.GetRejectReason(), "pubcoin-already-known");
+    BOOST_CHECK(!mempool.exists(tx.GetHash()));
+
+    pzerocoinDB = std::move(prevZerocoinDB);
 }
 
 // IsTransactionInChain answered "not in chain" for any transaction sitting in the
@@ -735,6 +793,28 @@ BOOST_FIXTURE_TEST_CASE(transaction_in_chain_seen_through_mempool, TestChain100S
 
     g_txindex->Stop(); // Stop thread before calling destructor
     g_txindex.reset();
+}
+
+// Issue #957: staking used to wait whenever the chain had had no block for 60
+// minutes, so after a stall (e.g. once the consecutive-PoW limit is reached and
+// only a stake may come next) nobody could stake it back to life. The other
+// reasons to wait stay.
+BOOST_AUTO_TEST_CASE(staking_waits_only_for_ibd_peers_and_pos_start)
+{
+    const int nPoSStart = 100;
+
+    // Synced, connected, past PoS start: stake, however long ago the last block
+    // was (the stall is no longer an input at all).
+    BOOST_CHECK(!ShouldStakingWait(false, false, 8, 500, nPoSStart));
+
+    // Each remaining reason makes it wait...
+    BOOST_CHECK(ShouldStakingWait(false, true, 8, 500, nPoSStart));      // initial block download
+    BOOST_CHECK(ShouldStakingWait(false, false, 0, 500, nPoSStart));     // no peers
+    BOOST_CHECK(ShouldStakingWait(false, false, 8, 99, nPoSStart));      // below PoS start
+    BOOST_CHECK(!ShouldStakingWait(false, false, 8, 100, nPoSStart));    // at PoS start
+
+    // ...and -genoverride still overrides all of them.
+    BOOST_CHECK(!ShouldStakingWait(true, true, 0, 0, nPoSStart));
 }
 
 BOOST_AUTO_TEST_SUITE_END()

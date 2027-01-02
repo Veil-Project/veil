@@ -21,11 +21,11 @@ BOOST_AUTO_TEST_CASE(merkleblock_construct_from_txids_found)
 
     std::set<uint256> txids;
 
-    // Last txn in block.
-    uint256 txhash1 = uint256S("0x74d681e0e03bafa802c8aa084379aa98d9fcd632ddc2ed9782b586ec87451f20");
+    // Last txn in block (index 8 of 9), derived from the regenerated Veil block.
+    uint256 txhash1 = block.vtx[8]->GetHash();
 
-    // Second txn in block.
-    uint256 txhash2 = uint256S("0xf9fc751cb7dc372406a9f8d738d5e6f8f63bab71986a39cf36ee70ee17036d07");
+    // Second txn in block (index 1).
+    uint256 txhash2 = block.vtx[1]->GetHash();
 
     txids.insert(txhash1);
     txids.insert(txhash2);

@@ -8,6 +8,8 @@
 
 #include <qt/optionsmodel.h>
 
+#include <chainbackup.h>
+
 #include <qt/bitcoinunits.h>
 #include <qt/guiutil.h>
 
@@ -117,10 +119,21 @@ void OptionsModel::Init(bool resetSettings)
     // Wallet
 #ifdef ENABLE_WALLET
 
+    if (!settings.contains("bChainBackup"))
+        settings.setValue("bChainBackup", DEFAULT_CHAINBACKUP);
+    if (!m_node.softSetBoolArg("-chainbackup", settings.value("bChainBackup").toBool()))
+        addOverriddenOption("-chainbackup");
+
     if (!settings.contains("bSpendZeroConfChange"))
         settings.setValue("bSpendZeroConfChange", true);
     if (!m_node.softSetBoolArg("-spendzeroconfchange", settings.value("bSpendZeroConfChange").toBool()))
         addOverriddenOption("-spendzeroconfchange");
+
+    // Convert basecoin and CT to RingCT automatically (#1054); off by default, like -autoconvert.
+    if (!settings.contains("bAutoConvert"))
+        settings.setValue("bAutoConvert", false);
+    if (!m_node.softSetBoolArg("-autoconvert", settings.value("bAutoConvert").toBool()))
+        addOverriddenOption("-autoconvert");
 
     // Orphans
     if (!settings.contains("bHideOrphans"))
@@ -291,6 +304,8 @@ QVariant OptionsModel::data(const QModelIndex & index, int role) const
 #ifdef ENABLE_WALLET
         case SpendZeroConfChange:
             return settings.value("bSpendZeroConfChange");
+        case AutoConvert:
+            return settings.value("bAutoConvert");
 
         case HideOrphans:{
             return settings.value("bHideOrphans");
@@ -306,6 +321,8 @@ QVariant OptionsModel::data(const QModelIndex & index, int role) const
             return fCoinControlFeatures;
         case Prune:
             return settings.value("bPrune");
+        case ChainBackup:
+            return settings.value("bChainBackup");
         case PruneSize:
             return settings.value("nPruneSize");
         case DatabaseCache:
@@ -410,6 +427,12 @@ bool OptionsModel::setData(const QModelIndex & index, const QVariant & value, in
                 setRestartRequired(true);
             }
             break;
+        case AutoConvert:
+            if (settings.value("bAutoConvert") != value) {
+                settings.setValue("bAutoConvert", value);
+                setRestartRequired(true);
+            }
+            break;
 
         case HideOrphans: {
             bHideOrphans = value.toBool();
@@ -442,6 +465,12 @@ bool OptionsModel::setData(const QModelIndex & index, const QVariant & value, in
         case Prune:
             if (settings.value("bPrune") != value) {
                 settings.setValue("bPrune", value);
+                setRestartRequired(true);
+            }
+            break;
+        case ChainBackup:
+            if (settings.value("bChainBackup") != value) {
+                settings.setValue("bChainBackup", value);
                 setRestartRequired(true);
             }
             break;

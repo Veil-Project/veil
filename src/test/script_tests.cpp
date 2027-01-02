@@ -130,6 +130,7 @@ CMutableTransaction BuildCreditingTransaction(const CScript& scriptPubKey, int n
     txCredit.nLockTime = 0;
     txCredit.vin.resize(1);
     txCredit.vpout.resize(1);
+    for (auto& vpoutEntry : txCredit.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
     txCredit.vin[0].prevout.SetNull();
     txCredit.vin[0].scriptSig = CScript() << CScriptNum(0) << CScriptNum(0);
     txCredit.vin[0].nSequence = CTxIn::SEQUENCE_FINAL;
@@ -146,6 +147,7 @@ CMutableTransaction BuildSpendingTransaction(const CScript& scriptSig, const CSc
     txSpend.nLockTime = 0;
     txSpend.vin.resize(1);
     txSpend.vpout.resize(1);
+    for (auto& vpoutEntry : txSpend.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
     txSpend.vin[0].scriptWitness = scriptWitness;
     txSpend.vin[0].prevout.hash = txCredit.GetHash();
     txSpend.vin[0].prevout.n = 0;
@@ -1265,6 +1267,11 @@ BOOST_AUTO_TEST_CASE(script_combineSigs)
     scriptPubKey = GetScriptForMultisig(2, pubkeys);
     txFrom.vpout[0]->SetScriptPubKey(scriptPubKey);
     keystore.AddCScript(scriptPubKey);
+    // Refresh the CTxOut passed to CombineSignatures: txOut1 was captured while
+    // vpout[0] was still P2PKH, so CombineSignatures would otherwise solve the
+    // wrong scriptPubKey when rebuilding a scriptSig from a signatures-only
+    // SignatureData below.
+    BOOST_CHECK(txFrom.vpout[0]->GetTxOut(txOut1));
     SignSignature(keystore, txFrom, txTo, 0, SIGHASH_ALL);
     scriptSig = DataFromTransaction(txTo, 0, txFrom.vpout[0]);
     combined = CombineSignatures(txOut1, txTo, scriptSig, empty);
@@ -1511,7 +1518,7 @@ BOOST_AUTO_TEST_CASE(script_HasValidOps)
     BOOST_CHECK(script.HasValidOps());
     script = ScriptFromHex("ff88ac"); // Script with OP_INVALIDOPCODE explicit
     BOOST_CHECK(!script.HasValidOps());
-    script = ScriptFromHex("88acc0"); // Script with undefined opcode
+    script = ScriptFromHex("88acc3"); // Script with undefined opcode (above Veil's MAX_OPCODE = OP_ZEROCOINSPEND 0xc2)
     BOOST_CHECK(!script.HasValidOps());
 }
 

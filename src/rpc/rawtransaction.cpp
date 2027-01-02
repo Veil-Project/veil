@@ -1453,7 +1453,11 @@ UniValue decodepsbt(const JSONRPCRequest& request)
             UniValue non_wit(UniValue::VOBJ);
             TxToUniv(*input.non_witness_utxo, uint256(), {{}}, non_wit, false);
             in.pushKV("non_witness_utxo", non_wit);
-            total_in += input.non_witness_utxo->vpout[psbtx.tx->vin[i].prevout.n]->GetValue();
+            // A PSBT can name any output; one the UTXO doesn't have leaves the amount unknown (#881).
+            if (psbtx.tx->vin[i].prevout.n < input.non_witness_utxo->vpout.size())
+                total_in += input.non_witness_utxo->vpout[psbtx.tx->vin[i].prevout.n]->GetValue();
+            else
+                have_all_utxos = false;
         } else {
             have_all_utxos = false;
         }

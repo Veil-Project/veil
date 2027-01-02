@@ -90,4 +90,47 @@ BOOST_AUTO_TEST_CASE(next_hop_many_peers_excludes_origin_in_range)
     }
 }
 
+// Node id 0 is a valid peer (the first peer to connect is assigned id 0). A stem transaction
+// whose chosen next hop is peer 0 must still be recognised as "sent": otherwise IsSent() reports
+// it as never sent and the stem can leak to additional peers. Regression for the nNodeIDSentTo==0
+// sentinel that conflated "sent to peer 0" with "not sent".
+BOOST_AUTO_TEST_CASE(is_sent_distinguishes_peer_zero_from_unsent)
+{
+    const int64_t t0 = 1600000000;
+    SetMockTime(t0);
+
+    DandelionInventory dinv;
+    const uint256 hash = uint256S("03");
+    dinv.Add(hash, t0 + 60, /*nNodeIDFrom=*/2);
+
+    BOOST_CHECK(!dinv.IsSent(hash));            // freshly added: not yet relayed to any peer
+    dinv.SetInventorySent(hash, /*nNodeID=*/0); // relay it to peer id 0
+    BOOST_CHECK(dinv.IsSent(hash));             // must now read as sent, even though the id is 0
+
+    SetMockTime(0);
+}
+
+// A getdata from peer 0 must only be served the stem transaction if we actually chose peer 0 as
+// the next hop. Before the fix, nNodeIDSentTo defaulted to 0, so IsNodePendingSend(hash, 0)
+// returned true for an unsolicited request from peer 0 even though nothing had been relayed to it.
+BOOST_AUTO_TEST_CASE(node_pending_send_requires_an_actual_send)
+{
+    const int64_t t0 = 1600000000;
+    SetMockTime(t0);
+
+    DandelionInventory dinv;
+    const uint256 hash = uint256S("04");
+    dinv.Add(hash, t0 + 60, /*nNodeIDFrom=*/2);
+
+    // Nothing relayed yet: no peer, including peer 0, is pending send.
+    BOOST_CHECK(!dinv.IsNodePendingSend(hash, 0));
+    BOOST_CHECK(!dinv.IsNodePendingSend(hash, 5));
+
+    dinv.SetInventorySent(hash, /*nNodeID=*/0); // we chose peer 0
+    BOOST_CHECK(dinv.IsNodePendingSend(hash, 0));  // peer 0 may now fetch it
+    BOOST_CHECK(!dinv.IsNodePendingSend(hash, 5)); // no other peer may
+
+    SetMockTime(0);
+}
+
 BOOST_AUTO_TEST_SUITE_END()
