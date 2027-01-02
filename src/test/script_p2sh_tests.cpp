@@ -34,11 +34,13 @@ Verify(const CScript& scriptSig, const CScript& scriptPubKey, bool fStrict, Scri
     // Create dummy to/from transactions:
     CMutableTransaction txFrom;
     txFrom.vpout.resize(1);
+    for (auto& vpoutEntry : txFrom.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
     txFrom.vpout[0]->SetScriptPubKey((scriptPubKey));
 
     CMutableTransaction txTo;
     txTo.vin.resize(1);
     txTo.vpout.resize(1);
+    for (auto& vpoutEntry : txTo.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
     txTo.vin[0].prevout.n = 0;
     txTo.vin[0].prevout.hash = txFrom.GetHash();
     txTo.vin[0].scriptSig = scriptSig;
@@ -86,6 +88,7 @@ BOOST_AUTO_TEST_CASE(sign)
     CMutableTransaction txFrom;  // Funding transaction:
     std::string reason;
     txFrom.vpout.resize(8);
+    for (auto& vpoutEntry : txFrom.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
     for (int i = 0; i < 4; i++)
     {
         txFrom.vpout[i]->SetScriptPubKey(evalScripts[i]);
@@ -100,6 +103,7 @@ BOOST_AUTO_TEST_CASE(sign)
     {
         txTo[i].vin.resize(1);
         txTo[i].vpout.resize(1);
+        for (auto& vpoutEntry : txTo[i].vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
         txTo[i].vin[0].prevout.n = i;
         txTo[i].vin[0].prevout.hash = txFrom.GetHash();
         txTo[i].vpout[0]->SetValue(1);
@@ -186,6 +190,7 @@ BOOST_AUTO_TEST_CASE(set)
     CMutableTransaction txFrom;  // Funding transaction:
     std::string reason;
     txFrom.vpout.resize(4);
+    for (auto& vpoutEntry : txFrom.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
     for (int i = 0; i < 4; i++)
     {
         txFrom.vpout[i]->SetScriptPubKey(outer[i]);
@@ -198,6 +203,7 @@ BOOST_AUTO_TEST_CASE(set)
     {
         txTo[i].vin.resize(1);
         txTo[i].vpout.resize(1);
+        for (auto& vpoutEntry : txTo[i].vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
         txTo[i].vin[0].prevout.n = i;
         txTo[i].vin[0].prevout.hash = txFrom.GetHash();
         txTo[i].vpout[0]->SetValue(1*CENT);
@@ -282,6 +288,7 @@ BOOST_AUTO_TEST_CASE(AreInputsStandard)
 
     CMutableTransaction txFrom;
     txFrom.vpout.resize(7);
+    for (auto& vpoutEntry : txFrom.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
 
     // First three are standard:
     CScript pay1 = GetScriptForDestination(key[0].GetPubKey().GetID());
@@ -329,6 +336,7 @@ BOOST_AUTO_TEST_CASE(AreInputsStandard)
 
     CMutableTransaction txTo;
     txTo.vpout.resize(1);
+    for (auto& vpoutEntry : txTo.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
     txTo.vpout[0]->SetScriptPubKey(GetScriptForDestination(key[1].GetPubKey().GetID()));
 
     txTo.vin.resize(5);
@@ -352,6 +360,7 @@ BOOST_AUTO_TEST_CASE(AreInputsStandard)
 
     CMutableTransaction txToNonStd1;
     txToNonStd1.vpout.resize(1);
+    for (auto& vpoutEntry : txToNonStd1.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
     txToNonStd1.vpout[0]->SetScriptPubKey(GetScriptForDestination(key[1].GetPubKey().GetID()));
     txToNonStd1.vpout[0]->SetValue(1000);
     txToNonStd1.vin.resize(1);
@@ -364,6 +373,7 @@ BOOST_AUTO_TEST_CASE(AreInputsStandard)
 
     CMutableTransaction txToNonStd2;
     txToNonStd2.vpout.resize(1);
+    for (auto& vpoutEntry : txToNonStd2.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
     txToNonStd2.vpout[0]->SetScriptPubKey(GetScriptForDestination(key[1].GetPubKey().GetID()));
     txToNonStd2.vpout[0]->SetValue(1000);
     txToNonStd2.vin.resize(1);

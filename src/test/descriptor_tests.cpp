@@ -97,6 +97,7 @@ void Check(const std::string& prv, const std::string& pub, int flags, const std:
                     CMutableTransaction spend;
                     spend.vin.resize(1);
                     spend.vpout.resize(1);
+                    for (auto& vpoutEntry : spend.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
                     BOOST_CHECK_MESSAGE(SignSignature(Merge(keys_priv, script_provider), spks[n], spend, 0, 1, SIGHASH_ALL), prv);
                 }
             }
