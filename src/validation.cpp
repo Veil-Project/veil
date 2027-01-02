@@ -2759,18 +2759,29 @@ bool CChainState::ConnectBlock(const CBlock& block, CValidationState& state, CBl
 
                 int64_t nTestExists;
                 if (!fSkipComputation && !fVerifyingDB && pblocktree->ReadRCTOutputLink(txout->pk, nTestExists)) {
-                    control.Wait();
+                    // Let the queued script checks finish before touching the index, and
+                    // keep their result: a block that fails them must not get through
+                    // just because the repair below lets it carry on.
+                    if (!control.Wait())
+                        return state.DoS(100, error("%s: CheckQueue failed", __func__), REJECT_INVALID, "block-validation-failed");
 
-                    if (nTestExists > pindex->pprev->nAnonOutputs) {
-                        // The anon index can diverge from the chain index if shutdown does not complete
-                        LogPrintf("%s: Duplicate anon-output %s, index %d, above last index %d.\n", __func__, HexStr(txout->pk.begin(), txout->pk.end()), nTestExists, pindex->pprev->nAnonOutputs);
-                        LogPrintf("Attempting to repair anon index.\n");
-                        std::set<CCmpPubKey> setKi; // unused
-                        RollBackRCTIndex(pindex->pprev->nAnonOutputs, nTestExists, setKi);
-                        return false;
-                    }
+                    if (nTestExists <= pindex->pprev->nAnonOutputs)
+                        return error("%s: Duplicate anon-output (db) %s, index %d.", __func__, HexStr(txout->pk.begin(), txout->pk.end()), nTestExists);
 
-                    return error("%s: Duplicate anon-output (db) %s, index %d.", __func__, HexStr(txout->pk.begin(), txout->pk.end()), nTestExists);
+                    // The anon index can run ahead of the chain if shutdown does not
+                    // complete: it then holds outputs of blocks that never reached the
+                    // chain state, this one included. Erase everything above the last
+                    // valid index and connect the block normally (issue #625: this used
+                    // to fail the block after the repair). Key images need no rollback:
+                    // the key image check only rejects one recorded for a different
+                    // transaction, and replaying this block records the same ones.
+                    LogPrintf("%s: Duplicate anon-output %s, index %d, above last index %d.\n", __func__, HexStr(txout->pk.begin(), txout->pk.end()), nTestExists, pindex->pprev->nAnonOutputs);
+                    LogPrintf("Attempting to repair anon index.\n");
+                    std::set<CCmpPubKey> setKi; // see above
+                    RollBackRCTIndex(pindex->pprev->nAnonOutputs, nTestExists, setKi);
+                    if (pblocktree->ReadRCTOutputLink(txout->pk, nTestExists))
+                        return error("%s: Failed to repair anon index: anon-output %s still at index %d.", __func__, HexStr(txout->pk.begin(), txout->pk.end()), nTestExists);
+                    LogPrintf("Repaired anon index; connecting block %s.\n", block.GetHash().ToString());
                 }
 
                 if (!fSkipComputation && !fVerifyingDB && view.ReadRCTOutputLink(txout->pk, nTestExists)) {

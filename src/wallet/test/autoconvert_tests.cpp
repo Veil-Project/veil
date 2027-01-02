@@ -18,6 +18,7 @@
 #include <txmempool.h>
 #include <util/time.h>
 #include <validation.h>
+#include <validationinterface.h>
 #include <veil/ringct/anonwallet.h>
 #include <veil/ringct/blind.h>
 #include <veil/ringct/stealth.h>
@@ -300,6 +301,134 @@ BOOST_AUTO_TEST_CASE(unwind_restores_pending_spend)
         BOOST_CHECK(!(pout->nFlags & ORF_PENDING_SPEND));
         BOOST_CHECK(!pout->IsSpent(true /* fIncludePendingSpend */));
     }
+}
+
+// Issue #625: after an unclean shutdown the anon (RingCT) index can hold
+// entries for blocks that never reached the chain state. When the node then
+// reconnects such a block, ConnectBlock finds its RingCT outputs "already" in
+// the index above the last valid entry, repairs the index (RollBackRCTIndex)
+// and must then carry on connecting the block. It used to return false after
+// the repair, failing the block with no error state ("Failed to connect best
+// block (code 0)"), so the first restart after a bad shutdown always failed.
+//
+// It lives here because this fixture's wallet can produce a real block with
+// RingCT outputs (basecoin -> CT -> RingCT).
+BOOST_AUTO_TEST_CASE(rct_index_repair_reconnects_block)
+{
+    RegisterValidationInterface(wallet.get());
+
+    // Convert basecoin to CT, then (once that is 12 deep) CT to RingCT, mining
+    // each conversion into a block. The first call only arms the timer, and a
+    // conversion may take more than one transaction.
+    int64_t nTime = GetTime();
+    auto ConvertAndMine = [&](OutputTypes type) -> std::vector<CTransactionRef> {
+        nTime += 700;
+        SetMockTime(nTime);
+        wallet->AutoConvertToRingCT();
+        nTime += 700;
+        SetMockTime(nTime);
+        wallet->AutoConvertToRingCT();
+        std::vector<uint256> vtxid;
+        mempool.queryHashes(vtxid);
+        BOOST_REQUIRE(!vtxid.empty());
+        std::vector<CTransactionRef> vtx;
+        std::vector<CMutableTransaction> vmtx;
+        bool fHasType = false;
+        for (const uint256& txid : vtxid) {
+            CTransactionRef tx = mempool.get(txid);
+            BOOST_REQUIRE(tx);
+            for (const auto& pout : tx->vpout)
+                fHasType |= pout->IsType(type);
+            vtx.push_back(tx);
+            vmtx.emplace_back(*tx);
+        }
+        BOOST_REQUIRE(fHasType);
+        CreateAndProcessBlock(vmtx, coinbaseScript);
+        SyncWithValidationInterfaceQueue();
+        BOOST_REQUIRE_EQUAL(mempool.size(), 0U);
+        return vtx;
+    };
+
+    ConvertAndMine(OUTPUT_CT);
+    for (int i = 0; i < 12; i++)
+        CreateAndProcessBlock({}, coinbaseScript);
+    SyncWithValidationInterfaceQueue();
+
+    const std::vector<CTransactionRef> vtxToRingCT = ConvertAndMine(OUTPUT_RINGCT);
+
+    // Block B: the tip, holding the RingCT outputs. Note their index entries.
+    CBlockIndex* pindexB;
+    std::vector<std::pair<CCmpPubKey, int64_t>> vLinks;
+    std::vector<CAnonOutput> vOutputs;
+    {
+        LOCK(cs_main);
+        pindexB = chainActive.Tip();
+        BOOST_REQUIRE(pindexB->nAnonOutputs > pindexB->pprev->nAnonOutputs);
+        for (const CTransactionRef& tx : vtxToRingCT) for (const auto& pout : tx->vpout) {
+            if (!pout->IsType(OUTPUT_RINGCT))
+                continue;
+            const CCmpPubKey& pk = ((CTxOutRingCT*)pout.get())->pk;
+            int64_t nIndex;
+            BOOST_REQUIRE(pblocktree->ReadRCTOutputLink(pk, nIndex));
+            BOOST_REQUIRE(nIndex > pindexB->pprev->nAnonOutputs);
+            CAnonOutput ao;
+            BOOST_REQUIRE(pblocktree->ReadRCTOutput(nIndex, ao));
+            vLinks.emplace_back(pk, nIndex);
+            vOutputs.push_back(ao);
+        }
+        BOOST_REQUIRE(!vLinks.empty());
+    }
+    const int64_t nAnonOutputsB = pindexB->nAnonOutputs;
+
+    // Disconnect B, which erases its anon index entries...
+    {
+        LOCK(cs_main);
+        CValidationState state;
+        BOOST_REQUIRE(InvalidateBlock(state, Params(), pindexB));
+        BOOST_REQUIRE(chainActive.Tip() == pindexB->pprev);
+        for (const auto& link : vLinks) {
+            int64_t nIndex;
+            BOOST_REQUIRE(!pblocktree->ReadRCTOutputLink(link.first, nIndex));
+        }
+    }
+    {
+        CValidationState state;
+        BOOST_REQUIRE(ActivateBestChain(state, Params()));
+    }
+
+    // ...then put them back, which is what an unclean shutdown leaves: the anon
+    // index flushed with B's outputs while the chain state still ends at B's
+    // parent.
+    {
+        LOCK(cs_main);
+        for (size_t i = 0; i < vLinks.size(); i++) {
+            BOOST_REQUIRE(pblocktree->WriteRCTOutput(vLinks[i].second, vOutputs[i]));
+            BOOST_REQUIRE(pblocktree->WriteRCTOutputLink(vLinks[i].first, vLinks[i].second));
+        }
+        ResetBlockFailureFlags(pindexB);
+    }
+
+    // Reconnecting B must repair the index and succeed the first time.
+    {
+        CValidationState state;
+        BOOST_CHECK(ActivateBestChain(state, Params()));
+        BOOST_CHECK_MESSAGE(state.IsValid(), FormatStateMessage(state));
+    }
+    {
+        LOCK(cs_main);
+        BOOST_CHECK(chainActive.Tip() == pindexB);
+        BOOST_CHECK_EQUAL(chainActive.Tip()->nAnonOutputs, nAnonOutputsB);
+        // And the index is consistent again: every RingCT output of B links to
+        // the same index as before.
+        for (const auto& link : vLinks) {
+            int64_t nIndex = -1;
+            BOOST_CHECK(pblocktree->ReadRCTOutputLink(link.first, nIndex));
+            BOOST_CHECK_EQUAL(nIndex, link.second);
+        }
+    }
+
+    SyncWithValidationInterfaceQueue();
+    UnregisterValidationInterface(wallet.get());
 }
 
 BOOST_AUTO_TEST_SUITE_END()
