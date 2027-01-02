@@ -149,7 +149,9 @@ bool PaymentRequestPlus::getMerchant(X509_STORE* certStore, QString& merchant) c
                qDebug() << "PaymentRequestPlus::getMerchant: Allowing self signed root certificate, because -allowselfsignedrootcertificates is true.";
             }
         }
-        X509_NAME *certname = X509_get_subject_name(signing_cert);
+        // OpenSSL 4.0 returns a const X509_NAME here; 1.0 and 1.1 (depends) do not,
+        // and their X509_NAME_get_text_by_NID takes a non-const pointer. Only read from it.
+        X509_NAME *certname = const_cast<X509_NAME*>(X509_get_subject_name(signing_cert));
 
         // Valid cert; check signature:
         payments::PaymentRequest rcopy(paymentRequest); // Copy

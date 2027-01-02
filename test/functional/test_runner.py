@@ -112,6 +112,8 @@ BASE_SCRIPTS = [
     'rpc_deprecated.py',
     'wallet_disable.py',
     'rpc_net.py',
+    'p2p_addrv2_negotiation.py',
+    'p2p_addr_relay_limits.py',
     'wallet_keypool.py',
     'p2p_mempool.py',
     'mining_prioritisetransaction.py',

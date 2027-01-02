@@ -1,9 +1,9 @@
 dnl require autoconf 2.60 (AS_ECHO/AS_ECHO_N)
 AC_PREREQ([2.60])
 define(_CLIENT_VERSION_MAJOR, 1)
-define(_CLIENT_VERSION_MINOR, 4)
-define(_CLIENT_VERSION_REVISION, 5)
-define(_CLIENT_VERSION_BUILD, 99)
+define(_CLIENT_VERSION_MINOR, 5)
+define(_CLIENT_VERSION_REVISION, 0)
+define(_CLIENT_VERSION_BUILD, 0)
 define(_CLIENT_VERSION_IS_RELEASE, false)
 define(_COPYRIGHT_YEAR, 2026)
 define(_COPYRIGHT_HOLDERS,[The %s developers])
@@ -224,8 +224,8 @@ AC_ARG_WITH([system-univalue],
   [system_univalue=no])
 
 AC_ARG_WITH([zerocoin-bignum],
-  [AS_HELP_STRING([--with-zerocoin-bignum=gmp|openssl|auto],
-  [Specify Bignum Implementation. Default is auto])],
+  [AS_HELP_STRING([--with-zerocoin-bignum=gmp|auto],
+  [Specify Bignum Implementation. Default is auto (gmp; openssl is no longer supported)])],
   [req_bignum=$withval],
   [req_bignum=auto])
 
@@ -500,6 +500,8 @@ case $host in
   *darwin*)
      TARGET_OS=darwin
      case $host in
+       arm64-*) ARM_64=yes ;;
+       aarch64-*) ARM_64=yes ;;
        x86_64-*) X86_64=yes ;;
      esac
      LEVELDB_TARGET_FLAGS="-DOS_MACOSX"
@@ -753,7 +755,13 @@ if test x$TARGET_OS = xdarwin; then
   AX_CHECK_LINK_FLAG([[-Wl,-bind_at_load]], [HARDENED_LDFLAGS="$HARDENED_LDFLAGS -Wl,-bind_at_load"])
 fi
 
-AC_CHECK_HEADERS([endian.h sys/endian.h byteswap.h stdio.h stdlib.h unistd.h strings.h sys/types.h sys/stat.h sys/select.h sys/prctl.h])
+AC_CHECK_HEADERS([endian.h sys/endian.h byteswap.h stdio.h stdlib.h unistd.h strings.h sys/types.h sys/stat.h sys/select.h sys/prctl.h sys/sysctl.h vm/vm_param.h sys/vmmeter.h sys/resources.h])
+
+dnl getifaddrs() is one of the environment entropy sources in randomenv.cpp
+AC_CHECK_DECLS([getifaddrs, freeifaddrs],,,
+    [#include <sys/types.h>
+    #include <ifaddrs.h>]
+)
 
 AC_CHECK_DECLS([strnlen])
 
@@ -854,6 +862,18 @@ AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <unistd.h>
  [ AC_MSG_RESULT(no)]
 )
 
+dnl sysctl() feeds hardware and kernel statistics into the RNG (randomenv.cpp)
+AC_MSG_CHECKING(for sysctl)
+AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <sys/types.h>
+  #include <sys/sysctl.h>]],
+ [[ #ifdef __linux__
+    #error "Don't use sysctl on Linux, it's deprecated even when it works"
+    #endif
+    sysctl(nullptr, 2, nullptr, nullptr, nullptr, 0); ]])],
+ [ AC_MSG_RESULT(yes); AC_DEFINE(HAVE_SYSCTL, 1,[Define this symbol if the BSD sysctl() is available]) ],
+ [ AC_MSG_RESULT(no)]
+)
+
 AC_MSG_CHECKING(for sysctl KERN_ARND)
 AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[#include <sys/types.h>
   #include <sys/sysctl.h>]],
@@ -920,7 +940,23 @@ AX_BOOST_BASE([MINIMUM_REQUIRED_BOOST])
 if test x$want_boost = xno; then
     AC_MSG_ERROR([[only libbitcoinconsensus can be built without boost]])
 fi
-AX_BOOST_SYSTEM
+dnl Boost.System is header-only since 1.69, and 1.89 stopped shipping the stub
+dnl libboost_system, so AX_BOOST_SYSTEM would fail on current Boost. Only look
+dnl for the library on Boost versions that still need it.
+TEMP_CPPFLAGS="$CPPFLAGS"
+CPPFLAGS="$CPPFLAGS $BOOST_CPPFLAGS"
+AC_MSG_CHECKING([whether Boost.System is header-only])
+AC_PREPROC_IFELSE([AC_LANG_PROGRAM([[
+  #include <boost/version.hpp>
+  #if BOOST_VERSION < 106900
+  #error needs libboost_system
+  #endif
+]])], [boost_system_header_only=yes], [boost_system_header_only=no])
+AC_MSG_RESULT([$boost_system_header_only])
+CPPFLAGS="$TEMP_CPPFLAGS"
+if test x$boost_system_header_only = xno; then
+  AX_BOOST_SYSTEM
+fi
 AX_BOOST_FILESYSTEM
 AX_BOOST_THREAD
 AX_BOOST_CHRONO
@@ -1030,8 +1066,10 @@ CPPFLAGS="$TEMP_CPPFLAGS"
 
 fi
 
-  PKG_CHECK_MODULES([SSL], [libssl],, [AC_MSG_ERROR(openssl not found.)])
-  PKG_CHECK_MODULES([CRYPTO], [libcrypto],,[AC_MSG_ERROR(libcrypto not found.)])
+  dnl veild, veil-cli, veil-tx and the tests no longer use OpenSSL; only the
+  dnl GUI does (BIP70 payment requests), so only a GUI build requires it.
+  BITCOIN_QT_CHECK([PKG_CHECK_MODULES([SSL], [libssl],, [BITCOIN_QT_FAIL(openssl not found)])])
+  BITCOIN_QT_CHECK([PKG_CHECK_MODULES([CRYPTO], [libcrypto],, [BITCOIN_QT_FAIL(libcrypto not found)])])
   BITCOIN_QT_CHECK([PKG_CHECK_MODULES([PROTOBUF], [protobuf], [have_protobuf=yes], [BITCOIN_QT_FAIL(libprotobuf not found)])])
 
 dnl libevent check
@@ -1075,15 +1113,22 @@ if test "x$use_zmq" = xyes; then
       ZMQ_CFLAGS="$ZMQ_CFLAGS -DZMQ_STATIC"
     ;;
   esac
-  BITCOIN_QT_CHECK(AC_CHECK_LIB([protobuf] ,[main],[PROTOBUF_LIBS=-lprotobuf], BITCOIN_QT_FAIL(libprotobuf not found)))
+  dnl PROTOBUF_LIBS/PROTOBUF_CFLAGS are already set correctly by the
+  dnl PKG_CHECK_MODULES([PROTOBUF], [protobuf], ...) check above, including any
+  dnl transitive link deps a given protobuf build needs (e.g. abseil on newer
+  dnl protobuf releases). A bare `-lprotobuf` re-check here (unrelated to ZMQ)
+  dnl used to clobber that with a weaker check that fails to link against
+  dnl protobuf builds with such transitive deps.
 fi
 
-save_CXXFLAGS="${CXXFLAGS}"
-CXXFLAGS="${CXXFLAGS} ${CRYPTO_CFLAGS} ${SSL_CFLAGS}"
-AC_CHECK_DECLS([EVP_MD_CTX_new],,,[AC_INCLUDES_DEFAULT
+if test x$bitcoin_enable_qt != xno; then
+  save_CXXFLAGS="${CXXFLAGS}"
+  CXXFLAGS="${CXXFLAGS} ${CRYPTO_CFLAGS} ${SSL_CFLAGS}"
+  AC_CHECK_DECLS([EVP_MD_CTX_new],,,[AC_INCLUDES_DEFAULT
 #include <openssl/x509_vfy.h>
-])
-CXXFLAGS="${save_CXXFLAGS}"
+  ])
+  CXXFLAGS="${save_CXXFLAGS}"
+fi
 
 dnl univalue check
 
@@ -1172,7 +1217,9 @@ gmp)
   fi
   ;;
 openssl)
-    AC_MSG_WARN([openssl bignum explicitly requested. This is DEPRECATED.])
+  dnl The OpenSSL bignum draws random numbers from OpenSSL's own generator,
+  dnl which the daemon no longer links or seeds.
+  AC_MSG_ERROR([the openssl bignum implementation is no longer supported; use gmp])
   ;;
 *)
   AC_MSG_ERROR([invalid bignum implementation selection])
