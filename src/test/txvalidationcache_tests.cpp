@@ -53,6 +53,7 @@ BOOST_FIXTURE_TEST_CASE(tx_mempool_block_doublespend, TestChain100Setup)
         spends[i].vin[0].prevout.hash = m_coinbase_txns[0]->GetHash();
         spends[i].vin[0].prevout.n = 0;
         spends[i].vpout.resize(1);
+        for (auto& vpoutEntry : spends[i].vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
         spends[i].vpout[0]->SetValue(11*CENT);
         spends[i].vpout[0]->SetScriptPubKey(scriptPubKey);
 
@@ -175,6 +176,7 @@ BOOST_FIXTURE_TEST_CASE(checkinputs_test, TestChain100Setup)
     spend_tx.vin[0].prevout.hash = m_coinbase_txns[0]->GetHash();
     spend_tx.vin[0].prevout.n = 0;
     spend_tx.vpout.resize(4);
+    for (auto& vpoutEntry : spend_tx.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
     spend_tx.vpout[0]->SetValue(11*CENT);
     spend_tx.vpout[0]->SetScriptPubKey(p2sh_scriptPubKey);
     spend_tx.vpout[1]->SetValue(11*CENT);
@@ -192,38 +194,48 @@ BOOST_FIXTURE_TEST_CASE(checkinputs_test, TestChain100Setup)
         memcpy(vchAmount.data(), &amount, 8);
         uint256 hash = SignatureHash(p2pk_scriptPubKey, spend_tx, 0, SIGHASH_ALL, vchAmount, SigVersion::BASE);
         BOOST_CHECK(coinbaseKey.Sign(hash, vchSig));
-        vchSig.push_back((unsigned char) 0); // padding byte makes this non-DER
         vchSig.push_back((unsigned char)SIGHASH_ALL);
-        spend_tx.vin[0].scriptSig << vchSig;
+        // Veil enforces DERSIG/CLTV/CSV/WITNESS/NULLDUMMY at the consensus level at
+        // every height (see GetBlockScriptFlags), so Bitcoin's "non-DER signature is
+        // consensus-valid before the soft fork" trick would make this block
+        // consensus-invalid and it would never connect. Instead push the (valid, low-S
+        // DER) signature NON-MINIMALLY with OP_PUSHDATA1: accepted by the consensus
+        // flags but rejected by the policy-only SCRIPT_VERIFY_MINIMALDATA flag, so it
+        // still exercises "invalid under one flag, valid under others".
+        spend_tx.vin[0].scriptSig.clear();
+        spend_tx.vin[0].scriptSig.push_back(OP_PUSHDATA1);
+        spend_tx.vin[0].scriptSig.push_back((unsigned char)vchSig.size());
+        spend_tx.vin[0].scriptSig.insert(spend_tx.vin[0].scriptSig.end(), vchSig.begin(), vchSig.end());
     }
 
     // Test that invalidity under a set of flags doesn't preclude validity
     // under other (eg consensus) flags.
-    // spend_tx is invalid according to DERSIG
+    // spend_tx is invalid according to MINIMALDATA (non-minimal push), a policy-only
+    // flag in Veil (not part of the consensus flag set).
     {
         LOCK(cs_main);
 
         CValidationState state;
         PrecomputedTransactionData ptd_spend_tx(spend_tx);
 
-        BOOST_CHECK(!CheckInputs(spend_tx, state, pcoinsTip.get(), true, SCRIPT_VERIFY_P2SH | SCRIPT_VERIFY_DERSIG, true, true, ptd_spend_tx, nullptr, false));
+        BOOST_CHECK(!CheckInputs(spend_tx, state, pcoinsTip.get(), true, SCRIPT_VERIFY_P2SH | SCRIPT_VERIFY_MINIMALDATA, true, true, ptd_spend_tx, nullptr, false));
 
         // If we call again asking for scriptchecks (as happens in
         // ConnectBlock), we should add a script check object for this -- we're
         // not caching invalidity (if that changes, delete this test case).
         std::vector<CScriptCheck> scriptchecks;
-        BOOST_CHECK(CheckInputs(spend_tx, state, pcoinsTip.get(), true, SCRIPT_VERIFY_P2SH | SCRIPT_VERIFY_DERSIG, true, true, ptd_spend_tx, &scriptchecks, false));
+        BOOST_CHECK(CheckInputs(spend_tx, state, pcoinsTip.get(), true, SCRIPT_VERIFY_P2SH | SCRIPT_VERIFY_MINIMALDATA, true, true, ptd_spend_tx, &scriptchecks, false));
         BOOST_CHECK_EQUAL(scriptchecks.size(), 1U);
 
-        // Test that CheckInputs returns true iff DERSIG-enforcing flags are
+        // Test that CheckInputs returns true iff MINIMALDATA-enforcing flags are
         // not present.  Don't add these checks to the cache, so that we can
         // test later that block validation works fine in the absence of cached
         // successes.
-        ValidateCheckInputsForAllFlags(spend_tx, SCRIPT_VERIFY_DERSIG | SCRIPT_VERIFY_LOW_S | SCRIPT_VERIFY_STRICTENC, false);
+        ValidateCheckInputsForAllFlags(spend_tx, SCRIPT_VERIFY_MINIMALDATA, false);
     }
 
-    // And if we produce a block with this tx, it should be valid (DERSIG not
-    // enabled yet), even though there's no cache entry.
+    // And if we produce a block with this tx, it should be valid (MINIMALDATA is a
+    // policy-only flag, not enforced by the consensus flag set), even though there's no cache entry.
     CBlock block;
 
     block = CreateAndProcessBlock({spend_tx}, p2pk_scriptPubKey);
@@ -241,6 +253,7 @@ BOOST_FIXTURE_TEST_CASE(checkinputs_test, TestChain100Setup)
         invalid_under_p2sh_tx.vin[0].prevout.hash = spend_tx.GetHash();
         invalid_under_p2sh_tx.vin[0].prevout.n = 0;
         invalid_under_p2sh_tx.vpout.resize(1);
+        for (auto& vpoutEntry : invalid_under_p2sh_tx.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
         invalid_under_p2sh_tx.vpout[0]->SetValue(11*CENT);
         invalid_under_p2sh_tx.vpout[0]->SetScriptPubKey(p2pk_scriptPubKey);
         std::vector<unsigned char> vchSig2(p2pk_scriptPubKey.begin(), p2pk_scriptPubKey.end());
@@ -259,6 +272,7 @@ BOOST_FIXTURE_TEST_CASE(checkinputs_test, TestChain100Setup)
         invalid_with_cltv_tx.vin[0].prevout.n = 2;
         invalid_with_cltv_tx.vin[0].nSequence = 0;
         invalid_with_cltv_tx.vpout.resize(1);
+        for (auto& vpoutEntry : invalid_with_cltv_tx.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
         invalid_with_cltv_tx.vpout[0]->SetValue(11*CENT);
         invalid_with_cltv_tx.vpout[0]->SetScriptPubKey(p2pk_scriptPubKey);
 
@@ -290,6 +304,7 @@ BOOST_FIXTURE_TEST_CASE(checkinputs_test, TestChain100Setup)
         invalid_with_csv_tx.vin[0].prevout.n = 3;
         invalid_with_csv_tx.vin[0].nSequence = 100;
         invalid_with_csv_tx.vpout.resize(1);
+        for (auto& vpoutEntry : invalid_with_csv_tx.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
         invalid_with_csv_tx.vpout[0]->SetValue(11*CENT);
         invalid_with_csv_tx.vpout[0]->SetScriptPubKey(p2pk_scriptPubKey);
 
@@ -323,6 +338,7 @@ BOOST_FIXTURE_TEST_CASE(checkinputs_test, TestChain100Setup)
         valid_with_witness_tx.vin[0].prevout.hash = spend_tx.GetHash();
         valid_with_witness_tx.vin[0].prevout.n = 1;
         valid_with_witness_tx.vpout.resize(1);
+        for (auto& vpoutEntry : valid_with_witness_tx.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
         valid_with_witness_tx.vpout[0]->SetValue(11*CENT);
         valid_with_witness_tx.vpout[0]->SetScriptPubKey(p2pk_scriptPubKey);
 
@@ -353,6 +369,7 @@ BOOST_FIXTURE_TEST_CASE(checkinputs_test, TestChain100Setup)
         tx.vin[1].prevout.hash = spend_tx.GetHash();
         tx.vin[1].prevout.n = 1;
         tx.vpout.resize(1);
+        for (auto& vpoutEntry : tx.vpout) if (!vpoutEntry) vpoutEntry = MAKE_OUTPUT<CTxOutStandard>(); // instantiate null outputs left by resize()
         tx.vpout[0]->SetValue(22*CENT);
         tx.vpout[0]->SetScriptPubKey(p2pk_scriptPubKey);
 
