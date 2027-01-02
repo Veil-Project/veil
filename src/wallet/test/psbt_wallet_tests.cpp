@@ -3,7 +3,9 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #include <key_io.h>
+#include <rpc/server.h>
 #include <script/sign.h>
+#include <streams.h>
 #include <util/strencodings.h>
 #include <wallet/rpcwallet.h>
 #include <wallet/wallet.h>
@@ -14,6 +16,7 @@
 #include <wallet/test/wallet_test_fixture.h>
 
 extern bool ParseHDKeypath(std::string keypath_str, std::vector<uint32_t>& keypath);
+extern UniValue decodepsbt(const JSONRPCRequest& request);
 
 BOOST_FIXTURE_TEST_SUITE(psbt_wallet_tests, WalletTestingSetup)
 
@@ -145,6 +148,66 @@ BOOST_AUTO_TEST_CASE(parse_hd_keypath)
 
     BOOST_CHECK(ParseHDKeypath("m/4294967295", keypath)); // 4294967295 == 0xFFFFFFFF (uint32_t max)
     BOOST_CHECK(!ParseHDKeypath("m/4294967296", keypath)); // 4294967296 == 0xFFFFFFFF (uint32_t max) + 1
+}
+
+// Issue #881: a PSBT input that names an output its previous transaction
+// doesn't have (here output 7 of a 2-output transaction) must be refused
+// cleanly. walletprocesspsbt (FillPSBT), the signer and decodepsbt used to
+// index past the end of the previous transaction's outputs and crash.
+BOOST_AUTO_TEST_CASE(psbt_prevout_out_of_range)
+{
+    CKey key;
+    key.MakeNewKey(true);
+    {
+        LOCK(m_wallet.cs_wallet);
+        BOOST_REQUIRE(m_wallet.AddKeyPubKey(key, key.GetPubKey()));
+    }
+
+    // A two-output transaction in the wallet.
+    CMutableTransaction prev;
+    prev.vin.resize(1);
+    prev.vin[0].prevout = COutPoint(InsecureRand256(), 0);
+    prev.vpout.push_back(MAKE_OUTPUT<CTxOutStandard>(1 * COIN, GetScriptForDestination(key.GetPubKey().GetID())));
+    prev.vpout.push_back(MAKE_OUTPUT<CTxOutStandard>(2 * COIN, GetScriptForDestination(key.GetPubKey().GetID())));
+    const CTransactionRef prevTx = MakeTransactionRef(prev);
+    BOOST_REQUIRE(m_wallet.AddToWallet(CWalletTx(&m_wallet, prevTx)));
+
+    // A transaction spending its output 7.
+    CMutableTransaction mtx;
+    mtx.vin.emplace_back(COutPoint(prevTx->GetHash(), 7));
+    mtx.vpout.push_back(MAKE_OUTPUT<CTxOutStandard>(1 * COIN, GetScriptForDestination(key.GetPubKey().GetID())));
+    PartiallySignedTransaction psbtx;
+    psbtx.tx = mtx;
+    psbtx.inputs.resize(1);
+    psbtx.outputs.resize(1);
+
+    // walletprocesspsbt: an RPC error, not a crash.
+    {
+        PartiallySignedTransaction p(psbtx);
+        const CTransaction txConst(*p.tx);
+        BOOST_CHECK_THROW(FillPSBT(&m_wallet, p, &txConst, 1, false, true), UniValue);
+        BOOST_CHECK_THROW(FillPSBT(&m_wallet, p, &txConst, 1, true, true), UniValue);
+    }
+
+    // The signer, given the previous transaction: can't sign, no crash.
+    psbtx.inputs[0].non_witness_utxo = prevTx;
+    {
+        SignatureData sigdata;
+        BOOST_CHECK(!SignPSBTInput(PublicOnlySigningProvider(&m_wallet), *psbtx.tx, psbtx.inputs[0], sigdata, 0, 1));
+    }
+
+    // decodepsbt: decodes, but the input's amount is unknown, so no fee.
+    {
+        CDataStream ss(SER_NETWORK, PROTOCOL_VERSION);
+        ss << psbtx;
+        JSONRPCRequest request;
+        request.params.setArray();
+        request.params.push_back(EncodeBase64((unsigned char*)ss.data(), ss.size()));
+        UniValue result;
+        BOOST_REQUIRE_NO_THROW(result = decodepsbt(request));
+        BOOST_CHECK(find_value(result.get_obj(), "fee").isNull());
+        BOOST_CHECK_EQUAL(find_value(result.get_obj(), "inputs").size(), 1U);
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()
