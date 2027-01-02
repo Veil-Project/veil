@@ -264,7 +264,9 @@ bool AddressTableModel::setData(const QModelIndex &index, const QVariant &value,
                 editStatus = NO_CHANGES;
                 return false;
             }
-            walletModel->wallet().setAddressBook(curAddress, value.toString().toStdString(), strPurpose);
+            // Only the label changes: an empty purpose keeps the address's own,
+            // e.g. "receive_miner", which "receive" used to overwrite (#941).
+            walletModel->wallet().setAddressBook(curAddress, value.toString().toStdString(), "");
         } else if(index.column() == Address) {
             CTxDestination newAddress = DecodeDestination(value.toString().toStdString());
             // Refuse to set invalid address, set error status and return false
