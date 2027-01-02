@@ -6,16 +6,21 @@
 
 #include <veil/snapshot/snapshot_extract.h>
 
+#ifdef WIN32
+#include <windows.h>
+#endif
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QNetworkAccessManager>
-#include <QNetworkReply>
-#include <QNetworkRequest>
+#include <QNetworkProxy>
+#include <QProcess>
+#include <QStandardPaths>
 #include <QStorageInfo>
+#include <QStringList>
 
 //! Hardcoded on purpose: this is the project's snapshot repo, and the
 //! whole point is that the wallet only ever offers snapshots from it.
@@ -24,8 +29,12 @@ static const char* USER_AGENT = "VeilCore-SnapshotDownloader/1.0";
 
 //! How many parts download at once. This is where download managers get
 //! their speed: hosts commonly throttle per connection, so a few in
-//! parallel fill the pipe. Kept under Qt's six-per-host connection cap.
+//! parallel fill the pipe.
 static const int MAX_ACTIVE_PARTS = 6;
+
+//! curl's exit code when it asked to resume and the server would send the
+//! whole file instead.
+static const int CURL_RANGE_ERROR = 33;
 
 namespace {
 
@@ -39,6 +48,46 @@ QString ToHex(const unsigned char* hash)
         out += hexmap[hash[i] & 15];
     }
     return out;
+}
+
+//! Path of the curl program, empty if there is none.
+QString CurlPath()
+{
+#ifdef WIN32
+    // Part of Windows since Windows 10 version 1803. Only that copy will do: a
+    // search could pick up any curl.exe lying next to the wallet.
+    wchar_t dir[MAX_PATH];
+    const UINT len = GetSystemDirectoryW(dir, MAX_PATH);
+    if (len == 0 || len >= MAX_PATH) return QString();
+    const QString path = QString::fromWCharArray(dir, int(len)) + QStringLiteral("\\curl.exe");
+    return QFile::exists(path) ? path : QString();
+#else
+    return QStandardPaths::findExecutable(QStringLiteral("curl"));
+#endif
+}
+
+//! curl only follows the proxy environment variables. Windows and macOS keep
+//! the proxy in the system settings, so look it up there and pass it on.
+QStringList ProxyArgs(const QUrl& url)
+{
+#if defined(WIN32) || defined(Q_OS_MAC)
+    for (const QNetworkProxy& proxy : QNetworkProxyFactory::systemProxyForQuery(QNetworkProxyQuery(url))) {
+        QUrl address;
+        if (proxy.type() == QNetworkProxy::HttpProxy) {
+            address.setScheme(QStringLiteral("http"));
+        } else if (proxy.type() == QNetworkProxy::Socks5Proxy) {
+            address.setScheme(QStringLiteral("socks5h")); // h: the proxy resolves the name
+        } else {
+            break; // no proxy for this address
+        }
+        address.setHost(proxy.hostName());
+        address.setPort(proxy.port());
+        return {QStringLiteral("--proxy"), QString::fromLatin1(address.toEncoded())};
+    }
+#else
+    Q_UNUSED(url);
+#endif
+    return {};
 }
 
 } // namespace
@@ -59,23 +108,63 @@ SnapshotDownloader::SnapshotDownloader(const QString& stagingDir, const QString&
 SnapshotDownloader::~SnapshotDownloader()
 {
     for (auto it = m_active.begin(); it != m_active.end(); ++it) {
-        it.key()->abort();
+        stop(it.key());
         delete it.value();
     }
     m_active.clear();
-    if (m_reply) m_reply->abort();
+    if (m_request) stop(m_request);
 }
 
-QNetworkReply* SnapshotDownloader::get(const QUrl& url, qint64 rangeFrom)
+bool SnapshotDownloader::HaveCurl()
 {
-    if (!m_net) m_net = new QNetworkAccessManager(this);
-    QNetworkRequest req(url);
-    req.setHeader(QNetworkRequest::UserAgentHeader, USER_AGENT);
-    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-    if (rangeFrom > 0) {
-        req.setRawHeader("Range", QStringLiteral("bytes=%1-").arg(rangeFrom).toLatin1());
-    }
-    return m_net->get(req);
+    return !CurlPath().isEmpty();
+}
+
+QProcess* SnapshotDownloader::get(const QUrl& url, qint64 resumeFrom)
+{
+    // -q has to come first, it keeps the user's own curl settings out of this.
+    // --no-buffer passes data on as it arrives, so a cancel loses none of it.
+    QStringList args{"-q", "--silent", "--show-error", "--fail", "--location", "--globoff", "--no-buffer",
+                     "--connect-timeout", "30", "--user-agent", USER_AGENT};
+    // a redirect must never leave HTTPS. Only the test hook in fetchManifest()
+    // can start from plain HTTP.
+    args << "--proto" << (url.scheme() == "https" ? "=https" : "=http,https");
+    if (resumeFrom > 0) args << "--continue-at" << QString::number(resumeFrom);
+    args << ProxyArgs(url) << "--url" << QString::fromLatin1(url.toEncoded());
+
+    QProcess* curl = new QProcess(this);
+    curl->setProgram(CurlPath());
+    curl->setArguments(args);
+    curl->setStandardInputFile(QProcess::nullDevice());
+    return curl;
+}
+
+void SnapshotDownloader::start(QProcess* curl, std::function<void()> onDone)
+{
+    // a program that cannot be started never sends finished()
+    connect(curl, &QProcess::errorOccurred, this, [onDone](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) onDone();
+    });
+    connect(curl, static_cast<void (QProcess::*)(int, QProcess::ExitStatus)>(&QProcess::finished), this,
+            [onDone](int, QProcess::ExitStatus) { onDone(); });
+    curl->start(QIODevice::ReadOnly);
+}
+
+void SnapshotDownloader::stop(QProcess* curl)
+{
+    curl->disconnect(this);
+    curl->kill();
+    curl->waitForFinished(5000);
+    curl->deleteLater();
+}
+
+QString SnapshotDownloader::curlError(QProcess* curl)
+{
+    if (curl->error() == QProcess::FailedToStart) return tr("curl could not be started");
+    if (curl->exitStatus() == QProcess::NormalExit && curl->exitCode() == 0) return QString();
+    // one line, such as "curl: (6) Could not resolve host: github.com"
+    const QString text = QString::fromLocal8Bit(curl->readAllStandardError()).trimmed();
+    return text.isEmpty() ? tr("curl stopped with error %1").arg(curl->exitCode()) : text;
 }
 
 void SnapshotDownloader::cancel()
@@ -123,20 +212,21 @@ void SnapshotDownloader::fetchManifest()
     }
     // testnet releases are never "latest" on GitHub, look the tag up by name
     QUrl url(QStringLiteral("https://api.github.com/repos/%1/releases?per_page=100").arg(SNAPSHOT_REPO));
-    m_reply = get(url);
-    connect(m_reply, &QNetworkReply::finished, this, &SnapshotDownloader::onTagListReply);
+    m_request = get(url);
+    start(m_request, [this]() { onTagListFinished(); });
 }
 
-void SnapshotDownloader::onTagListReply()
+void SnapshotDownloader::onTagListFinished()
 {
-    QNetworkReply* reply = m_reply;
-    m_reply = nullptr;
-    reply->deleteLater();
-    if (reply->error() != QNetworkReply::NoError) {
-        Q_EMIT failed(tr("could not reach GitHub to look up the snapshot: %1").arg(reply->errorString()));
+    QProcess* curl = m_request;
+    m_request = nullptr;
+    curl->deleteLater();
+    const QString error = curlError(curl);
+    if (!error.isEmpty()) {
+        Q_EMIT failed(tr("could not reach GitHub to look up the snapshot: %1").arg(error));
         return;
     }
-    QJsonDocument doc = QJsonDocument::fromJson(reply->readAll());
+    QJsonDocument doc = QJsonDocument::fromJson(curl->readAllStandardOutput());
     QString tag;
     for (const QJsonValue& v : doc.array()) {
         QString t = v.toObject().value("tag_name").toString();
@@ -155,20 +245,21 @@ void SnapshotDownloader::onTagListReply()
 
 void SnapshotDownloader::requestManifestFromBase()
 {
-    m_reply = get(QUrl(m_baseUrl + "/manifest.json"));
-    connect(m_reply, &QNetworkReply::finished, this, &SnapshotDownloader::onManifestReply);
+    m_request = get(QUrl(m_baseUrl + "/manifest.json"));
+    start(m_request, [this]() { onManifestFinished(); });
 }
 
-void SnapshotDownloader::onManifestReply()
+void SnapshotDownloader::onManifestFinished()
 {
-    QNetworkReply* reply = m_reply;
-    m_reply = nullptr;
-    reply->deleteLater();
-    if (reply->error() != QNetworkReply::NoError) {
-        Q_EMIT failed(tr("could not fetch the snapshot manifest: %1").arg(reply->errorString()));
+    QProcess* curl = m_request;
+    m_request = nullptr;
+    curl->deleteLater();
+    const QString error = curlError(curl);
+    if (!error.isEmpty()) {
+        Q_EMIT failed(tr("could not fetch the snapshot manifest: %1").arg(error));
         return;
     }
-    QJsonObject manifest = QJsonDocument::fromJson(reply->readAll()).object();
+    QJsonObject manifest = QJsonDocument::fromJson(curl->readAllStandardOutput()).object();
 
     m_height = manifest.value("height").toInt();
     m_totalBytes = qint64(manifest.value("compressed_bytes").toDouble());
@@ -282,36 +373,20 @@ void SnapshotDownloader::startPart(int index)
         return;
     }
     m_doneBytes += have;
+    ctx->resumedFrom = have;
 
-    QNetworkReply* reply = get(QUrl(m_baseUrl + "/" + part.file), have);
-    m_active[reply] = ctx.release();
-    connect(reply, &QNetworkReply::readyRead, this, [this, reply]() { onPartReadyRead(reply); });
-    connect(reply, &QNetworkReply::finished, this, [this, reply]() { onPartFinished(reply); });
+    QProcess* curl = get(QUrl(m_baseUrl + "/" + part.file), have);
+    m_active[curl] = ctx.release();
+    connect(curl, &QProcess::readyReadStandardOutput, this, [this, curl]() { onPartReadyRead(curl); });
+    start(curl, [this, curl]() { onPartFinished(curl); });
 }
 
-void SnapshotDownloader::onPartReadyRead(QNetworkReply* reply)
+void SnapshotDownloader::onPartReadyRead(QProcess* curl)
 {
-    Active* ctx = m_active.value(reply);
+    Active* ctx = m_active.value(curl);
     if (!ctx || m_failing) return;
 
-    // if we asked for a Range and the server answered 200 instead of 206 it
-    // sent the whole file, so the partial prefix has to be thrown away
-    if (!ctx->sawFirstData) {
-        ctx->sawFirstData = true;
-        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        if (status == 200 && ctx->file->size() > 0) {
-            m_doneBytes -= ctx->file->size();
-            ctx->file->close();
-            ctx->file->remove();
-            if (!ctx->file->open(QIODevice::WriteOnly)) {
-                failAll(tr("cannot rewrite %1").arg(ctx->file->fileName()));
-                return;
-            }
-            ctx->hasher.reset(new CSHA256());
-        }
-    }
-
-    const QByteArray data = reply->readAll();
+    const QByteArray data = curl->readAllStandardOutput();
     if (data.isEmpty()) return;
     ctx->hasher->Write(reinterpret_cast<const unsigned char*>(data.constData()), size_t(data.size()));
     if (ctx->file->write(data) != data.size()) {
@@ -322,10 +397,11 @@ void SnapshotDownloader::onPartReadyRead(QNetworkReply* reply)
     emitProgress(false);
 }
 
-void SnapshotDownloader::onPartFinished(QNetworkReply* reply)
+void SnapshotDownloader::onPartFinished(QProcess* curl)
 {
-    Active* ctx = m_active.take(reply);
-    reply->deleteLater();
+    onPartReadyRead(curl); // whatever is still buffered
+    Active* ctx = m_active.take(curl);
+    curl->deleteLater();
     if (!ctx) return;
     std::unique_ptr<Active> cleanup(ctx);
 
@@ -334,11 +410,19 @@ void SnapshotDownloader::onPartFinished(QNetworkReply* reply)
     ctx->file->flush();
     ctx->file->close();
 
-    if (reply->error() != QNetworkReply::NoError) {
+    const QString error = curlError(curl);
+    if (!error.isEmpty()) {
+        if (ctx->resumedFrom > 0 && curl->exitCode() == CURL_RANGE_ERROR && !m_cancelled) {
+            // the server cannot resume, so the partial is no use, start over
+            m_doneBytes -= ctx->resumedFrom;
+            ctx->file->remove();
+            startPart(ctx->index);
+            return;
+        }
         // partial stays on disk for resume, a rerun picks it up
         failAll(m_cancelled ? tr("cancelled")
                             : tr("download interrupted on %1: %2, run this again to resume")
-                                  .arg(m_parts[ctx->index].file, reply->errorString()));
+                                  .arg(m_parts[ctx->index].file, error));
         return;
     }
 
@@ -361,13 +445,8 @@ void SnapshotDownloader::failAll(const QString& reason)
 {
     if (m_failing) return;
     m_failing = true;
-    const QList<QNetworkReply*> replies = m_active.keys();
-    for (QNetworkReply* r : replies) {
-        r->abort(); // handlers see m_failing and only clean up
-    }
-    // anything abort left behind
     for (auto it = m_active.begin(); it != m_active.end(); ++it) {
-        it.key()->deleteLater();
+        stop(it.key());
         delete it.value();
     }
     m_active.clear();

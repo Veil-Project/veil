@@ -1187,6 +1187,23 @@ class msg_sendheaders():
         return "msg_sendheaders()"
 
 
+# BIP155: sent between version and verack to ask for addrv2-format addresses.
+class msg_sendaddrv2():
+    command = b"sendaddrv2"
+
+    def __init__(self):
+        pass
+
+    def deserialize(self, f):
+        pass
+
+    def serialize(self):
+        return b""
+
+    def __repr__(self):
+        return "msg_sendaddrv2()"
+
+
 # getheaders message has
 # number of entries
 # vector of hashes

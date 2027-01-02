@@ -29,7 +29,11 @@ check_exists() {
 sha256_check() {
   # Args: <sha256_hash> <filename>
   #
-  if check_exists sha256sum; then
+  # Prefer shasum: macOS now ships a BSD sha256sum that cannot read a
+  # checksum list from stdin, so testing for sha256sum first breaks there.
+  if check_exists shasum; then
+    echo "${1}  ${2}" | shasum -a 256 -c
+  elif check_exists sha256sum; then
     echo "${1}  ${2}" | sha256sum -c
   elif check_exists sha256; then
     if [ "$(uname)" = "FreeBSD" ]; then
@@ -38,7 +42,8 @@ sha256_check() {
       echo "${1}  ${2}" | sha256 -c
     fi
   else
-    echo "${1}  ${2}" | shasum -a 256 -c
+    echo "No sha256 tool found (need shasum, sha256sum or sha256)" >&2
+    exit 1
   fi
 }
 
@@ -72,11 +77,22 @@ patch -p2 < clang.patch
 
 cd build_unix/
 
+# Current clang turns implicit function declarations into errors, which makes
+# BDB 4.8's 2010-era configure probes fail ("Unable to find a mutex
+# implementation"). Downgrade them back to warnings on macOS.
+if [ "$(uname)" = "Darwin" ]; then
+  BDB_CFLAGS="-Wno-error=implicit-function-declaration"
+fi
+
 "${BDB_PREFIX}/${BDB_VERSION}/dist/configure" \
   --enable-cxx --disable-shared --disable-replication --with-pic --prefix="${BDB_PREFIX}" \
+  ${BDB_CFLAGS:+CFLAGS="${BDB_CFLAGS}"} \
   "${@}"
 
-make install
+# Build and install only the libraries and headers veild links against; the
+# db_* utilities are not needed and their install target is not parallel-safe.
+make libdb-4.8.a libdb_cxx-4.8.a
+make install_lib install_include
 
 echo
 echo "db4 build complete."

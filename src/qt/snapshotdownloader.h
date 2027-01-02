@@ -15,14 +15,18 @@
 #include <crypto/sha256.h>
 
 #include <atomic>
+#include <functional>
 #include <memory>
 
-class QNetworkAccessManager;
-class QNetworkReply;
 class QFile;
+class QProcess;
 
 //! Downloads a published Veil snapshot into a staging directory and leaves it
 //! fully verified on disk, ready for extraction.
+//!
+//! The HTTPS transfers run through the system's curl program, one process per
+//! file, read from its standard output. That way the wallet needs no TLS
+//! library of its own, and the system keeps the one it uses up to date.
 //!
 //! Runs on its own thread (moveToThread before calling anything). The
 //! pipeline is: fetchManifest() -> manifestReady, then on acceptance
@@ -45,6 +49,9 @@ public:
     //! chain: "main" or "test", decides which release is fetched.
     explicit SnapshotDownloader(const QString& stagingDir, const QString& chain, QObject* parent = nullptr);
     ~SnapshotDownloader();
+
+    //! Whether curl is installed. Without it nothing here can download.
+    static bool HaveCurl();
 
     //! Bytes of free disk needed to finish downloading and extract. What is
     //! already verified or partial in staging does not need downloading
@@ -86,8 +93,8 @@ Q_SIGNALS:
     void failed(const QString& reason);
 
 private Q_SLOTS:
-    void onManifestReply();
-    void onTagListReply();
+    void onManifestFinished();
+    void onTagListFinished();
 
 private:
     //! Per in-flight part download.
@@ -96,20 +103,28 @@ private:
         int index = -1;
         QFile* file = nullptr;
         std::unique_ptr<CSHA256> hasher;
-        bool sawFirstData = false;
+        qint64 resumedFrom = 0; // bytes already on disk when this started
         ~Active();
     };
 
     void requestManifestFromBase();
     void fillPool();
     void startPart(int index);
-    void onPartReadyRead(QNetworkReply* reply);
-    void onPartFinished(QNetworkReply* reply);
+    void onPartReadyRead(QProcess* curl);
+    void onPartFinished(QProcess* curl);
     void failAll(const QString& reason);
     void emitProgress(bool force);
     bool hashExistingPrefix(const QString& path, qint64 bytes, CSHA256& hasher);
     QString hashFileHex(const QString& path);
-    QNetworkReply* get(const QUrl& url, qint64 rangeFrom = -1);
+    //! Prepares a transfer that writes the response body to standard output.
+    //! Connect to it first, then start() it.
+    QProcess* get(const QUrl& url, qint64 resumeFrom = 0);
+    //! Starts a transfer. onDone runs once when it ends, for any reason.
+    void start(QProcess* curl, std::function<void()> onDone);
+    //! Ends a transfer early, without onDone.
+    void stop(QProcess* curl);
+    //! Empty if the transfer succeeded, otherwise what went wrong.
+    static QString curlError(QProcess* curl);
 
     struct Part
     {
@@ -127,14 +142,13 @@ private:
     qint64 m_uncompressedBytes = 0; // 0 if the manifest does not say
     qint64 m_doneBytes = 0; // bytes of verified or in-flight progress
 
-    QHash<QNetworkReply*, Active*> m_active;
+    QHash<QProcess*, Active*> m_active;
     int m_nextPart = 0;
     int m_partsDone = 0;
     bool m_failing = false;
     QElapsedTimer m_progressTick;
 
-    QNetworkReply* m_reply = nullptr; // manifest and tag lookup only
-    QNetworkAccessManager* m_net = nullptr;
+    QProcess* m_request = nullptr; // manifest and tag lookup only
     std::atomic<bool> m_cancelled{false};
 };
 

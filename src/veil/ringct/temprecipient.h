@@ -31,6 +31,9 @@ public:
         fExemptFeeSub = false;
         fZerocoin = false;
         fZerocoinMint = false;
+        // Read when the wallet records outputs (ORF_OWNED); never left unset.
+        isMine = false;
+        fLastBlindDummy = false;
     };
 
     void SetAmount(CAmount nValue)

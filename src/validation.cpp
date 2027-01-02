@@ -3256,7 +3256,7 @@ void static UpdateTip(const CBlockIndex *pindexNew, const CChainParams& chainPar
     if (!gArgs.GetBoolArg("-disablewallet", DEFAULT_DISABLE_WALLET)) {
         //If Zerocoin automint is on, then Zerocoins will be minted
         std::shared_ptr<CWallet> wMainWallet = GetMainWallet();
-        if (HeadersAndBlocksSynced() && wMainWallet->isZeromintEnabled()) {
+        if (wMainWallet && HeadersAndBlocksSynced() && wMainWallet->isZeromintEnabled()) {
             wMainWallet->AutoZeromint();
         }
     }
